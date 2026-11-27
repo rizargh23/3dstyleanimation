@@ -1,0 +1,32 @@
+{
+  "name": "3dstyleanimation",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Stylized Cel-Shaded Blocky 3D Diorama Animation Engine built on Remotion + Three.js (@remotion/three) for 9:16 vertical short-form & 16:9 documentary storytelling",
+  "license": "MIT",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "render:showcase": "remotion render src/index.ts CharacterShowcase916 out/character-showcase-9x16.mp4 --gl=angle",
+    "still:lineup": "remotion still src/index.ts CharacterLineup16x9 out/character-lineup.png --frame=24 --gl=angle",
+    "still:expressions": "remotion still src/index.ts ExpressionSheet16x9 out/expression-sheet.png --frame=10 --gl=angle"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.1.2",
+    "@remotion/captions": "^4.0.286",
+    "@remotion/cli": "^4.0.286",
+    "@remotion/paths": "^4.0.286",
+    "@remotion/three": "^4.0.286",
+    "@remotion/transitions": "^4.0.286",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.286",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.174.0",
+    "typescript": "^5.7.3"
+  }
+}
