@@ -1,6 +1,6 @@
 {
   "name": "3dstyleanimation",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": false,
   "description": "Stylized Cel-Shaded Blocky 3D Diorama Animation Engine built on Remotion + Three.js (@remotion/three) for 9:16 vertical short-form & 16:9 documentary storytelling",
   "license": "MIT",
@@ -13,8 +13,10 @@
     "verify": "npm run typecheck && npm run lint && npm test",
     "render:showcase": "remotion render src/index.ts CharacterShowcase916 out/character-showcase-9x16.mp4 --gl=angle",
     "render:showcase:16x9": "remotion render src/index.ts CharacterShowcase16x9 out/character-showcase-16x9.mp4 --gl=angle",
-    "still:lineup": "remotion still src/index.ts CharacterLineup16x9 out/character-lineup.png --frame=24 --gl=angle",
-    "still:expressions": "remotion still src/index.ts ExpressionSheet16x9 out/expression-sheet.png --frame=10 --gl=angle"
+    "still:lineup": "remotion still src/index.ts CharacterLineup16x9 out/character-lineup.png --frame=45 --gl=angle",
+    "still:expressions": "remotion still src/index.ts ExpressionSheet16x9 out/expression-sheet.png --frame=20 --gl=angle",
+    "still:skintones": "remotion still src/index.ts SkinToneSheet16x9 out/skin-tone-sheet.png --frame=10 --gl=angle",
+    "still:themes": "remotion still src/index.ts ThemeComparison16x9 out/theme-comparison.png --frame=80 --gl=angle"
   },
   "dependencies": {
     "@react-three/fiber": "^9.1.2",

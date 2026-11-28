@@ -1,28 +1,33 @@
-# 3D Style Animation — Stylized Cel-Shaded Blocky Diorama Engine
+# 3D Style Animation — Stylized Cel-Shaded Diorama Engine (v3.0)
 
-A modular, 100% deterministic **3D Stylized Cel-Shaded Blocky Diorama Animation Engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)**, tailored for **9:16 vertical short-form** (`1080×1920`, TikTok / Instagram Reels / YouTube Shorts) and **16:9 widescreen documentaries** (`1920×1080`, YouTube) from a single data-driven engine.
+A modular, theme-adaptive, **100% deterministic 3D Stylized Cel-Shaded Diorama Animation Engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)**, tailored for both **9:16 vertical short-form** (`1080×1920`, TikTok / Instagram Reels / YouTube Shorts) and **16:9 widescreen documentaries** (`1920×1080`, 10–15 min YouTube essays) from a single data-driven engine.
 
-> **Pure Animation Standard:** This repository contains only the reusable 3D animation engine, shaders, character rig system, animation primitives, lighting presets, 3D camera director, multi-aspect overlays, generic `StoryboardRunner`, and character/expression showcases — with zero proprietary scripts or episode ideas.
+> **Art Direction:** Combines *Firewatch* atmospheric depth & directed color scripts, *Sable* outline weight hierarchy & crisp cel-shading, *Dredge*/*Tunic* practical lights & dense diorama props, and *Fern*/*LEMMiNO* calm documentary cameras, sharp 2D cutaways, and deterministic film grain.
+>
+> **Pure Animation Standard:** This repository contains only the reusable 3D animation engine, shaders, character rig system, 6 theme presets, 9 calibrated skin tones, animation primitives, camera director, multi-aspect overlays, generic `StoryboardRunner`, and QA showcases — with zero proprietary scripts or episode ideas.
 
 ---
 
-## Visual Preview — Characters, Expressions & Multi-Aspect Modes
+## Visual Preview (v3.0)
 
-### Character Archetypes & Expression Matrix (16:9)
-![Character Archetypes & Expression Matrix](docs/previews/character-lineup.jpg)
+### Character Archetypes & Diverse Skin Tones (16:9 — Warm Documentary Theme)
+![Character Archetypes & Diverse Skin Tones](docs/previews/character-lineup.jpg)
 
-### 8 Documentary Facial Expressions (Planar Front Face Decal)
-![8 Documentary Facial Expressions](docs/previews/expression-sheet.jpg)
+### Soft-Oval Head & 8 Rich Documentary Expressions (16:9 — Daylight Clean)
+![Soft-Oval Head & Rich Documentary Expressions](docs/previews/expression-sheet.jpg)
 
-### Vertical 9:16 Scene & Lighting Previews
-| Facial Mode & Expressions | Torchlight Interaction (Beards & Glasses) | Dual-Policy (`faceless` vs `facial`) | Articulated 3D Mounts & Camera |
+### 9 Calibrated Stylized Skin Tones (Toon Highlight Clamp + Warm Shadows)
+![9 Calibrated Stylized Skin Tones](docs/previews/skin-tone-sheet.jpg)
+
+### Industrial Documentary Staging, Composite Props & Volumetric Light (16:9 — Moody Crisis)
+![Industrial Documentary Staging 16:9](docs/previews/showcase-16x9-crisis.jpg)
+
+### Multi-Theme Vertical 9:16 Showcase (`autoAspectCompensate` + Theme-Adaptive Cutaways)
+| Warm Documentary (Soft-Oval) | Moody Crisis (Valve & Volumetric) | Daylight Clean (Dual-Policy) | Blueprint 2D Cutaway |
 | :---: | :---: | :---: | :---: |
-| ![Facial Expressions 9:16](docs/previews/showcase-9x16-facial.jpg) | ![Torchlight Interaction 9:16](docs/previews/showcase-9x16-torchlight.jpg) | ![Dual-Policy 9:16](docs/previews/showcase-9x16-dualpolicy.jpg) | ![Mounted 3D Horse 9:16](docs/previews/showcase-9x16-mounted.jpg) |
+| ![Warm Documentary 9:16](docs/previews/showcase-9x16-warm.jpg) | ![Moody Crisis 9:16](docs/previews/showcase-9x16-crisis.jpg) | ![Daylight Clean Dual-Policy 9:16](docs/previews/showcase-9x16-dualpolicy.jpg) | ![Blueprint Cutaway 9:16](docs/previews/showcase-9x16-cutaway.jpg) |
 
-### Widescreen 16:9 (`StoryboardRunner` + `SafeArea`)
-![Widescreen 16:9 Showcase](docs/previews/showcase-16x9-facial.jpg)
-
-*(Render the animated 12-second showcase locally anytime with `npm run render:showcase` or `npm run render:showcase:16x9`.)*
+*(Render the animated 17-second showcase locally anytime with `npm run render:showcase` or `npm run render:showcase:16x9`.)*
 
 ---
 
@@ -46,11 +51,13 @@ Run full verification (TypeScript + Biome lint + Vitest unit tests):
 npm run verify
 ```
 
-Render showcases & still frames:
+Render showcases & QA still frames:
 
 ```bash
 npm run still:lineup
 npm run still:expressions
+npm run still:skintones
+npm run still:themes
 npm run render:showcase
 npm run render:showcase:16x9
 ```
@@ -59,40 +66,47 @@ npm run render:showcase:16x9
 
 ---
 
-## Key Engine Features (v2.1.0)
+## Key Engine Features (v3.0.0)
 
 > See full release notes in [`CHANGELOG.md`](CHANGELOG.md).
 
-### 1. Data-Driven Production (`StoryboardRunner.tsx` + `src/storyboards/`)
-- Author new **9:16** or **16:9** episodes purely as TypeScript/JSON storyboard data (`EpisodeStoryboard3D`) — declaring characters, terrain, props, mounts, particles, cameras, transitions, cutaways, and subtitles **without editing engine code**.
-- Built-in runtime schema validator (`validateStoryboard()`) catches broken character/mount IDs, invalid durations, overlapping subtitles, and Dual-Policy violations before rendering.
-- Uses a **single persistent `<ThreeCanvas>`** with `<Sequence layout="none">` to eliminate per-cut WebGL context churn.
+### 1. 6 Theme-Adaptive Color Grading & Lighting Presets (`src/engine/core/themes.ts`)
+Select a visual tone declaratively via `episode.theme` or per-scene `scene.theme` — never locked to dark/night moods:
 
-### 2. Chromatic Cel-Shading, Fresnel Rim & Distance-Compensated Outlines (`src/engine/core/`)
-- Low-to-mid poly beveled geometry (`RoundedBoxGeometry`) with **global geometry & material caching**, **chromatic 3-band `MeshToonMaterial`** (mood-aware shadow tinting + banded **Fresnel rim lighting**), and **distance-compensated normal-extruded dark outlines** (`#16110E`) with atmospheric fog integration.
-- Built-in deterministic **Procedural Surface Texture Library** (`sand`, `fabric`, `wood`, `stone`, `leather`, `metal`) + grounded `ContactShadowDisc` ambient occlusion.
-- `2048×2048` directional shadow maps (`shadow-normalBias`), Procedural Gradient **Sky Dome** (with clean GPU `.dispose()`), and 5 documentary lighting presets (`desert-daylight`, `night-moonlight`, `torchlight-campfire`, `flashback-glow`, `dusk-battlefield`).
+| Theme Preset | Atmosphere & Sky | Lighting & Shadow Ramp | Cutaway Style |
+| :--- | :--- | :--- | :--- |
+| `daylight-clean` | Crisp sky blue + bright horizon | Clean neutral daylight + cool slate shadow | `clean-editorial` |
+| `warm-documentary` | Warm desert-cream gradient | Golden-cream key + soft umber shadow | `parchment` |
+| `golden-hour` | Deep twilight zenith + amber horizon | Low warm sun + plum-slate shadow | `parchment` |
+| `historical-archive` | Muted sepia horizon + denser grain | Archival parchment light + deep bronze shadow | `parchment` |
+| `editorial-pastel` | Soft airy daylight studio | High-key soft fill + muted lavender-slate shadow | `clean-editorial` |
+| `moody-crisis` | Night teal-slate + warm amber rim | Practical volumetric cones + deep teal shadow | `blueprint` |
 
-### 3. Modular Dual-Policy 3D Character Rig (`src/engine/character/`)
-- **`headMode: 'faceless'`** — Clean 3D head mesh with zero facial features (ideal for religious/culturally restricted storytelling).
-- **`headMode: 'facial'`** — High-DPI **`512×512` lit toon facial decal** (`FacialDecal.ts`) supporting 8 expressions (`calm`, `serious`, `focused`, `stern`, `determined`, `concerned`, `somber`, `surprised`), deterministic eye blink, speaking cadence, 3D beards, glasses, 10 headgear/hairstyles (`Headgear.tsx`), two-segment flowing cloaks, and 8 hand props (`HandProps.tsx`).
+### 2. Soft-Oval Head, 9 Calibrated Skin Tones & Dual-Policy Rig (`src/engine/character/`)
+- **Soft-Oval Tapered Head (`HeadAndFace.tsx`):** Smoothly tapered chin (`1 : 1.20` ratio), rounded crown, minimalist ears synchronized to skin tone, and averaged vertex normals for clean unbroken cel outlines.
+- **9 Curated Stylized Skin Tones (`skinTones.ts`):** `porcelain`, `fair-cool`, `fair-warm`, `light-olive`, `medium-tan`, `golden-brown`, `warm-brown`, `deep-brown`, `rich-ebony` (+ `'custom'` hex override), calibrated with GLSL highlight clamping (zero washed-out white faces) and warm chromatic shadow ramps.
+- **Dual-Policy Head Modes:**
+  - `headMode: 'faceless'` — 100% blank stylized 3D head for religious/culturally restricted storytelling (validated at runtime by `validateStoryboard()`).
+  - `headMode: 'facial'` — Reusable per-character `512×512` lit toon facial decal pool (`FacialDecal.ts`) supporting separate upper/lower eyelids, 2-segment brows, eye saccades, 10 expressions (`calm`, `serious`, `focused`, `stern`, `determined`, `concerned`, `somber`, `surprised`, `relieved`, `warm-smile`), 8 smooth mouth shapes, 3D beards, glasses, 11 headgear styles (`hard-hat` included), and 10 hand props (`flashlight`, `clipboard` included).
 
-### 4. Deterministic Animation Engine & Two-Joint Mounts (`src/engine/core/animations.ts`, `src/engine/mounts/`)
-- 100% driven by Remotion's `useCurrentFrame()` (zero `useFrame()`, zero `Math.random()`).
-- 13 base actions + `blendPoses()`, `layerPoses()`, foot-synced stride locking, and automatic world-space `lookAtTarget` tracking.
-- `ArticulatedHorse` (diagonal trot) & `ArticulatedCamel` (lateral pacing) with true **2-joint articulated legs** and aligned mounted rider sockets.
+### 3. Sharp Composite Documentary Props & 3-Layer Set Dressing (`src/engine/props/`, `src/engine/environment/`)
+- **Documentary Props:** `ValveWheelPipe` (flanged pipes, bolts, analog pressure gauge, 32-seg smooth red `TorusGeometry` valve wheel), `ControlPanelProp` (slanted steel console, backlit waveform readout, LEDs, toggles, lever), and `PracticalLampProp` (with 1-draw-call Fresnel-faded `VolumetricLightCone`).
+- **3-Layer Set Dressing (`SetDressing.tsx`):** Modular concrete `wallBackdrop` (precast seams, dado band, pilasters, conduits, louvered vents, fusebox), `floorGrating`, semi-transparent `waterSurface` with deterministic ripples, and `foregroundPipes`, plus `concrete`, `rust-metal`, and `grating` procedural textures.
+- **Performance Budget:** Single persistent `<ThreeCanvas>`, `1024px` default shadow budget (`shadowQuality: 'standard' | 'high'`), instanced desert scrub & rounded dust particles, bounded per-character facial decal pool, and zero heavy WebGL post-processing passes.
 
-### 5. Aspect-Ratio Agnostic Overlays (`src/overlays/`)
-- `SafeArea.tsx` computes responsive safe zones and typographic scale directly from `useVideoConfig()` for `9:16`, `16:9`, and `1:1`.
-- `Subtitles.tsx`, `EndCard.tsx`, and modular `cutaway/Cutaway2D.tsx` (`tactical-map`, `timeline`, `source-archive`) use FPS-independent timing across 24/30/60 fps.
+### 4. CameraDirector v3, Deterministic Transitions & Cinematic Finishing (`src/engine/core/CameraDirector.tsx`, `src/overlays/`)
+- **POV & Framing (`CameraDirector.tsx`):** `autoAspectCompensate` automatically pulls back ~35–54% on `9:16` portrait so hats and silhouettes stay framed cleanly; supports `shotScale` (`establishing`..`closeup`), `distanceMultiplier`, `framingOffset`, `dampedLookAt`, `CatmullRomCurve3` splines, `orbitAngle`, handheld drift, shake, and deterministic `occlusionGuard`.
+- **Documentary Transitions (`SceneTransition.tsx`):** FPS-independent `hard-cut`, `dip-to-black`, `cross-dissolve`, `whip-pan`, `zoom-match`, and `cutaway-reveal` that never shift VO/audio timestamps.
+- **Finishing Layer (`FinishingLayer.tsx`):** Theme-adaptive vignette, soft color grade wash, subtle bloom glow sheen, and frame-locked deterministic 2D film grain (`useCurrentFrame()` + PRNG, zero CSS `@keyframes`).
+- **Aspect-Ratio Agnostic Overlays (`SafeArea.tsx`, `Subtitles.tsx`, `EndCard.tsx`, `Cutaway2D.tsx`):** Theme-adaptive subtitles with legibility gradient band + automatic fade-out before `EndCard`, and `Cutaway2D` supporting `parchment`, `blueprint`, and `clean-editorial` palettes with `blueprint-wipe`, `panel-slide`, and `3d-dim-backdrop` reveals.
 
 ---
 
 ## Adding a New Video Without Touching the Engine
 
-1. Create a new storyboard data file in `src/storyboards/my-episode.ts` implementing `EpisodeStoryboard3D` (see [`src/storyboards/character-showcase.ts`](src/storyboards/character-showcase.ts) as a template).
-2. Validate it with `validateStoryboard(MY_EPISODE)` (or add a unit test in `src/__tests__/`).
-3. Register one `<Composition>` in `src/Root.tsx` using `<StoryboardRunner episode={MY_EPISODE} />` and `computeEpisodeDurationInFrames(MY_EPISODE)`.
+1. Create a new storyboard file in `src/storyboards/my-episode.ts` implementing `EpisodeStoryboard3D` (see [`src/storyboards/character-showcase.ts`](src/storyboards/character-showcase.ts)).
+2. Pick `theme` (e.g. `'warm-documentary'` or `'moody-crisis'`), assign character `skinTone` presets, declare `stage` (`terrain`, `setDressing`, `props`, `mounts`), and enable `autoAspectCompensate: true` for instant `9:16` + `16:9` framing.
+3. Validate with `validateStoryboard(MY_EPISODE)` and register a `<Composition>` in `src/Root.tsx` using `<StoryboardRunner episode={MY_EPISODE} />` and `computeEpisodeDurationInFrames(MY_EPISODE)`.
 
 ---
 
@@ -101,34 +115,41 @@ npm run render:showcase:16x9
 ```text
 src/
 ├── index.ts                              # Remotion root entry
-├── Root.tsx                              # Declarative composition registry (9:16 & 16:9)
+├── Root.tsx                              # Declarative composition registry (9:16, 16:9 & QA matrices)
 ├── schema/
-│   ├── rig.ts                            # Character, expression, headgear, prop & mount types
-│   ├── storyboard.ts                     # EpisodeStoryboard3D, Stage/Props/Mounts, Camera & Cutaway types
-│   ├── validate.ts                       # Runtime storyboard validator & frame duration scheduler
+│   ├── theme.ts                          # 6 ThemePresetIds, OutlineLayer & FinishingConfig types
+│   ├── rig.ts                            # Character, SkinToneId, rich FacialSpec, headgear & prop types
+│   ├── storyboard.ts                     # EpisodeStoryboard3D, SetDressing, Camera v3 & Cutaway types
+│   ├── validate.ts                       # Runtime storyboard validator (themes, skinTones, Dual-Policy)
 │   └── index.ts
 ├── engine/
 │   ├── core/
-│   │   ├── prng.ts                       # Deterministic Mulberry32 PRNG, 1D/2D/fBm noise & easings
-│   │   ├── textures.ts                   # Procedural CanvasTexture library
-│   │   ├── materials.tsx                 # Chromatic Toon + Fresnel Rim, distance outlines, caches, ContactShadowDisc
-│   │   ├── animations.ts                 # Poses, blendPoses, layerPoses, foot-sync & lookAt math
-│   │   ├── CameraDirector.tsx            # Spline/orbit 3D camera + handheld micro-drift & shake
-│   │   ├── LightingRig.tsx               # 5 presets, 2048 shadows, Sky Dome (with dispose) & mood context
+│   │   ├── prng.ts                       # Mulberry32 PRNG, fBm noise, analyticSpring & phaseFromId
+│   │   ├── themes.ts                     # 6 calibrated ThemePaletteSpecs & legacy preset mapper
+│   │   ├── textures.ts                   # 9 procedural CanvasTextures (+ concrete, rust-metal, grating)
+│   │   ├── materials.tsx                 # Chromatic Toon + highlightClamp + Sable outline hierarchy
+│   │   ├── animations.ts                 # 15 actions, overlapping motion chain, foot-sync & lookAt
+│   │   ├── CameraDirector.tsx            # Auto 9:16 pullback, shotScale, dampedLookAt & occlusionGuard
+│   │   ├── LightingRig.tsx               # 3-point lighting, fogExp2, ACESFilmic, Sky Dome & shadowQuality
 │   │   └── index.ts
 │   ├── character/
-│   │   ├── rigConfig.ts                  # Proportions, socket constants & blink/speaking cadence
-│   │   ├── FacialDecal.ts                # 512x512 CanvasTexture generator + fast string-key cache
-│   │   ├── Headgear.tsx                  # 10 modular 3D headgear/hairstyles + BeardMesh3D
-│   │   ├── HandProps.tsx                 # 8 modular 3D hand props
+│   │   ├── skinTones.ts                  # 9 curated stylized skin tone presets + custom resolver
+│   │   ├── rigConfig.ts                  # Soft-oval head proportions & blink/speaking cadence
+│   │   ├── FacialDecal.ts                # Reusable 512x512 decal pool, eyelids, 2-seg brows & 8 mouths
+│   │   ├── HeadAndFace.tsx               # Cached soft-oval tapered head + synchronized ears + decal
+│   │   ├── Headgear.tsx                  # 11 modular headgear/hairstyles (+ hard-hat) & BeardMesh3D
+│   │   ├── HandProps.tsx                 # 10 modular hand props (+ flashlight, clipboard)
 │   │   ├── CharacterRig.tsx              # Thin hierarchical rig assembler
 │   │   └── index.ts
 │   ├── environment/
-│   │   ├── DesertTerrain.tsx             # Displaced dunes, multi-tiered sandstone mesas & scrub
+│   │   ├── DesertTerrain.tsx             # Displaced dunes, mesas & single-draw-call instanced scrub
+│   │   ├── SetDressing.tsx               # StylizedFlatFloor & 3-layer StageSetDressing (walls/water)
+│   │   ├── VolumetricLightCone.tsx       # Lightweight 1-draw-call Fresnel-faded additive light cone
 │   │   ├── FireEffects.tsx               # Cached stylized multi-layer flame & smoke cluster
-│   │   ├── AtmosphericParticles.tsx      # Single-draw-call GPU InstancedMesh particles
+│   │   ├── AtmosphericParticles.tsx      # Rounded GPU InstancedMesh dust & ember particles
 │   │   └── index.ts
 │   ├── props/
+│   │   ├── DocumentaryProps.tsx          # ValveWheelPipe, ControlPanelProp & PracticalLampProp
 │   │   ├── ArabianTent.tsx
 │   │   ├── CampfireProp.tsx
 │   │   ├── StandingTorch.tsx
@@ -143,28 +164,33 @@ src/
 │   └── index.ts
 ├── overlays/
 │   ├── layout/
-│   │   └── SafeArea.tsx                  # Multi-aspect safe-area calculator (9:16, 16:9, 1:1)
+│   │   ├── SafeArea.tsx                  # Multi-aspect safe-area calculator (9:16, 16:9, 1:1)
+│   │   └── FinishingLayer.tsx            # Deterministic 2D film grain, vignette, tint & bloom sheen
+│   ├── transitions/
+│   │   ├── SceneTransition.tsx           # 6 documentary transitions + camera whip/zoom impulse
+│   │   └── index.ts
 │   ├── cutaway/
 │   │   ├── cutawayTiming.ts              # FPS-independent cutaway animation timing
 │   │   ├── TacticalMapView.tsx
 │   │   ├── TimelineView.tsx
 │   │   ├── SourceArchiveView.tsx
-│   │   ├── Cutaway2D.tsx
+│   │   ├── Cutaway2D.tsx                 # Theme-adaptive parchment/blueprint/editorial + 3 reveals
 │   │   └── index.ts
-│   ├── Subtitles.tsx                     # Multi-aspect dynamic subtitles + entity badge
-│   ├── EndCard.tsx                       # Multi-aspect generic end card
+│   ├── Subtitles.tsx                     # Theme-adaptive subtitles + automatic EndCard fade-out
+│   ├── EndCard.tsx                       # Multi-aspect theme-adaptive end card
 │   └── index.ts
 ├── scenes/
-│   ├── StoryboardRunner.tsx              # Generic persistent-canvas 3D scene runner
-│   └── ShowcaseMatrices.tsx              # 16:9 Character Lineup & 8-Expression Sheet QA matrices
+│   ├── StoryboardRunner.tsx              # Generic persistent-canvas 3D scene runner (v3.0)
+│   └── ShowcaseMatrices.tsx              # Lineup, ExpressionSheet, SkinToneSheet & ThemeComparison
 ├── storyboards/
-│   ├── character-archetypes.ts           # Generic 6-character demo catalog & 8 expressions
-│   └── character-showcase.ts             # Data-driven 9:16 & 16:9 showcase storyboards
+│   ├── character-archetypes.ts           # Diverse-skin-tone demo catalog, 8 expressions & 9 tones
+│   └── character-showcase.ts             # Multi-theme 9:16 & 16:9 showcase storyboards
 └── __tests__/
     ├── prng.test.ts
     ├── animations.test.ts
     ├── storyboard.test.ts
-    └── cutawayTiming.test.ts
+    ├── cutawayTiming.test.ts
+    └── themeAndCamera.test.ts
 ```
 
 ## License
