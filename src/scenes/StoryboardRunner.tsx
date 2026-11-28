@@ -1,24 +1,36 @@
 import type React from 'react';
 import { useMemo } from 'react';
 import { ThreeCanvas } from '@remotion/three';
-import { AbsoluteFill, interpolate, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CharacterRig } from '../engine/character/CharacterRig';
-import { CameraDirector } from '../engine/core/CameraDirector';
+import { CameraDirector, type CameraTransitionImpulse } from '../engine/core/CameraDirector';
 import { LightingRig } from '../engine/core/LightingRig';
 import { applyEasing, lerp } from '../engine/core/prng';
+import { resolveThemeSpec } from '../engine/core/themes';
 import { AtmosphericParticles3D } from '../engine/environment/AtmosphericParticles';
 import { DesertCampTerrain } from '../engine/environment/DesertTerrain';
+import { StageSetDressing, StylizedFlatFloor } from '../engine/environment/SetDressing';
 import { ArticulatedCamel } from '../engine/mounts/ArticulatedCamel';
 import { ArticulatedHorse } from '../engine/mounts/ArticulatedHorse';
 import { ArabianTent } from '../engine/props/ArabianTent';
 import { CampfireProp } from '../engine/props/CampfireProp';
+import {
+  ControlPanelProp,
+  PracticalLampProp,
+  ValveWheelPipe,
+} from '../engine/props/DocumentaryProps';
 import { StagePedestal } from '../engine/props/StagePedestal';
 import { StandingTorch } from '../engine/props/StandingTorch';
 import { WeaponAndSupplyCluster } from '../engine/props/WeaponAndSupplyCluster';
 import { Cutaway2D } from '../overlays/cutaway/Cutaway2D';
 import { EndCard } from '../overlays/EndCard';
+import { FinishingLayer } from '../overlays/layout/FinishingLayer';
 import { useSafeArea } from '../overlays/layout/SafeArea';
 import { Subtitles } from '../overlays/Subtitles';
+import {
+  computeTransitionCameraImpulse,
+  SceneTransition,
+} from '../overlays/transitions/SceneTransition';
 import type {
   CharacterPlacement,
   EpisodeStoryboard3D,
@@ -80,13 +92,51 @@ const DeclarativePropRenderer: React.FC<{ prop: StagePropSpec; timeSec: number }
         />
       );
     case 'campfire':
-      return <CampfireProp position={prop.position} timeSec={timeSec} />;
+      return (
+        <CampfireProp
+          position={prop.position}
+          timeSec={timeSec}
+          castShadow={prop.castShadow ?? false}
+        />
+      );
     case 'standing-torch':
       return <StandingTorch position={prop.position} timeSec={timeSec} />;
     case 'weapon-supply-cluster':
       return <WeaponAndSupplyCluster position={prop.position} rotationY={prop.rotationY} />;
     case 'stage-pedestal':
       return <StagePedestal position={prop.position} args={prop.args} color={prop.color} />;
+    case 'valve-wheel-pipe':
+      return (
+        <ValveWheelPipe
+          position={prop.position}
+          rotationY={prop.rotationY}
+          scale={prop.scale}
+          pipeColor={prop.pipeColor}
+          wheelColor={prop.wheelColor}
+          wheelSpinSpeed={prop.wheelSpinSpeed}
+          timeSec={timeSec}
+        />
+      );
+    case 'control-panel':
+      return (
+        <ControlPanelProp
+          position={prop.position}
+          rotationY={prop.rotationY}
+          scale={prop.scale}
+          alertMode={prop.alertMode}
+          timeSec={timeSec}
+        />
+      );
+    case 'practical-lamp':
+      return (
+        <PracticalLampProp
+          position={prop.position}
+          rotation={prop.rotation}
+          color={prop.color}
+          coneLength={prop.coneLength}
+          coneRadius={prop.coneRadius}
+        />
+      );
     default:
       return null;
   }
@@ -159,7 +209,8 @@ const StoryboardScene3DContent: React.FC<{
   episode: EpisodeStoryboard3D;
   scene: StoryboardScene3D;
   durationInFrames: number;
-}> = ({ episode, scene, durationInFrames }) => {
+  transitionImpulse?: CameraTransitionImpulse;
+}> = ({ episode, scene, durationInFrames, transitionImpulse }) => {
   const frame = useCurrentFrame(); // Local frame inside <Sequence layout="none">
   const { fps } = useVideoConfig();
   const timeSec = frame / fps;
@@ -180,12 +231,42 @@ const StoryboardScene3DContent: React.FC<{
     }
   }
 
+  // Compute current ground character world positions for deterministic camera occlusion guard
+  const resolvedGroundPlacements = groundPlacements.map((placement) => {
+    const motion = resolveMotionPos(
+      placement.startPosition,
+      placement.endPosition,
+      progress,
+      placement.moveEasing ?? 'linear'
+    );
+    return { placement, ...motion };
+  });
+  const characterPositions = resolvedGroundPlacements.map((item) => item.pos);
+
   return (
-    <LightingRig preset={scene.lightingPreset}>
-      <CameraDirector keyframe={scene.cameraDirection} progress={progress} timeSec={timeSec} />
+    <LightingRig
+      theme={scene.theme ?? episode.theme}
+      preset={scene.lightingPreset}
+      shadowQuality={episode.shadowQuality ?? 'standard'}
+    >
+      <CameraDirector
+        keyframe={scene.cameraDirection}
+        progress={progress}
+        timeSec={timeSec}
+        characterPositions={characterPositions}
+        transitionImpulse={transitionImpulse}
+      />
 
       {terrain.kind === 'desert-camp' ? (
         <DesertCampTerrain groundColor={terrain.groundColor} ridgeColor={terrain.ridgeColor} />
+      ) : null}
+
+      {terrain.kind === 'industrial-floor' || terrain.kind === 'clean-studio' ? (
+        <StylizedFlatFloor kind={terrain.kind} groundColor={terrain.groundColor} />
+      ) : null}
+
+      {stage?.setDressing ? (
+        <StageSetDressing spec={stage.setDressing} timeSec={timeSec} />
       ) : null}
 
       {props.map((prop, idx) => (
@@ -203,15 +284,9 @@ const StoryboardScene3DContent: React.FC<{
         />
       ))}
 
-      {groundPlacements.map((placement) => {
+      {resolvedGroundPlacements.map(({ placement, pos, distanceTraveled }) => {
         const charDef = episode.characters[placement.characterId];
         if (!charDef) return null;
-        const { pos, distanceTraveled } = resolveMotionPos(
-          placement.startPosition,
-          placement.endPosition,
-          progress,
-          placement.moveEasing ?? 'linear'
-        );
         const transDur = placement.transitionDurationSec ?? 0.6;
         const transWeight = placement.transitionFromAction
           ? Math.min(1, timeSec / Math.max(0.05, transDur))
@@ -257,48 +332,10 @@ const StoryboardScene3DContent: React.FC<{
 };
 
 /**
- * FPS-independent documentary transition overlay (`quick-dip` & `match-cut`).
- */
-const SceneTransitionOverlay: React.FC<{
-  scheduled: ScheduledScene[];
-  globalFrame: number;
-  fps: number;
-}> = ({ scheduled, globalFrame, fps }) => {
-  const dipHalfWindow = Math.max(2, Math.round(0.15 * fps));
-  const matchHalfWindow = Math.max(2, Math.round(0.12 * fps));
-  let dipOpacity = 0;
-
-  for (let i = 0; i < scheduled.length - 1; i++) {
-    const item = scheduled[i];
-    const boundary = item.startFrame + item.durationInFrames;
-    const dist = Math.abs(globalFrame - boundary);
-
-    if (item.scene.transitionToNext === 'quick-dip' && dist <= dipHalfWindow) {
-      const val = interpolate(dist, [0, dipHalfWindow], [0.88, 0], { extrapolateRight: 'clamp' });
-      dipOpacity = Math.max(dipOpacity, val);
-    } else if (item.scene.transitionToNext === 'match-cut' && dist <= matchHalfWindow) {
-      const val = interpolate(dist, [0, matchHalfWindow], [0.32, 0], { extrapolateRight: 'clamp' });
-      dipOpacity = Math.max(dipOpacity, val);
-    }
-  }
-
-  if (dipOpacity <= 0.005) return null;
-
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: '#0A090D',
-        opacity: dipOpacity,
-        pointerEvents: 'none',
-      }}
-    />
-  );
-};
-
-/**
- * Generic Data-Driven 3D Storyboard Runner (9:16 & 16:9).
- * Uses ONE persistent <ThreeCanvas> with <Sequence layout="none">, declarative stage props/mounts,
- * aspect-ratio agnostic SafeArea overlays, and zero episode-specific hardcoding.
+ * Generic Data-Driven 3D Storyboard Runner (v3.0 — 9:16 & 16:9).
+ * Uses ONE persistent <ThreeCanvas> with <Sequence layout="none">, Theme-Adaptive Color Grading,
+ * 3-Layer Set Dressing, Sharp Documentary Props, Deterministic FinishingLayer,
+ * Scene Transitions, and Aspect-Ratio Agnostic Overlays.
  */
 export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ episode }) => {
   const frame = useCurrentFrame();
@@ -326,13 +363,33 @@ export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ e
     ) ?? scheduled[scheduled.length - 1];
 
   const activeScene = activeEntry.scene;
+  const activeTheme = resolveThemeSpec(activeScene.theme ?? episode.theme, activeScene.lightingPreset);
   const localFrame = Math.max(0, frame - activeEntry.startFrame);
   const localTimeSec = localFrame / fps;
   const isEndCard = Boolean(activeScene.isEndCard);
 
+  // Detect if the immediately following scene is an EndCard so subtitles fade out cleanly
+  const nextEntry = scheduled[activeEntry.index + 1];
+  const fadeOutRemainingFrames =
+    nextEntry?.scene.isEndCard
+      ? Math.max(0, activeEntry.startFrame + activeEntry.durationInFrames - frame)
+      : undefined;
+
+  // Deterministic transition boundaries & camera impulse for whip-pan / zoom-match
+  const transitionBoundaries = useMemo(
+    () =>
+      scheduled.map((item) => ({
+        startFrame: item.startFrame,
+        durationInFrames: item.durationInFrames,
+        transitionToNext: item.scene.transitionToNext,
+      })),
+    [scheduled]
+  );
+  const transitionImpulse = computeTransitionCameraImpulse(transitionBoundaries, frame, fps);
+
   return (
-    <AbsoluteFill style={{ backgroundColor: '#0C101C' }}>
-      <ThreeCanvas width={width} height={height} shadows camera={{ fov: 48, near: 0.1, far: 140 }}>
+    <AbsoluteFill style={{ backgroundColor: activeTheme.bgColor }}>
+      <ThreeCanvas width={width} height={height} shadows camera={{ fov: 44, near: 0.1, far: 140 }}>
         {scheduled
           .filter((item) => !item.scene.cutaway2D)
           .map((item) => (
@@ -346,34 +403,41 @@ export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ e
                 episode={episode}
                 scene={item.scene}
                 durationInFrames={item.durationInFrames}
+                transitionImpulse={transitionImpulse}
               />
             </Sequence>
           ))}
       </ThreeCanvas>
 
-      {/* Hybrid 2D Cutaway Inserts */}
+      {/* Hybrid 2D Cutaway Inserts (Theme-Adaptive) */}
       {scheduled
         .filter((item) => Boolean(item.scene.cutaway2D))
-        .map((item) => (
-          <Sequence
-            key={`cutaway-${item.scene.sceneId}`}
-            from={item.startFrame}
-            durationInFrames={item.durationInFrames}
-          >
-            <Cutaway2D spec={item.scene.cutaway2D!} durationInFrames={item.durationInFrames} />
-          </Sequence>
-        ))}
+        .map((item) => {
+          const itemTheme = resolveThemeSpec(
+            item.scene.theme ?? episode.theme,
+            item.scene.lightingPreset
+          );
+          return (
+            <Sequence
+              key={`cutaway-${item.scene.sceneId}`}
+              from={item.startFrame}
+              durationInFrames={item.durationInFrames}
+            >
+              <Cutaway2D
+                spec={item.scene.cutaway2D!}
+                durationInFrames={item.durationInFrames}
+                theme={itemTheme}
+                revealStyle={item.scene.cutawayRevealStyle ?? item.scene.cutaway2D?.revealStyle}
+              />
+            </Sequence>
+          );
+        })}
 
-      {/* Cinematic Documentary Vignette */}
-      {!activeScene.cutaway2D ? (
-        <AbsoluteFill
-          style={{
-            pointerEvents: 'none',
-            background:
-              'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 48%, rgba(10,8,12,0.52) 100%)',
-          }}
-        />
-      ) : null}
+      {/* 2D Deterministic Cinematic Finishing Layer (Adaptive Vignette + Grade + Film Grain) */}
+      <FinishingLayer
+        finishing={activeTheme.finishing}
+        disabled={Boolean(activeScene.cutaway2D)}
+      />
 
       {/* Optional Top HUD Watermark & Reconstruction Note (aspect-ratio safe) */}
       {!isEndCard &&
@@ -398,8 +462,8 @@ export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ e
                 fontSize: Math.round(22 * safe.scale),
                 fontWeight: 700,
                 letterSpacing: '0.2em',
-                color: 'rgba(248, 224, 174, 0.8)',
-                textShadow: '0 2px 10px rgba(0,0,0,0.8)',
+                color: 'rgba(248, 240, 224, 0.88)',
+                textShadow: '0 2px 10px rgba(0,0,0,0.75)',
               }}
             >
               {episode.watermarkLabel}
@@ -411,13 +475,13 @@ export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ e
             <div
               style={{
                 padding: '5px 14px',
-                backgroundColor: 'rgba(14, 12, 16, 0.65)',
-                border: '1px solid rgba(232, 182, 84, 0.45)',
+                backgroundColor: activeTheme.subtitleBackdropColor,
+                border: `1px solid ${activeTheme.accentColor}`,
                 borderRadius: 6,
                 fontFamily: 'Segoe UI, Inter, sans-serif',
                 fontSize: Math.round(16 * safe.scale),
                 fontWeight: 600,
-                color: 'rgba(251, 243, 224, 0.8)',
+                color: activeTheme.subtitleTextColor,
               }}
             >
               {episode.reconstructionNote}
@@ -427,7 +491,7 @@ export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ e
       ) : null}
 
       {/* Documentary Cut Transitions */}
-      <SceneTransitionOverlay scheduled={scheduled} globalFrame={frame} fps={fps} />
+      <SceneTransition scheduled={transitionBoundaries} globalFrame={frame} fps={fps} />
 
       {/* Responsive Subtitles or End Card */}
       {!isEndCard ? (
@@ -440,6 +504,8 @@ export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ e
             chunks={activeScene.subtitleChunks}
             defaultBadge={activeScene.subtitleBadge}
             sceneTimeSec={localTimeSec}
+            theme={activeTheme}
+            fadeOutRemainingFrames={fadeOutRemainingFrames}
           />
         </Sequence>
       ) : (
@@ -453,6 +519,7 @@ export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ e
             subline={episode.closingSubline}
             partLabel={episode.partLabel}
             tagline={episode.tagline}
+            theme={activeTheme}
           />
         </Sequence>
       )}
