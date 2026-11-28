@@ -1,8 +1,17 @@
-import { EasingKind } from '../engine/prng';
+import { EasingKind } from '../engine/core/prng';
+import {
+  CharacterActionType,
+  CharacterReference3D,
+  FacialExpression,
+  MountKind,
+  PropType,
+} from './rig';
+
+export * from './rig';
 
 /**
- * Before the Dawn — Declarative 3D Scene-Based Storyboard & Character Reference Schema (v2.0)
- * Supports 9:16 Short-Form Vertical (1080x1920, 30fps, 60-120s) + Dual-Policy 3D Characters,
+ * Declarative 3D Scene-Based Storyboard Schema (v2.1 — Modular & Data-Driven)
+ * Supports 9:16 Vertical & 16:9 Landscape documentaries, declarative stage/props/mounts,
  * spline/orbit cameras, layered & blended poses, lookAt targeting, and multi-mode 2D cutaways.
  */
 
@@ -13,53 +22,12 @@ export type ContentPillar =
 
 export type EpisodeFormat = 'standalone' | 'episodic';
 
-export type CharacterHeadMode = 'faceless' | 'facial' | 'restricted';
-
 export type LightingPresetId =
   | 'desert-daylight'
   | 'night-moonlight'
   | 'torchlight-campfire'
   | 'flashback-glow'
   | 'dusk-battlefield';
-
-export type CharacterActionType =
-  | 'idle'
-  | 'walk'
-  | 'run'
-  | 'turn'
-  | 'lookAt'
-  | 'gesture'
-  | 'point'
-  | 'react'
-  | 'inspectProp'
-  | 'assistCarry'
-  | 'twoWayTalk'
-  | 'rideMount'
-  | 'formationMarch';
-
-export type HeadgearType =
-  | 'turban-arabian'
-  | 'headwrap-desert'
-  | 'helmet-iron-early'
-  | 'bicorne-napoleon'
-  | 'hair-short-blocky'
-  | 'hair-parted-classic'
-  | 'hair-swept-back'
-  | 'hair-wild-einstein'
-  | 'scholar-cap'
-  | 'headscarf-draped'
-  | 'none';
-
-export type PropType =
-  | 'none'
-  | 'spear'
-  | 'shield-round'
-  | 'sword-curved'
-  | 'scroll'
-  | 'supply-bundle'
-  | 'torch'
-  | 'waterskin'
-  | 'staff';
 
 export type CameraShotType =
   | 'high-angle-establishing'
@@ -72,56 +40,12 @@ export type CameraShotType =
   | 'foreground-framing'
   | 'orbit';
 
-export type FacialExpression =
-  | 'calm'
-  | 'serious'
-  | 'focused'
-  | 'stern'
-  | 'concerned'
-  | 'surprised'
-  | 'determined'
-  | 'somber';
-
-export interface FacialSpec {
-  eyebrowColor: string;
-  eyeColor: string;
-  mustache?: 'none' | 'short' | 'full' | 'handlebar';
-  beard?: 'none' | 'short' | 'trimmed' | 'full';
-  beardColor?: string;
-  glasses?: 'none' | 'round-wire' | 'rectangular';
-  expression?: FacialExpression;
-  ageLines?: boolean;
-  blinkEnabled?: boolean;
-  speaking?: boolean;
-}
-
-/**
- * 3D Historical Character Reference Sheet (Config-driven single source of truth).
- */
-export interface CharacterReference3D {
-  characterId: string;
-  name: string;
-  badgeLabel?: string; // Initials for Islamic History (e.g., "MQ", "SU") or short name for World History
-  periodAndAge: string;
-  historicalRole: string;
-  headMode: CharacterHeadMode;
-  visualReferences: string[];
-  facialSpec?: FacialSpec; // Only populated when headMode === 'facial'
-  headgear: HeadgearType;
-  headgearColor: string;
-  headgearAccentColor?: string;
-  skinColor: string;
-  tunicColor: string;
-  cloakColor?: string;
-  sashColor: string;
-  trouserColor: string;
-  bootColor: string;
-  scale?: number; // Relative height proportion (default 1.0)
-  shoulderWidthScale?: number;
-  defaultRightProp?: PropType;
-  defaultLeftProp?: PropType;
-  consistencyNotes: string;
-}
+export type SceneTransitionType =
+  | 'hard-cut'
+  | 'match-cut'
+  | 'quick-dip'
+  | 'cutaway-2d'
+  | 'end-card';
 
 export interface CharacterPlacement {
   characterId: string;
@@ -143,7 +67,75 @@ export interface CharacterPlacement {
   lookAtTarget?: [number, number, number];
   expressionOverride?: FacialExpression;
   speakingOverride?: boolean;
-  mountedOnId?: string; // Links character to an articulated mount (camel/horse)
+  /** Links character to a declarative mount instance by its `mountId` */
+  mountedOnId?: string;
+}
+
+export type StagePropSpec =
+  | {
+      kind: 'arabian-tent';
+      position: [number, number, number];
+      rotationY?: number;
+      scale?: number;
+      fabricColor?: string;
+      trimColor?: string;
+      warmInteriorGlow?: boolean;
+    }
+  | {
+      kind: 'campfire';
+      position: [number, number, number];
+    }
+  | {
+      kind: 'standing-torch';
+      position: [number, number, number];
+    }
+  | {
+      kind: 'weapon-supply-cluster';
+      position: [number, number, number];
+      rotationY?: number;
+    }
+  | {
+      kind: 'stage-pedestal';
+      position: [number, number, number];
+      args?: [number, number, number];
+      color?: string;
+    };
+
+export interface StageMountSpec {
+  mountId: string;
+  kind: MountKind;
+  startPosition: [number, number, number];
+  endPosition?: [number, number, number];
+  moveEasing?: EasingKind;
+  rotationY: number;
+  endRotationY?: number;
+  isMoving?: boolean;
+  hasCargoPacks?: boolean;
+  coatColor?: string;
+  saddleColor?: string;
+}
+
+export interface StageTerrainSpec {
+  kind: 'desert-camp' | 'none';
+  groundColor?: string;
+  ridgeColor?: string;
+}
+
+export interface StageParticlesSpec {
+  mode: 'dust' | 'embers';
+  count?: number;
+  seed?: number;
+}
+
+/**
+ * Fully declarative 3D stage definition so new 9:16 or 16:9 episodes can be authored
+ * purely via storyboard data without modifying engine components.
+ */
+export interface SceneStage3D {
+  terrain?: StageTerrainSpec;
+  props?: StagePropSpec[];
+  mounts?: StageMountSpec[];
+  particles?: StageParticlesSpec | null;
 }
 
 export interface CameraKeyframe3D {
@@ -153,17 +145,11 @@ export interface CameraKeyframe3D {
   startLookAt: [number, number, number];
   endLookAt: [number, number, number];
   fov?: number;
-  /** Optional dynamic FOV end value for subtle dolly-zoom / tension push */
   endFov?: number;
-  /** Per-shot camera motion curve (default: 'ease-in-out'; use 'linear' for continuous tracking) */
   easing?: EasingKind;
-  /** Optional multi-point CatmullRomCurve3 spline path overriding straight start->end */
   waypoints?: Array<[number, number, number]>;
-  /** Optional horizontal orbit arc in radians around the interpolated lookAt point */
   orbitAngle?: number;
-  /** Deterministic documentary handheld micro-drift amplitude (e.g. 0.025..0.06) */
   handheldIntensity?: number;
-  /** Deterministic camera impact shake amplitude (e.g. 0.05..0.18) */
   shakeIntensity?: number;
 }
 
@@ -172,40 +158,44 @@ export interface Cutaway2DSpec {
   title: string;
   subtitle: string;
   eraLabel: string;
-  /** Generic tactical-map customization (zero hardcoded geography in engine) */
   coastlinePathD?: string;
   waterColor?: string;
   waterLabel?: string;
-  waterLabelPos?: [number, number, number]; // [x, y, rotationDeg]
+  waterLabelPos?: [number, number, number];
   terrainMarks?: Array<[number, number]>;
   points?: Array<{
     label: string;
     sublabel?: string;
-    x: number; // 0..1080
-    y: number; // 0..1920
+    x: number;
+    y: number;
     highlight?: boolean;
   }>;
   routePathD?: string;
   secondaryRoutePathD?: string;
-  /** Timeline cutaway events (`type: 'timeline'`) */
   timelineEvents?: Array<{
     year: string;
     title: string;
     detail: string;
     highlight?: boolean;
   }>;
-  /** Primary-source archival quotation (`type: 'source-archive'`) */
   archiveQuote?: string;
   archiveSource?: string;
   archiveDate?: string;
   footnote: string;
 }
 
+export interface SubtitleChunkSpec {
+  text: string;
+  highlightWord?: string;
+  startSec: number;
+  endSec: number;
+  badge?: string;
+}
+
 /**
- * Declarative 15-Attribute Scene-Based Storyboard + Short-Form 9:16 Controls.
+ * Declarative 15-Attribute Scene-Based Storyboard + Short-Form / Long-Form Controls.
  */
 export interface StoryboardScene3D {
-  // 15 Mandatory Scene-Based Storyboard Attributes
   sceneId: string;
   narration: string;
   sceneObjective: string;
@@ -221,22 +211,21 @@ export interface StoryboardScene3D {
   characterAnimations: CharacterActionType[];
   durationSeconds: number;
   historicalAccuracyNote: string;
-  transitionToNext: 'hard-cut' | 'match-cut' | 'quick-dip' | 'cutaway-2d' | 'end-card';
+  transitionToNext: SceneTransitionType;
 
-  // Short-Form 9:16 Controls
   isHook0to3s: boolean;
   cutRhythmSeconds: number;
   cutaway2D?: Cutaway2DSpec;
   subtitleBadge?: string;
-  subtitleChunks: Array<{
-    text: string;
-    highlightWord?: string;
-    startSec: number; // relative to scene start
-    endSec: number;
-    badge?: string;
-  }>;
+  subtitleChunks: SubtitleChunkSpec[];
 
-  // 3D Staging Placements
+  /** Marks scene as the closing End Card frame */
+  isEndCard?: boolean;
+
+  /** Declarative 3D stage (terrain, props, mounts, particles) for StoryboardRunner */
+  stage?: SceneStage3D;
+
+  /** 3D character placements */
   placements: CharacterPlacement[];
 }
 
@@ -244,6 +233,9 @@ export interface EpisodeStoryboard3D {
   episodeId: string;
   title: string;
   seriesTitle: string;
+  tagline?: string;
+  watermarkLabel?: string;
+  reconstructionNote?: string;
   pillar: ContentPillar;
   format: EpisodeFormat;
   partLabel?: string;

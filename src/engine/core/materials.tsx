@@ -7,6 +7,10 @@ import {
   SurfaceTextureKind,
 } from './textures';
 
+const ZERO_VEC3: [number, number, number] = [0, 0, 0];
+const UNIT_REPEAT: [number, number] = [1, 1];
+const DEFAULT_CONTACT_SHADOW_POS: [number, number, number] = [0, 0.018, 0];
+
 /**
  * Active lighting mood context shared from LightingRig so stylized toon shaders
  * automatically harmonize chromatic shadow tints, Fresnel rim lighting, and outline fog.
@@ -41,8 +45,7 @@ export function useLightingMood(): LightingMoodParams {
 
 /**
  * Shared 3-band crisp Cel-Shading / Toon Gradient DataTexture.
- * Uses NearestFilter for bold 3-step documentary shadow/mid/lit bands
- * (deep grounded shadow, structured midtone, crisp sunlit/torchlit highlight).
+ * Uses NearestFilter for bold 3-step documentary shadow/mid/lit bands.
  */
 let cachedToonGradient3: THREE.DataTexture | null = null;
 
@@ -72,6 +75,8 @@ export const OUTLINE_DARK_COLOR = '#16110E';
  */
 const roundedBoxCache = new Map<string, RoundedBoxGeometry>();
 const cylinderCache = new Map<string, THREE.CylinderGeometry>();
+let cachedUnitPlaneGeo: THREE.PlaneGeometry | null = null;
+const contactShadowMatCache = new Map<string, THREE.MeshBasicMaterial>();
 
 export function getCachedRoundedBoxGeometry(
   w: number,
@@ -102,6 +107,32 @@ export function getCachedCylinderGeometry(
     cylinderCache.set(key, geo);
   }
   return geo;
+}
+
+function getSharedUnitPlaneGeometry(): THREE.PlaneGeometry {
+  if (!cachedUnitPlaneGeo) {
+    cachedUnitPlaneGeo = new THREE.PlaneGeometry(1, 1);
+  }
+  return cachedUnitPlaneGeo;
+}
+
+function getCachedContactShadowMaterial(opacity: number): THREE.MeshBasicMaterial | null {
+  const tex = getContactShadowTexture();
+  if (!tex) return null;
+  const key = opacity.toFixed(2);
+  let mat = contactShadowMatCache.get(key);
+  if (!mat) {
+    mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    });
+    contactShadowMatCache.set(key, mat);
+  }
+  return mat;
 }
 
 /**
@@ -139,7 +170,6 @@ export function getDistanceOutlineMaterial(
       void main() {
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         float dist = max(1.5, -mvPos.z);
-        // Gentle distance compensation keeps ink lines crisp without bloating close-ups
         float distScale = clamp(dist * 0.145, 0.68, 2.15);
         vec3 extruded = position + normalize(normal) * (uThickness * distScale);
         vec4 finalMv = modelViewMatrix * vec4(extruded, 1.0);
@@ -185,7 +215,7 @@ export function getStylizedToonMaterial(opts: {
     emissive = '#000000',
     emissiveIntensity = 0,
     surfaceTexture = 'none',
-    textureRepeat = [1, 1],
+    textureRepeat = UNIT_REPEAT,
     mood,
   } = opts;
 
@@ -244,12 +274,10 @@ export function getStylizedToonMaterial(opts: {
       .replace(
         '#include <dithering_fragment>',
         /* glsl */ `
-        // Chromatic shadow lift: shifts deep shadows toward atmospheric hue instead of dead gray
         float btdLuma = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
         float btdShadowMask = 1.0 - smoothstep(0.06, 0.42, btdLuma);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, max(gl_FragColor.rgb, uShadowTint * 0.65) + uShadowTint * 0.22, btdShadowMask * uShadowStrength);
 
-        // Crisp stylized Fresnel Rim Light (banded for cel-shaded aesthetic)
         vec3 btdViewDir = normalize(vViewPosition);
         float btdNdotV = clamp(dot(normalize(normal), btdViewDir), 0.0, 1.0);
         float btdRimRaw = pow(1.0 - btdNdotV, uRimPower);
@@ -266,7 +294,7 @@ export function getStylizedToonMaterial(opts: {
 }
 
 export interface OutlinedRoundedBoxProps {
-  args: [number, number, number]; // width, height, depth
+  args: [number, number, number];
   radius?: number;
   smoothness?: number;
   color: string;
@@ -282,12 +310,6 @@ export interface OutlinedRoundedBoxProps {
   textureRepeat?: [number, number];
 }
 
-/**
- * Core Stylized Low-to-Mid Poly Blocky-Beveled primitive with:
- * 1) Cached RoundedBoxGeometry (beveled miniature diorama edges)
- * 2) Chromatic 3-band Cel-Shaded MeshToonMaterial + Fresnel Rim + Optional Procedural Texture
- * 3) Distance-compensated normal-extruded dark outline with atmospheric fog integration
- */
 export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
   args,
   radius = 0.04,
@@ -295,14 +317,14 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
   color,
   outlineThickness = 0.015,
   outlineColor = OUTLINE_DARK_COLOR,
-  position = [0, 0, 0],
-  rotation = [0, 0, 0],
+  position = ZERO_VEC3,
+  rotation = ZERO_VEC3,
   castShadow = true,
   receiveShadow = true,
   emissive = '#000000',
   emissiveIntensity = 0,
   surfaceTexture = 'none',
-  textureRepeat = [1, 1],
+  textureRepeat = UNIT_REPEAT,
 }) => {
   const [w, h, d] = args;
   const clampedRadius = Math.min(radius, Math.min(w, h, d) * 0.45);
@@ -366,7 +388,7 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
 };
 
 export interface OutlinedCylinderProps {
-  args: [number, number, number, number?]; // radiusTop, radiusBottom, height, radialSegments
+  args: [number, number, number, number?];
   color: string;
   outlineThickness?: number;
   outlineColor?: string;
@@ -383,12 +405,12 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
   color,
   outlineThickness = 0.015,
   outlineColor = OUTLINE_DARK_COLOR,
-  position = [0, 0, 0],
-  rotation = [0, 0, 0],
+  position = ZERO_VEC3,
+  rotation = ZERO_VEC3,
   castShadow = true,
   receiveShadow = true,
   surfaceTexture = 'none',
-  textureRepeat = [1, 1],
+  textureRepeat = UNIT_REPEAT,
 }) => {
   const [rt, rb, h, seg = 12] = args;
   const mood = useLightingMood();
@@ -447,34 +469,32 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
 };
 
 /**
- * Grounded Contact Shadow / Ambient Occlusion disc placed under characters, mounts, and props
- * so miniature diorama elements feel physically planted onto the terrain.
+ * Grounded Contact Shadow / Ambient Occlusion disc sharing 1 singleton PlaneGeometry
+ * and opacity-cached MeshBasicMaterial (zero per-entity GPU buffer churn).
  */
 export const ContactShadowDisc: React.FC<{
   position?: [number, number, number];
   radiusX?: number;
   radiusZ?: number;
   opacity?: number;
-}> = ({ position = [0, 0.018, 0], radiusX = 0.55, radiusZ = 0.55, opacity = 0.72 }) => {
-  const tex = useMemo(() => getContactShadowTexture(), []);
-  if (!tex) return null;
+}> = ({
+  position = DEFAULT_CONTACT_SHADOW_POS,
+  radiusX = 0.55,
+  radiusZ = 0.55,
+  opacity = 0.72,
+}) => {
+  const geo = useMemo(() => getSharedUnitPlaneGeometry(), []);
+  const mat = useMemo(() => getCachedContactShadowMaterial(opacity), [opacity]);
+  if (!mat) return null;
 
   return (
     <mesh
+      geometry={geo}
+      material={mat}
       position={position}
       rotation={[-Math.PI / 2, 0, 0]}
       scale={[radiusX * 2, radiusZ * 2, 1]}
       renderOrder={1}
-    >
-      <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial
-        map={tex}
-        transparent
-        opacity={opacity}
-        depthWrite={false}
-        polygonOffset
-        polygonOffsetFactor={-1}
-      />
-    </mesh>
+    />
   );
 };

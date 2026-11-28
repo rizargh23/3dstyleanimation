@@ -1,7 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { LightingPresetId } from '../schema/storyboard';
+import { LightingPresetId } from '../../schema/storyboard';
 import { LightingMoodContext, LightingMoodParams } from './materials';
+
+const DEFAULT_SHADOW_FOCUS: [number, number, number] = [0, 0, 0];
 
 interface LightingConfig {
   bgColor: string;
@@ -182,11 +184,20 @@ export function getLightingMoodPreset(preset: LightingPresetId): LightingMoodPar
   return PRESETS[preset].mood;
 }
 
+let cachedSkySphereGeo: THREE.SphereGeometry | null = null;
+function getSkySphereGeometry(): THREE.SphereGeometry {
+  if (!cachedSkySphereGeo) {
+    cachedSkySphereGeo = new THREE.SphereGeometry(86, 32, 20);
+  }
+  return cachedSkySphereGeo;
+}
+
 /**
- * Procedural Stylized Documentary Sky Dome with smooth zenith->horizon gradient,
- * atmospheric sun/moon directional halo, and crisp deterministic starfield for night/dusk presets.
+ * Procedural Stylized Documentary Sky Dome with automatic ShaderMaterial disposal
+ * on preset switch / unmount to prevent GPU shader leaks in long renders.
  */
 const StylizedSkyDome: React.FC<{ config: LightingConfig }> = ({ config }) => {
+  const geo = useMemo(() => getSkySphereGeometry(), []);
   const material = useMemo(() => {
     const sunDir = new THREE.Vector3(...config.keyPosition).normalize();
     return new THREE.ShaderMaterial({
@@ -228,19 +239,15 @@ const StylizedSkyDome: React.FC<{ config: LightingConfig }> = ({ config }) => {
           vec3 dir = normalize(vWorldDir);
           float h = clamp(dir.y, 0.0, 1.0);
 
-          // 3-stop smooth atmospheric gradient
           vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, h));
           col = mix(col, uZenith, smoothstep(0.22, 0.78, h));
 
-          // Warm/cool horizon rim glow
           float horizonBand = pow(1.0 - h, 4.5);
           col = mix(col, uGlow, horizonBand * 0.36);
 
-          // Subtle directional celestial halo (dawn/moonlight direction)
           float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
           col += uGlow * pow(sunDot, 12.0) * 0.24;
 
-          // Deterministic stylized starfield in upper night/dusk sky
           if (uStarOpacity > 0.01 && h > 0.1) {
             vec3 grid = floor(dir * 125.0);
             float n = hash31(grid);
@@ -266,24 +273,23 @@ const StylizedSkyDome: React.FC<{ config: LightingConfig }> = ({ config }) => {
     config.keyPosition[2],
   ]);
 
-  return (
-    <mesh material={material} renderOrder={-10}>
-      <sphereGeometry args={[86, 32, 20]} />
-    </mesh>
-  );
+  useEffect(() => {
+    return () => {
+      material.dispose();
+    };
+  }, [material]);
+
+  return <mesh geometry={geo} material={material} renderOrder={-10} />;
 };
 
 /**
- * Documentary 3D Lighting Rig v2 supporting all 5 serious historical mood presets:
- * - Procedural atmospheric Sky Dome (horizon glow + stars)
- * - Upgraded 2048x2048 shadow maps with shadow-normalBias anti-acne tuning
- * - LightingMoodContext feeding chromatic shadow tint & Fresnel rim light into all toon materials
+ * Documentary 3D Lighting Rig v2.1 supporting all 5 serious historical mood presets.
  */
 export const LightingRig: React.FC<{
   preset: LightingPresetId;
   shadowFocus?: [number, number, number];
   children?: React.ReactNode;
-}> = ({ preset, shadowFocus = [0, 0, 0], children }) => {
+}> = ({ preset, shadowFocus = DEFAULT_SHADOW_FOCUS, children }) => {
   const cfg = PRESETS[preset];
 
   const keyPos: [number, number, number] = [
@@ -301,7 +307,6 @@ export const LightingRig: React.FC<{
 
       <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
 
-      {/* Main Directional Key Light with high-resolution 2048x2048 Cast Shadows */}
       <directionalLight
         color={cfg.keyColor}
         intensity={cfg.keyIntensity}
@@ -319,7 +324,6 @@ export const LightingRig: React.FC<{
         shadow-normalBias={0.045}
       />
 
-      {/* Dramatic Documentary Rim Light to pop dark outlines & silhouettes */}
       <directionalLight
         color={cfg.rimColor}
         intensity={cfg.rimIntensity}

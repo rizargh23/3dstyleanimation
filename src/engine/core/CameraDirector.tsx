@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { CameraKeyframe3D } from '../schema/storyboard';
+import { CameraKeyframe3D } from '../../schema/storyboard';
 import { applyEasing, lerp, noise1D } from './prng';
 
 export interface CameraDirectorProps {
@@ -12,13 +12,9 @@ export interface CameraDirectorProps {
 }
 
 /**
- * Deterministic 3D Camera Director v2 driven strictly by Remotion frame progress & timeSec.
- * Supports:
- * - Per-shot configurable easing (`linear`, `ease-in-out`, `ease-out`, `ease-out-expo`, `ease-in`)
- * - Multi-point `CatmullRomCurve3` spline camera paths (`waypoints`)
- * - Smooth orbital camera arcs (`orbitAngle`)
- * - Dynamic FOV transitions (`fov` -> `endFov`)
- * - Deterministic documentary handheld micro-drift (`handheldIntensity`) & impact shake (`shakeIntensity`)
+ * Deterministic 3D Camera Director v2.1 driven strictly by Remotion frame progress & timeSec.
+ * Uses primitive-serialized waypoint keys so CatmullRomCurve3 is never re-instantiated per frame
+ * even when callers pass inline array literals.
  */
 export const CameraDirector: React.FC<CameraDirectorProps> = ({
   keyframe,
@@ -28,6 +24,10 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const eased = applyEasing(progress, keyframe.easing ?? 'ease-in-out');
 
+  const waypointsKey = keyframe.waypoints
+    ? keyframe.waypoints.map((pt) => `${pt[0]},${pt[1]},${pt[2]}`).join('|')
+    : '';
+
   const splineCurve = useMemo(() => {
     if (!keyframe.waypoints || keyframe.waypoints.length < 2) return null;
     return new THREE.CatmullRomCurve3(
@@ -36,7 +36,7 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
       'catmullrom',
       0.5
     );
-  }, [keyframe.waypoints]);
+  }, [waypointsKey]);
 
   const lx = lerp(keyframe.startLookAt[0], keyframe.endLookAt[0], eased);
   const ly = lerp(keyframe.startLookAt[1], keyframe.endLookAt[1], eased);

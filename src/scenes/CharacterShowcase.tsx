@@ -1,14 +1,16 @@
 import React from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, interpolate, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
-import { CameraDirector } from '../engine/CameraDirector';
-import { CharacterRig } from '../engine/CharacterRig';
-import { AtmosphericParticles3D, DesertCampTerrain, StandingTorch } from '../engine/DioramaKit';
-import { LightingRig } from '../engine/LightingRig';
-import { ArticulatedHorse } from '../engine/Mounts';
-import { OutlinedRoundedBox } from '../engine/materials';
+import { CameraDirector } from '../engine/core/CameraDirector';
+import { LightingRig } from '../engine/core/LightingRig';
+import { CharacterRig } from '../engine/character/CharacterRig';
+import { AtmosphericParticles3D } from '../engine/environment/AtmosphericParticles';
+import { DesertCampTerrain } from '../engine/environment/DesertTerrain';
+import { StagePedestal } from '../engine/props/StagePedestal';
+import { StandingTorch } from '../engine/props/StandingTorch';
+import { ArticulatedHorse } from '../engine/mounts/ArticulatedHorse';
 import { VerticalSubtitles } from '../overlays/VerticalSubtitles';
-import { CharacterReference3D, FacialExpression, LightingPresetId } from '../schema/storyboard';
+import { CharacterReference3D, FacialExpression, LightingPresetId } from '../schema';
 
 /**
  * Generic Character Archetypes Showcase (zero proprietary episode content)
@@ -231,14 +233,7 @@ export const CharacterLineup16x9: React.FC = () => {
 
           {/* Studio Diorama Pedestal Floor */}
           <DesertCampTerrain groundColor="#846041" ridgeColor="#4A3429" />
-          <OutlinedRoundedBox
-            args={[11.2, 0.24, 2.6]}
-            radius={0.08}
-            color="#3A2A22"
-            surfaceTexture="wood"
-            position={[0, 0.08, 0]}
-            outlineThickness={0.016}
-          />
+          <StagePedestal position={[0, 0.08, 0]} />
 
           {SHOWCASE_CHARACTERS.map((item, idx) => {
             const x = -4.5 + idx * 1.8;
