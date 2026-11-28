@@ -1,6 +1,6 @@
 {
   "name": "3dstyleanimation",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": false,
   "description": "Stylized Cel-Shaded Blocky 3D Diorama Animation Engine built on Remotion + Three.js (@remotion/three) for 9:16 vertical short-form & 16:9 documentary storytelling",
   "license": "MIT",

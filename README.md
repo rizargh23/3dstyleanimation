@@ -50,40 +50,40 @@ npm run render:showcase
 
 ---
 
-## Key Engine Features
+## Key Engine Features (v2.0.0)
 
-### 1. Stylized Cel-Shading & Crisp Dark Outlines (`src/engine/materials.tsx`)
-- Low-to-mid poly beveled geometry (`RoundedBoxGeometry`) with a **3-band `MeshToonMaterial`** (`NearestFilter` `DataTexture` gradient map) and **inverted-hull dark outlines** (`#16110E`) for crisp readability on mobile screens.
-- Shadow maps configured with `shadow-normalBias` to eliminate shadow acne on flat/beveled faces.
+> See full release notes in [`CHANGELOG.md`](CHANGELOG.md).
+
+### 1. Chromatic Cel-Shading, Fresnel Rim & Distance-Compensated Outlines (`src/engine/materials.tsx`, `textures.ts`)
+- Low-to-mid poly beveled geometry (`RoundedBoxGeometry`) with **global geometry & material caching**, **chromatic 3-band `MeshToonMaterial`** (mood-aware shadow tinting + banded **Fresnel rim lighting**), and **distance-compensated normal-extruded dark outlines** (`#16110E`) with atmospheric fog integration.
+- Built-in deterministic **Procedural Surface Texture Library** (`sand`, `fabric`, `wood`, `stone`, `leather`, `metal`) + grounded `ContactShadowDisc` ambient occlusion under characters, mounts, and props.
+- Upgraded `2048×2048` directional shadow maps with `shadow-normalBias` to eliminate shadow acne on flat/beveled faces.
 
 ### 2. Dual-Policy 3D Character Rig (`src/engine/CharacterRig.tsx`)
 Uses a **planar front face** blocky head architecture supporting two modes in one unified visual system:
 - **`headMode: 'faceless'`** — Clean 3D head mesh with zero facial features (ideal for religious/culturally restricted historical storytelling; distinguished by headgear, clothing, silhouette, posture, and props).
-- **`headMode: 'facial'`** — Crisp 2D facial decal texture mapped onto the planar front face supporting:
+- **`headMode: 'facial'`** — High-DPI **`512×512` lit toon facial decal** mapped onto the planar front face (reacting authentically to campfire, moonlight, and dusk lighting) supporting:
   - **8 expressions:** `calm`, `serious`, `focused`, `stern`, `determined`, `concerned`, `somber`, `surprised`
   - **Deterministic eye blink** (`blinkEnabled: true`) & **speaking mouth cadence** (`speaking: true`)
-  - **Modular 3D accessories:** 3D beards (`short`, `trimmed`, `full`), mustaches (`short`, `full`, `handlebar`), glasses (`round-wire`, `rectangular`), 10 modular 3D headgear/hairstyles, and right/left hand prop sockets (`spear`, `shield-round`, `sword-curved`, `scroll`, `supply-bundle`, `torch`, `waterskin`, `staff`).
+  - **Modular 3D accessories:** 3D beards (`short`, `trimmed`, `full`), mustaches (`short`, `full`, `handlebar`), glasses (`round-wire`, `rectangular`), 10 modular 3D headgear/hairstyles, two-segment flowing cloaks, and right/left hand prop sockets.
 
-### 3. Reusable Deterministic Animation Primitives (`src/engine/animations.ts`)
+### 3. Deterministic Animation Engine v2 (`src/engine/animations.ts`)
 100% driven by Remotion's `useCurrentFrame()` (zero `useFrame()`, zero `Math.random()`):
-- `idle`, `walk`, `run`, `turn`, `lookAt`, `gesture`, `point`, `react`, `inspectProp`, `assistCarry`, `twoWayTalk`, `rideMount`, `formationMarch`.
+- 13 base actions (`idle`, `walk`, `run`, `turn`, `lookAt`, `gesture`, `point`, `react`, `inspectProp`, `assistCarry`, `twoWayTalk`, `rideMount`, `formationMarch`).
+- **`blendPoses()`** (smooth pose-to-pose transitions), **`layerPoses()`** (upper/lower body action layering), **foot-synced stride locking** (anti-sliding), and automatic world-space **`lookAtTarget`** head/torso tracking.
 
-### 4. Articulated 3D Mounts & Modular Diorama Kit (`src/engine/Mounts.tsx`, `DioramaKit.tsx`)
-- `ArticulatedHorse` & `ArticulatedCamel` with synchronized leg gait, idle head motion, saddle/cargo packs, and a **mounted rider socket** (`<ArticulatedHorse><CharacterRig ... /></ArticulatedHorse>`).
-- Modular environment kit: woven travel tents, animated campfires & torches, weapon/supply clusters, sculpted terrain ridges, and deterministic 3D atmospheric particles (dust & embers).
+### 4. Two-Joint Articulated Mounts & Displaced Diorama Kit (`src/engine/Mounts.tsx`, `DioramaKit.tsx`)
+- `ArticulatedHorse` (diagonal trot) & `ArticulatedCamel` (lateral pacing) with true **2-joint articulated legs** (shoulder/hip + bending knee/hock), saddle/cargo packs, and a cleanly aligned **mounted rider socket** (`<ArticulatedHorse><CharacterRig ... /></ArticulatedHorse>`).
+- Deterministically displaced undulating sand-dune terrain (`fbm2D`), multi-tiered sandstone mesas, woven wool tents, multi-layer stylized campfire/torch flames with glow halo & rising smoke, and **GPU `InstancedMesh`** atmospheric particles (1 draw call).
 
-### 5. 5 Documentary Lighting Presets (`src/engine/LightingRig.tsx`)
-- `desert-daylight`
-- `night-moonlight`
-- `torchlight-campfire`
-- `flashback-glow`
-- `dusk-battlefield`
+### 5. 5 Documentary Lighting Presets + Procedural Sky Dome (`src/engine/LightingRig.tsx`)
+- `desert-daylight`, `night-moonlight`, `torchlight-campfire`, `flashback-glow`, `dusk-battlefield` — each driving a custom vertical gradient **Stylized Sky Dome** (horizon glow + night starfield) and `LightingMoodContext`.
 
-### 6. Real 3D Camera Director & Short-Form 9:16 Overlays
-- `src/engine/CameraDirector.tsx` — `high-angle-establishing`, `wide`, `medium`, `close-up`, `ots`, `tracking`, `dolly-push-in`, `foreground-framing`.
-- `src/overlays/Cutaway2D.tsx` — 1–3 second animated 2D map/archive cutaway insert (`@remotion/paths`).
-- `src/overlays/VerticalSubtitles.tsx` — Dynamic 2–4 word subtitles locked inside TikTok / Reels / Shorts safe zones with optional speaker/entity badge.
-- `src/overlays/VerticalEndCard.tsx` — Minimalist darkened/blurred final-frame vertical end card.
+### 6. Real 3D Camera Director v2, Persistent Canvas & 9:16 Overlays
+- **Single Persistent `<ThreeCanvas>`** with `<Sequence layout="none">` eliminates per-cut WebGL context churn and enables clean documentary transitions (`quick-dip`, `match-cut`).
+- `src/engine/CameraDirector.tsx` — Per-shot easing (`linear`, `ease-in-out`, `ease-out`, `ease-out-expo`), `CatmullRomCurve3` spline `waypoints`, `orbitAngle`, dynamic `endFov`, deterministic `handheldIntensity` micro-drift, and `shakeIntensity`.
+- `src/overlays/Cutaway2D.tsx` — Generic 1–3 second 2D cutaway insert supporting `tactical-map` (data-driven coastlines & routes via `@remotion/paths`), `timeline`, and `source-archive`.
+- `src/overlays/VerticalSubtitles.tsx` & `VerticalEndCard.tsx` — Safe-zone 2–4 word vertical subtitles with entity badges + minimalist darkened/blurred end card.
 
 ---
 
@@ -135,14 +135,15 @@ src/
 ├── schema/
 │   └── storyboard.ts         # 15-attribute Scene-Based Storyboard & Character Reference Schema
 ├── engine/
-│   ├── prng.ts               # Deterministic Mulberry32 PRNG & easing
-│   ├── materials.tsx         # 3-band Toon Shader & OutlinedRoundedBox / OutlinedCylinder
-│   ├── animations.ts         # Deterministic character pose & motion primitives
-│   ├── CharacterRig.tsx      # Dual-Policy 3D character builder (faceless & facial + 8 expressions)
-│   ├── Mounts.tsx            # Articulated 3D Horse & Camel with rider socket
-│   ├── DioramaKit.tsx        # Modular tents, campfire, torches, props, terrain, 3D particles
-│   ├── LightingRig.tsx       # 5 documentary lighting presets
-│   └── CameraDirector.tsx    # Deterministic 3D camera controller
+│   ├── prng.ts               # Deterministic Mulberry32 PRNG, 1D/2D/fBm noise & easings
+│   ├── textures.ts           # Procedural CanvasTexture library (sand, fabric, wood, stone, leather, metal)
+│   ├── materials.tsx         # Chromatic 3-band Toon + Fresnel Rim, distance outlines, geometry cache & ContactShadowDisc
+│   ├── animations.ts         # Deterministic poses, pose blending, layering, foot-sync & lookAt math
+│   ├── CharacterRig.tsx      # Dual-Policy 3D character builder (faceless & 512x512 lit facial + 8 expressions)
+│   ├── Mounts.tsx            # Two-joint articulated 3D Horse & Camel with rider socket
+│   ├── DioramaKit.tsx        # Displaced terrain, mesas, tents, stylized fire/smoke & InstancedMesh particles
+│   ├── LightingRig.tsx       # 5 documentary presets, 2048 shadows, Sky Dome & LightingMoodContext
+│   └── CameraDirector.tsx    # Spline/orbit 3D camera controller + handheld micro-drift & shake
 ├── overlays/
 │   ├── Cutaway2D.tsx         # 1-3s 2D map/timeline cutaway insert
 │   ├── VerticalSubtitles.tsx # 9:16 safe-zone dynamic subtitles + speaker/entity badge

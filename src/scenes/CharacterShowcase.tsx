@@ -1,6 +1,6 @@
 import React from 'react';
 import { ThreeCanvas } from '@remotion/three';
-import { AbsoluteFill, Series, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CameraDirector } from '../engine/CameraDirector';
 import { CharacterRig } from '../engine/CharacterRig';
 import { AtmosphericParticles3D, DesertCampTerrain, StandingTorch } from '../engine/DioramaKit';
@@ -214,46 +214,49 @@ export const CharacterLineup16x9: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#1B2235' }}>
-      <ThreeCanvas width={width} height={height} shadows camera={{ fov: 36, near: 0.1, far: 100 }}>
-        <LightingRig preset="dusk-battlefield" />
-        <CameraDirector
-          keyframe={{
-            shotType: 'wide',
-            startPosition: [0, 2.35, 9.4],
-            endPosition: [0, 2.35, 8.8],
-            startLookAt: [0, 1.18, 0],
-            endLookAt: [0, 1.18, 0],
-            fov: 36,
-          }}
-          progress={Math.min(1, frame / 90)}
-        />
+      <ThreeCanvas width={width} height={height} shadows camera={{ fov: 36, near: 0.1, far: 140 }}>
+        <LightingRig preset="dusk-battlefield">
+          <CameraDirector
+            keyframe={{
+              shotType: 'wide',
+              startPosition: [0, 2.35, 9.4],
+              endPosition: [0, 2.35, 8.8],
+              startLookAt: [0, 1.18, 0],
+              endLookAt: [0, 1.18, 0],
+              fov: 36,
+            }}
+            progress={Math.min(1, frame / 90)}
+            timeSec={timeSec}
+          />
 
-        {/* Studio Diorama Pedestal Floor */}
-        <DesertCampTerrain groundColor="#846041" ridgeColor="#4A3429" />
-        <OutlinedRoundedBox
-          args={[11.2, 0.24, 2.6]}
-          radius={0.08}
-          color="#3A2A22"
-          position={[0, 0.08, 0]}
-          outlineThickness={0.025}
-        />
+          {/* Studio Diorama Pedestal Floor */}
+          <DesertCampTerrain groundColor="#846041" ridgeColor="#4A3429" />
+          <OutlinedRoundedBox
+            args={[11.2, 0.24, 2.6]}
+            radius={0.08}
+            color="#3A2A22"
+            surfaceTexture="wood"
+            position={[0, 0.08, 0]}
+            outlineThickness={0.016}
+          />
 
-        {SHOWCASE_CHARACTERS.map((item, idx) => {
-          const x = -4.5 + idx * 1.8;
-          return (
-            <CharacterRig
-              key={item.def.characterId}
-              character={item.def}
-              action={item.action}
-              timeSec={timeSec}
-              phaseOffset={idx * 0.65}
-              position={[x, 0.2, 0]}
-              rotationY={idx < 3 ? 0.18 : -0.18}
-            />
-          );
-        })}
+          {SHOWCASE_CHARACTERS.map((item, idx) => {
+            const x = -4.5 + idx * 1.8;
+            return (
+              <CharacterRig
+                key={item.def.characterId}
+                character={item.def}
+                action={item.action}
+                timeSec={timeSec}
+                phaseOffset={idx * 0.65}
+                position={[x, 0.2, 0]}
+                rotationY={idx < 3 ? 0.18 : -0.18}
+              />
+            );
+          })}
 
-        <AtmosphericParticles3D timeSec={timeSec} mode="dust" count={28} seed={9001} />
+          <AtmosphericParticles3D timeSec={timeSec} mode="dust" count={64} seed={9001} />
+        </LightingRig>
       </ThreeCanvas>
 
       {/* Clean Showcase Header & Per-Character Labels */}
@@ -388,47 +391,50 @@ export const ExpressionSheet16x9: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#161D2F' }}>
-      <ThreeCanvas width={width} height={height} shadows camera={{ fov: 32, near: 0.1, far: 100 }}>
-        <LightingRig preset="desert-daylight" />
-        <CameraDirector
-          keyframe={{
-            shotType: 'medium',
-            startPosition: [0, 1.95, 10.6],
-            endPosition: [0, 1.95, 10.6],
-            startLookAt: [0, 1.38, 0],
-            endLookAt: [0, 1.38, 0],
-            fov: 32,
-          }}
-          progress={0}
-        />
+      <ThreeCanvas width={width} height={height} shadows camera={{ fov: 32, near: 0.1, far: 140 }}>
+        <LightingRig preset="desert-daylight">
+          <CameraDirector
+            keyframe={{
+              shotType: 'medium',
+              startPosition: [0, 1.95, 10.6],
+              endPosition: [0, 1.95, 10.6],
+              startLookAt: [0, 1.38, 0],
+              endLookAt: [0, 1.38, 0],
+              fov: 32,
+            }}
+            progress={0}
+            timeSec={timeSec}
+          />
 
-        {/* Two rows of 4 characters showing all 8 expressions with generous breathing room */}
-        {EXPRESSION_LIST.map((item, idx) => {
-          const row = Math.floor(idx / 4);
-          const col = idx % 4;
-          const x = -3.45 + col * 2.3;
-          const y = row === 0 ? 1.65 : -0.95;
-          return (
-            <CharacterRig
-              key={item.expr}
-              character={{
-                ...baseChar,
-                headgear: idx % 2 === 0 ? 'hair-parted-classic' : 'bicorne-napoleon',
-                headgearColor: idx % 2 === 0 ? '#2A201B' : '#1E222B',
-                facialSpec: {
-                  ...baseChar.facialSpec!,
-                  expression: item.expr,
-                  blinkEnabled: false,
-                },
-              }}
-              action="idle"
-              timeSec={timeSec}
-              phaseOffset={idx * 0.4}
-              position={[x, y, 0]}
-              rotationY={0.08}
-            />
-          );
-        })}
+          {/* Two rows of 4 characters showing all 8 expressions with generous breathing room */}
+          {EXPRESSION_LIST.map((item, idx) => {
+            const row = Math.floor(idx / 4);
+            const col = idx % 4;
+            const x = -3.45 + col * 2.3;
+            const y = row === 0 ? 1.65 : -0.95;
+            return (
+              <CharacterRig
+                key={item.expr}
+                character={{
+                  ...baseChar,
+                  headgear: idx % 2 === 0 ? 'hair-parted-classic' : 'bicorne-napoleon',
+                  headgearColor: idx % 2 === 0 ? '#2A201B' : '#1E222B',
+                  facialSpec: {
+                    ...baseChar.facialSpec!,
+                    expression: item.expr,
+                    blinkEnabled: false,
+                  },
+                }}
+                action="idle"
+                timeSec={timeSec}
+                phaseOffset={idx * 0.4}
+                position={[x, y, 0]}
+                rotationY={0.08}
+                showContactShadow={false}
+              />
+            );
+          })}
+        </LightingRig>
       </ThreeCanvas>
 
       {/* Header */}
@@ -503,218 +509,293 @@ export const ExpressionSheet16x9: React.FC = () => {
 };
 
 /**
- * 9:16 Vertical Animated Showcase Reel (1080x1920, 30fps, 12 seconds = 360 frames)
- * Demonstrates Facial Expressions, Blinking, Speaking, Faceless Mode, Lighting Presets, and Mounted Horseman!
+ * 9:16 Vertical Animated Showcase Reel v2 (1080x1920, 30fps, 12 seconds = 360 frames)
+ * Uses a SINGLE PERSISTENT <ThreeCanvas> with <Sequence layout="none"> across all 4 segments,
+ * smooth quick-dip transitions, lookAt eye tracking, and handheld documentary micro-drift.
  */
-const ShowcaseSegment916: React.FC<{
+interface ShowcaseSegmentDef {
+  id: string;
+  from: number;
+  durationInFrames: number;
   preset: LightingPresetId;
   badge: string;
   subtitleText: string;
   highlightWord: string;
-  children: (timeSec: number, progress: number) => React.ReactNode;
   camera: {
     startPos: [number, number, number];
     endPos: [number, number, number];
     startLook: [number, number, number];
     endLook: [number, number, number];
     fov: number;
+    easing?: 'linear' | 'ease-in-out' | 'ease-out';
+    handheldIntensity?: number;
   };
-  durationInFrames: number;
-}> = ({ preset, badge, subtitleText, highlightWord, children, camera, durationInFrames }) => {
+  renderContent: (timeSec: number, progress: number) => React.ReactNode;
+}
+
+const SHOWCASE_SEGMENTS: ShowcaseSegmentDef[] = [
+  {
+    id: 'seg-facial',
+    from: 0,
+    durationInFrames: 90,
+    preset: 'dusk-battlefield',
+    badge: 'FACIAL MODE • EXPRESSIONS',
+    subtitleText: 'WAJAH & EKSPRESI',
+    highlightWord: 'EKSPRESI',
+    camera: {
+      startPos: [-0.8, 1.75, 3.7],
+      endPos: [0.8, 1.72, 3.5],
+      startLook: [0, 1.42, 0],
+      endLook: [0, 1.42, 0],
+      fov: 46,
+      easing: 'ease-in-out',
+      handheldIntensity: 0.025,
+    },
+    renderContent: (timeSec) => (
+      <>
+        <CharacterRig
+          character={SHOWCASE_CHARACTERS[0].def}
+          action="twoWayTalk"
+          speakingOverride
+          timeSec={timeSec}
+          position={[-0.78, 0, 0]}
+          rotationY={0.22}
+          lookAtTarget={[0.6, 1.55, 1.55]}
+        />
+        <CharacterRig
+          character={SHOWCASE_CHARACTERS[1].def}
+          action="gesture"
+          timeSec={timeSec}
+          phaseOffset={0.8}
+          position={[0.78, 0, 0]}
+          rotationY={-0.22}
+          lookAtTarget={[-0.6, 1.55, 1.55]}
+        />
+      </>
+    ),
+  },
+  {
+    id: 'seg-torchlight',
+    from: 90,
+    durationInFrames: 90,
+    preset: 'torchlight-campfire',
+    badge: 'BLINK • SPEAKING • 3D BEARD',
+    subtitleText: 'INTERAKSI DUA ARAH',
+    highlightWord: 'INTERAKSI',
+    camera: {
+      startPos: [1.4, 1.85, 3.85],
+      endPos: [-0.6, 1.78, 3.55],
+      startLook: [0, 1.4, 0],
+      endLook: [0, 1.4, 0],
+      fov: 46,
+      easing: 'ease-in-out',
+      handheldIntensity: 0.03,
+    },
+    renderContent: (timeSec) => (
+      <>
+        <StandingTorch position={[0, 0, -1.6]} timeSec={timeSec} />
+        <CharacterRig
+          character={SHOWCASE_CHARACTERS[2].def}
+          action="twoWayTalk"
+          timeSec={timeSec}
+          position={[-0.74, 0, 0]}
+          rotationY={0.28}
+          lookAtTarget={[0.5, 1.55, 1.45]}
+        />
+        <CharacterRig
+          character={SHOWCASE_CHARACTERS[3].def}
+          action="twoWayTalk"
+          timeSec={timeSec}
+          phaseOffset={1.1}
+          position={[0.74, 0, 0]}
+          rotationY={-0.28}
+          lookAtTarget={[-0.5, 1.55, 1.45]}
+        />
+      </>
+    ),
+  },
+  {
+    id: 'seg-dualpolicy',
+    from: 180,
+    durationInFrames: 90,
+    preset: 'night-moonlight',
+    badge: 'DUAL-POLICY HEAD SYSTEM',
+    subtitleText: 'FACELESS ATAU FACIAL',
+    highlightWord: 'FACIAL',
+    camera: {
+      startPos: [0, 1.85, 4.4],
+      endPos: [0, 1.78, 3.7],
+      startLook: [0, 1.38, 0],
+      endLook: [0, 1.38, 0],
+      fov: 48,
+      easing: 'ease-out',
+      handheldIntensity: 0.02,
+    },
+    renderContent: (timeSec) => (
+      <>
+        <CharacterRig
+          character={SHOWCASE_CHARACTERS[5].def}
+          action="inspectProp"
+          timeSec={timeSec}
+          position={[-0.82, 0, 0]}
+          rotationY={0.28}
+        />
+        <CharacterRig
+          character={SHOWCASE_CHARACTERS[4].def}
+          action="react"
+          timeSec={timeSec}
+          position={[0.82, 0, 0]}
+          rotationY={-0.18}
+          lookAtTarget={[-0.45, 1.55, 1.8]}
+        />
+      </>
+    ),
+  },
+  {
+    id: 'seg-mounted',
+    from: 270,
+    durationInFrames: 90,
+    preset: 'desert-daylight',
+    badge: 'ARTICULATED 3D MOUNTS',
+    subtitleText: 'AKSI & KAMERA 3D',
+    highlightWord: '3D',
+    camera: {
+      startPos: [-2.0, 2.0, 6.8],
+      endPos: [2.2, 2.0, 6.2],
+      startLook: [-1.5, 1.45, 0],
+      endLook: [1.5, 1.45, 0],
+      fov: 50,
+      easing: 'linear',
+      handheldIntensity: 0.03,
+    },
+    renderContent: (timeSec, progress) => (
+      <ArticulatedHorse
+        position={[-2.2 + progress * 4.4, 0, 0]}
+        rotationY={Math.PI * 0.5}
+        timeSec={timeSec}
+        isMoving
+        coatColor="#EAE4D8"
+        saddleColor="#1E2F4D"
+      >
+        <CharacterRig
+          character={SHOWCASE_CHARACTERS[0].def}
+          action="rideMount"
+          timeSec={timeSec}
+          rightProp="sword-curved"
+          showContactShadow={false}
+        />
+      </ArticulatedHorse>
+    ),
+  },
+];
+
+const ShowcaseSegment3DContent: React.FC<{ seg: ShowcaseSegmentDef }> = ({ seg }) => {
+  const frame = useCurrentFrame(); // Local frame inside <Sequence layout="none">
+  const { fps } = useVideoConfig();
+  const timeSec = frame / fps;
+  const progress = Math.min(1, frame / Math.max(1, seg.durationInFrames - 1));
+
+  return (
+    <LightingRig preset={seg.preset}>
+      <CameraDirector
+        keyframe={{
+          shotType: 'medium',
+          startPosition: seg.camera.startPos,
+          endPosition: seg.camera.endPos,
+          startLookAt: seg.camera.startLook,
+          endLookAt: seg.camera.endLook,
+          fov: seg.camera.fov,
+          easing: seg.camera.easing,
+          handheldIntensity: seg.camera.handheldIntensity,
+        }}
+        progress={progress}
+        timeSec={timeSec}
+      />
+      <DesertCampTerrain groundColor="#866243" ridgeColor="#523828" />
+      {seg.renderContent(timeSec, progress)}
+      <AtmosphericParticles3D
+        timeSec={timeSec}
+        mode={seg.preset === 'torchlight-campfire' ? 'embers' : 'dust'}
+        count={76}
+        seed={3210}
+      />
+    </LightingRig>
+  );
+};
+
+export const CharacterShowcase916: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
-  const timeSec = frame / fps;
-  const progress = Math.min(1, frame / Math.max(1, durationInFrames - 1));
+
+  const activeSeg =
+    SHOWCASE_SEGMENTS.find((s) => frame >= s.from && frame < s.from + s.durationInFrames) ??
+    SHOWCASE_SEGMENTS[SHOWCASE_SEGMENTS.length - 1];
+
+  const localFrame = Math.max(0, frame - activeSeg.from);
+
+  // Subtle quick-dip transition between segments
+  let dipOpacity = 0;
+  for (const boundary of [90, 180, 270]) {
+    const dist = Math.abs(frame - boundary);
+    if (dist <= 4) {
+      dipOpacity = Math.max(
+        dipOpacity,
+        interpolate(dist, [0, 4], [0.85, 0], { extrapolateRight: 'clamp' })
+      );
+    }
+  }
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#141928' }}>
-      <ThreeCanvas width={width} height={height} shadows camera={{ fov: camera.fov, near: 0.1, far: 100 }}>
-        <LightingRig preset={preset} />
-        <CameraDirector
-          keyframe={{
-            shotType: 'medium',
-            startPosition: camera.startPos,
-            endPosition: camera.endPos,
-            startLookAt: camera.startLook,
-            endLookAt: camera.endLook,
-            fov: camera.fov,
-          }}
-          progress={progress}
-        />
-        <DesertCampTerrain groundColor="#866243" ridgeColor="#523828" />
-        {children(timeSec, progress)}
-        <AtmosphericParticles3D timeSec={timeSec} mode={preset === 'torchlight-campfire' ? 'embers' : 'dust'} count={30} seed={3210} />
+      <ThreeCanvas width={width} height={height} shadows camera={{ fov: 48, near: 0.1, far: 140 }}>
+        {SHOWCASE_SEGMENTS.map((seg) => (
+          <Sequence
+            key={seg.id}
+            from={seg.from}
+            durationInFrames={seg.durationInFrames}
+            layout="none"
+          >
+            <ShowcaseSegment3DContent seg={seg} />
+          </Sequence>
+        ))}
       </ThreeCanvas>
 
       <AbsoluteFill
         style={{
           pointerEvents: 'none',
-          background: 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 48%, rgba(10,8,12,0.5) 100%)',
+          background:
+            'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 48%, rgba(10,8,12,0.5) 100%)',
         }}
       />
 
-      <VerticalSubtitles
-        chunks={[{ text: subtitleText, highlightWord, startSec: 0, endSec: durationInFrames / fps }]}
-        defaultBadge={badge}
-        sceneTimeSec={timeSec}
-      />
+      {dipOpacity > 0.005 ? (
+        <AbsoluteFill
+          style={{
+            backgroundColor: '#090B12',
+            opacity: dipOpacity,
+            pointerEvents: 'none',
+          }}
+        />
+      ) : null}
+
+      <Sequence
+        key={`sub-${activeSeg.id}`}
+        from={activeSeg.from}
+        durationInFrames={activeSeg.durationInFrames}
+      >
+        <VerticalSubtitles
+          chunks={[
+            {
+              text: activeSeg.subtitleText,
+              highlightWord: activeSeg.highlightWord,
+              startSec: 0,
+              endSec: activeSeg.durationInFrames / fps,
+            },
+          ]}
+          defaultBadge={activeSeg.badge}
+          sceneTimeSec={localFrame / fps}
+        />
+      </Sequence>
     </AbsoluteFill>
-  );
-};
-
-export const CharacterShowcase916: React.FC = () => {
-  return (
-    <Series>
-      {/* Segment 1 (0–3s): Close-up Facial Expressions (Commander Stern + Scientist Focused) */}
-      <Series.Sequence durationInFrames={90}>
-        <ShowcaseSegment916
-          preset="dusk-battlefield"
-          badge="FACIAL MODE • EXPRESSIONS"
-          subtitleText="WAJAH & EKSPRESI"
-          highlightWord="EKSPRESI"
-          durationInFrames={90}
-          camera={{
-            startPos: [-0.8, 1.75, 3.6],
-            endPos: [0.8, 1.72, 3.4],
-            startLook: [0, 1.42, 0],
-            endLook: [0, 1.42, 0],
-            fov: 46,
-          }}
-        >
-          {(timeSec) => (
-            <>
-              <CharacterRig
-                character={SHOWCASE_CHARACTERS[0].def}
-                action="twoWayTalk"
-                speakingOverride
-                timeSec={timeSec}
-                position={[-0.75, 0, 0]}
-                rotationY={0.35}
-              />
-              <CharacterRig
-                character={SHOWCASE_CHARACTERS[1].def}
-                action="gesture"
-                timeSec={timeSec}
-                phaseOffset={0.8}
-                position={[0.75, 0, 0]}
-                rotationY={-0.35}
-              />
-            </>
-          )}
-        </ShowcaseSegment916>
-      </Series.Sequence>
-
-      {/* Segment 2 (3–6s): Scholar & Diplomat Speaking with Beards & Glasses (Torchlight) */}
-      <Series.Sequence durationInFrames={90}>
-        <ShowcaseSegment916
-          preset="torchlight-campfire"
-          badge="BLINK • SPEAKING • 3D BEARD"
-          subtitleText="INTERAKSI DUA ARAH"
-          highlightWord="INTERAKSI"
-          durationInFrames={90}
-          camera={{
-            startPos: [1.4, 1.85, 3.8],
-            endPos: [-0.6, 1.78, 3.5],
-            startLook: [0, 1.4, 0],
-            endLook: [0, 1.4, 0],
-            fov: 46,
-          }}
-        >
-          {(timeSec) => (
-            <>
-              <StandingTorch position={[0, 0, -1.6]} timeSec={timeSec} />
-              <CharacterRig
-                character={SHOWCASE_CHARACTERS[2].def}
-                action="twoWayTalk"
-                timeSec={timeSec}
-                position={[-0.7, 0, 0]}
-                rotationY={0.48}
-              />
-              <CharacterRig
-                character={SHOWCASE_CHARACTERS[3].def}
-                action="twoWayTalk"
-                timeSec={timeSec}
-                phaseOffset={1.1}
-                position={[0.7, 0, 0]}
-                rotationY={-0.48}
-              />
-            </>
-          )}
-        </ShowcaseSegment916>
-      </Series.Sequence>
-
-      {/* Segment 3 (6–9s): Dual-Policy Comparison — Faceless vs Facial side-by-side */}
-      <Series.Sequence durationInFrames={90}>
-        <ShowcaseSegment916
-          preset="night-moonlight"
-          badge="DUAL-POLICY HEAD SYSTEM"
-          subtitleText="FACELESS ATAU FACIAL"
-          highlightWord="FACIAL"
-          durationInFrames={90}
-          camera={{
-            startPos: [0, 1.85, 4.4],
-            endPos: [0, 1.78, 3.7],
-            startLook: [0, 1.38, 0],
-            endLook: [0, 1.38, 0],
-            fov: 48,
-          }}
-        >
-          {(timeSec) => (
-            <>
-              <CharacterRig
-                character={SHOWCASE_CHARACTERS[5].def}
-                action="inspectProp"
-                timeSec={timeSec}
-                position={[-0.8, 0, 0]}
-                rotationY={0.28}
-              />
-              <CharacterRig
-                character={SHOWCASE_CHARACTERS[4].def}
-                action="react"
-                timeSec={timeSec}
-                position={[0.8, 0, 0]}
-                rotationY={-0.28}
-              />
-            </>
-          )}
-        </ShowcaseSegment916>
-      </Series.Sequence>
-
-      {/* Segment 4 (9–12s): Mounted Commander Riding Articulated 3D Horse */}
-      <Series.Sequence durationInFrames={90}>
-        <ShowcaseSegment916
-          preset="desert-daylight"
-          badge="ARTICULATED 3D MOUNTS"
-          subtitleText="AKSI & KAMERA 3D"
-          highlightWord="3D"
-          durationInFrames={90}
-          camera={{
-            startPos: [-2.0, 2.0, 6.8],
-            endPos: [2.2, 2.0, 6.2],
-            startLook: [-1.5, 1.45, 0],
-            endLook: [1.5, 1.45, 0],
-            fov: 50,
-          }}
-        >
-          {(timeSec, progress) => (
-            <ArticulatedHorse
-              position={[-2.2 + progress * 4.4, 0, 0]}
-              rotationY={Math.PI * 0.5}
-              timeSec={timeSec}
-              isMoving
-              coatColor="#EAE4D8"
-              saddleColor="#1E2F4D"
-            >
-              <CharacterRig
-                character={SHOWCASE_CHARACTERS[0].def}
-                action="rideMount"
-                timeSec={timeSec}
-                rightProp="sword-curved"
-              />
-            </ArticulatedHorse>
-          )}
-        </ShowcaseSegment916>
-      </Series.Sequence>
-    </Series>
   );
 };

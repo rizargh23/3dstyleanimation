@@ -1,6 +1,9 @@
+import { EasingKind } from '../engine/prng';
+
 /**
- * Before the Dawn — Declarative 3D Scene-Based Storyboard & Character Reference Schema
- * Supports 9:16 Short-Form Vertical (1080x1920, 30fps, 60-120s) + Dual-Policy 3D Characters.
+ * Before the Dawn — Declarative 3D Scene-Based Storyboard & Character Reference Schema (v2.0)
+ * Supports 9:16 Short-Form Vertical (1080x1920, 30fps, 60-120s) + Dual-Policy 3D Characters,
+ * spline/orbit cameras, layered & blended poses, lookAt targeting, and multi-mode 2D cutaways.
  */
 
 export type ContentPillar =
@@ -66,7 +69,8 @@ export type CameraShotType =
   | 'ots'
   | 'tracking'
   | 'dolly-push-in'
-  | 'foreground-framing';
+  | 'foreground-framing'
+  | 'orbit';
 
 export type FacialExpression =
   | 'calm'
@@ -123,13 +127,22 @@ export interface CharacterPlacement {
   characterId: string;
   startPosition: [number, number, number];
   endPosition?: [number, number, number];
+  moveEasing?: EasingKind;
   rotationY: number;
   endRotationY?: number;
   action: CharacterActionType;
+  /** Optional upper-body action layered onto lower-body locomotion (e.g. walk + point) */
+  upperBodyAction?: CharacterActionType;
+  /** Optional smooth pose blend from a starting action into `action` */
+  transitionFromAction?: CharacterActionType;
+  transitionDurationSec?: number;
   phaseOffset?: number;
   rightProp?: PropType;
   leftProp?: PropType;
+  /** World-space point the character's head & upper torso automatically track */
   lookAtTarget?: [number, number, number];
+  expressionOverride?: FacialExpression;
+  speakingOverride?: boolean;
   mountedOnId?: string; // Links character to an articulated mount (camel/horse)
 }
 
@@ -140,6 +153,18 @@ export interface CameraKeyframe3D {
   startLookAt: [number, number, number];
   endLookAt: [number, number, number];
   fov?: number;
+  /** Optional dynamic FOV end value for subtle dolly-zoom / tension push */
+  endFov?: number;
+  /** Per-shot camera motion curve (default: 'ease-in-out'; use 'linear' for continuous tracking) */
+  easing?: EasingKind;
+  /** Optional multi-point CatmullRomCurve3 spline path overriding straight start->end */
+  waypoints?: Array<[number, number, number]>;
+  /** Optional horizontal orbit arc in radians around the interpolated lookAt point */
+  orbitAngle?: number;
+  /** Deterministic documentary handheld micro-drift amplitude (e.g. 0.025..0.06) */
+  handheldIntensity?: number;
+  /** Deterministic camera impact shake amplitude (e.g. 0.05..0.18) */
+  shakeIntensity?: number;
 }
 
 export interface Cutaway2DSpec {
@@ -147,6 +172,12 @@ export interface Cutaway2DSpec {
   title: string;
   subtitle: string;
   eraLabel: string;
+  /** Generic tactical-map customization (zero hardcoded geography in engine) */
+  coastlinePathD?: string;
+  waterColor?: string;
+  waterLabel?: string;
+  waterLabelPos?: [number, number, number]; // [x, y, rotationDeg]
+  terrainMarks?: Array<[number, number]>;
   points?: Array<{
     label: string;
     sublabel?: string;
@@ -156,6 +187,17 @@ export interface Cutaway2DSpec {
   }>;
   routePathD?: string;
   secondaryRoutePathD?: string;
+  /** Timeline cutaway events (`type: 'timeline'`) */
+  timelineEvents?: Array<{
+    year: string;
+    title: string;
+    detail: string;
+    highlight?: boolean;
+  }>;
+  /** Primary-source archival quotation (`type: 'source-archive'`) */
+  archiveQuote?: string;
+  archiveSource?: string;
+  archiveDate?: string;
   footnote: string;
 }
 
