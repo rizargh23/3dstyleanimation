@@ -308,6 +308,8 @@ export interface StoryboardScene3D {
   isEndCard?: boolean;
   stage?: SceneStage3D;
   placements: CharacterPlacement[];
+  /** Optional episode-specific declarative metadata consumed by StoryboardRunner's `renderSceneExtra` plugin hook */
+  customData?: Record<string, unknown>;
 }
 
 export interface EpisodeStoryboard3D {

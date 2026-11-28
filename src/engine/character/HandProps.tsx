@@ -36,6 +36,43 @@ export const HandPropMesh: React.FC<{ prop: PropType; timeSec: number }> = ({ pr
         </group>
       );
 
+    case 'keris-early':
+      return (
+        <group position={[0.05, -0.04, 0.14]} rotation={[Math.PI * 0.4, 0.08, -0.18]}>
+          <OutlinedCylinder args={[0.024, 0.028, 0.15, 10]} color="#4B2E1B" surfaceTexture="wood" outlineThickness={0.009} />
+          <OutlinedRoundedBox args={[0.13, 0.036, 0.042]} radius={0.01} color="#C49A45" surfaceTexture="metal" position={[0, 0.09, 0]} outlineThickness={0.009} />
+          <OutlinedRoundedBox args={[0.044, 0.22, 0.018]} radius={0.006} color="#8D969E" surfaceTexture="metal" position={[0.008, 0.22, 0]} rotation={[0, 0, -0.08]} outlineThickness={0.009} />
+          <OutlinedRoundedBox args={[0.036, 0.22, 0.016]} radius={0.006} color="#A4ADB5" surfaceTexture="metal" position={[-0.006, 0.41, 0]} rotation={[0, 0, 0.09]} outlineThickness={0.008} />
+          <OutlinedRoundedBox args={[0.024, 0.16, 0.014]} radius={0.005} color="#B7C0C8" surfaceTexture="metal" position={[0.004, 0.57, 0]} rotation={[0, 0, -0.05]} outlineThickness={0.008} />
+        </group>
+      );
+
+    case 'composite-bow':
+      return (
+        <group position={[0.04, -0.04, 0.16]} rotation={[0.1, 0.2, 0.05]}>
+          <OutlinedRoundedBox args={[0.045, 0.24, 0.055]} radius={0.012} color="#4A2E1B" surfaceTexture="leather" outlineThickness={0.009} />
+          <OutlinedRoundedBox args={[0.04, 0.46, 0.04]} radius={0.012} color="#7A5230" surfaceTexture="wood" position={[0, 0.3, -0.08]} rotation={[-0.38, 0, 0]} outlineThickness={0.009} />
+          <OutlinedRoundedBox args={[0.036, 0.26, 0.036]} radius={0.01} color="#C4A05C" surfaceTexture="wood" position={[0, 0.56, -0.13]} rotation={[0.25, 0, 0]} outlineThickness={0.008} />
+          <OutlinedRoundedBox args={[0.04, 0.46, 0.04]} radius={0.012} color="#7A5230" surfaceTexture="wood" position={[0, -0.3, -0.08]} rotation={[0.38, 0, 0]} outlineThickness={0.009} />
+          <OutlinedRoundedBox args={[0.036, 0.26, 0.036]} radius={0.01} color="#C4A05C" surfaceTexture="wood" position={[0, -0.56, -0.13]} rotation={[-0.25, 0, 0]} outlineThickness={0.008} />
+          <OutlinedCylinder args={[0.006, 0.006, 1.24, 6]} color="#E6D6B8" position={[0, 0, -0.16]} outlineLayer="none" />
+        </group>
+      );
+
+    case 'banner-pole': {
+      const wave = Math.sin(timeSec * 4.5) * 0.12;
+      return (
+        <group position={[0.04, -0.05, 0.14]} rotation={[Math.PI * 0.45, 0, -0.05]}>
+          <OutlinedCylinder args={[0.028, 0.032, 2.55, 10]} color="#5C3B22" surfaceTexture="wood" outlineThickness={0.01} />
+          <OutlinedCylinder args={[0.01, 0.042, 0.24, 8]} color="#C89B48" surfaceTexture="metal" position={[0, 1.38, 0]} outlineThickness={0.009} />
+          <group position={[0, 0.92, -0.04]} rotation={[0, wave, 0]}>
+            <OutlinedRoundedBox args={[0.03, 0.62, 0.52]} radius={0.01} color="#8E2822" surfaceTexture="fabric" position={[0, 0, -0.26]} outlineThickness={0.01} />
+            <OutlinedRoundedBox args={[0.034, 0.2, 0.52]} radius={0.008} color="#EFE3CA" surfaceTexture="fabric" position={[0, 0, -0.26]} outlineLayer="none" />
+          </group>
+        </group>
+      );
+    }
+
     case 'supply-bundle':
       return (
         <group position={[0, -0.1, 0.26]}>

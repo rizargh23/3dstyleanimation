@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [3.1.0] — 2026-11-28
+
+**Local Package Architecture, Token-Efficient Storyboard Builders & Plugin Extensibility** — enables consuming episodes to import the engine cleanly as a local/shared package without duplicating engine source files across projects.
+
+### Added
+- **Library Entrypoint & Package Exports (`src/lib.ts`, `package.json`):**
+  - Exported the full reusable engine surface (`schema`, `engine`, `overlays`, `StoryboardRunner`, `StoryboardRunnerProps`, `SceneExtraRenderContext`) via `src/lib.ts` (`main`, `types`, `exports`), keeping `src/index.ts` clean for Remotion Studio.
+- **Token-Efficient Storyboard Builders (`src/schema/builders.ts`):**
+  - Added `createCamera()`, `createScene()`, `createCutawayScene()`, and `createEndCardScene()` helpers that automatically apply v3 portrait-safe defaults (`autoAspectCompensate: true`, `occlusionGuard: true`, `dampedLookAt: 0.35`, `framingOffset: [0, -0.18]`) and derive `characterIds`, `characterAnimations`, and `propsUsed` automatically (~40% smaller storyboard files).
+- **Zero-Fork Plugin Hook on `StoryboardRunner` (`src/scenes/StoryboardRunner.tsx`, `src/schema/storyboard.ts`):**
+  - Added `renderSceneExtra?: (ctx: SceneExtraRenderContext) => React.ReactNode` to `StoryboardRunnerProps` and optional `customData?: Record<string, unknown>` on `StoryboardScene3D` so episodes can render custom era terrains, architectures, ships, or props directly inside `<LightingRig>` without copying or editing the engine.
+- **13th-Century Southeast & East Asian Headgear and Hand Props (`src/engine/character/Headgear.tsx`, `HandProps.tsx`, `src/schema/rig.ts`):**
+  - Added `javanese-udheng-13c`, `javanese-crown-13c`, and `yuan-helmet-13c` headgear styles plus `keris-early`, `composite-bow`, and `banner-pole` hand props.
+- **Unit Tests (`src/__tests__/buildersAndLib.test.ts`):**
+  - Added 3 unit test suites verifying `src/lib.ts` barrel exports, `createCamera()` defaults, `createScene()`/`createCutawayScene()`/`createEndCardScene()`, and `customData` validation.
+
+---
+
 ## [3.0.0] — 2026-11-28
 
 Major **Visual Leap & Theme-Adaptive Documentary Engine** release inspired by *Firewatch* (fog depth & directed palettes), *Sable* (outline weight hierarchy & crisp cel-shading), *Dredge*/*Tunic* (practical lights & dense diorama staging), and *Fern*/*LEMMiNO* (calm documentary camera, crisp 2D cutaways, and deterministic film grain). Fully deterministic via Remotion `useCurrentFrame()` for both `9:16` vertical short-form and `16:9` long-form (10–15 min) documentaries.

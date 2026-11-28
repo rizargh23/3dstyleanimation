@@ -205,12 +205,31 @@ const DeclarativeMountRenderer: React.FC<{
   );
 };
 
+export interface SceneExtraRenderContext {
+  episode: EpisodeStoryboard3D;
+  scene: StoryboardScene3D;
+  frame: number;
+  durationInFrames: number;
+  timeSec: number;
+  progress: number;
+}
+
+export interface StoryboardRunnerProps {
+  episode: EpisodeStoryboard3D;
+  /**
+   * Optional plugin hook rendered inside each 3D scene's `<LightingRig>` so episode projects
+   * can inject era-specific terrains, architectures, ships, or props without forking the engine.
+   */
+  renderSceneExtra?: (ctx: SceneExtraRenderContext) => React.ReactNode;
+}
+
 const StoryboardScene3DContent: React.FC<{
   episode: EpisodeStoryboard3D;
   scene: StoryboardScene3D;
   durationInFrames: number;
   transitionImpulse?: CameraTransitionImpulse;
-}> = ({ episode, scene, durationInFrames, transitionImpulse }) => {
+  renderSceneExtra?: (ctx: SceneExtraRenderContext) => React.ReactNode;
+}> = ({ episode, scene, durationInFrames, transitionImpulse, renderSceneExtra }) => {
   const frame = useCurrentFrame(); // Local frame inside <Sequence layout="none">
   const { fps } = useVideoConfig();
   const timeSec = frame / fps;
@@ -327,17 +346,31 @@ const StoryboardScene3DContent: React.FC<{
           seed={stage.particles.seed}
         />
       ) : null}
+
+      {renderSceneExtra
+        ? renderSceneExtra({
+            episode,
+            scene,
+            frame,
+            durationInFrames,
+            timeSec,
+            progress,
+          })
+        : null}
     </LightingRig>
   );
 };
 
 /**
- * Generic Data-Driven 3D Storyboard Runner (v3.0 — 9:16 & 16:9).
+ * Generic Data-Driven 3D Storyboard Runner (v3.1 — Local Package & Plugin Extensible).
  * Uses ONE persistent <ThreeCanvas> with <Sequence layout="none">, Theme-Adaptive Color Grading,
  * 3-Layer Set Dressing, Sharp Documentary Props, Deterministic FinishingLayer,
- * Scene Transitions, and Aspect-Ratio Agnostic Overlays.
+ * Scene Transitions, `renderSceneExtra` plugin hook, and Aspect-Ratio Agnostic Overlays.
  */
-export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ episode }) => {
+export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
+  episode,
+  renderSceneExtra,
+}) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const safe = useSafeArea();
@@ -404,6 +437,7 @@ export const StoryboardRunner: React.FC<{ episode: EpisodeStoryboard3D }> = ({ e
                 scene={item.scene}
                 durationInFrames={item.durationInFrames}
                 transitionImpulse={transitionImpulse}
+                renderSceneExtra={renderSceneExtra}
               />
             </Sequence>
           ))}

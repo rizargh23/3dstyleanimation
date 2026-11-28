@@ -1,4 +1,4 @@
-# 3D Style Animation — Stylized Cel-Shaded Diorama Engine (v3.0)
+# 3D Style Animation — Stylized Cel-Shaded Diorama Engine (v3.1)
 
 A modular, theme-adaptive, **100% deterministic 3D Stylized Cel-Shaded Diorama Animation Engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)**, tailored for both **9:16 vertical short-form** (`1080×1920`, TikTok / Instagram Reels / YouTube Shorts) and **16:9 widescreen documentaries** (`1920×1080`, 10–15 min YouTube essays) from a single data-driven engine.
 
@@ -99,6 +99,26 @@ Select a visual tone declaratively via `episode.theme` or per-scene `scene.theme
 - **Documentary Transitions (`SceneTransition.tsx`):** FPS-independent `hard-cut`, `dip-to-black`, `cross-dissolve`, `whip-pan`, `zoom-match`, and `cutaway-reveal` that never shift VO/audio timestamps.
 - **Finishing Layer (`FinishingLayer.tsx`):** Theme-adaptive vignette, soft color grade wash, subtle bloom glow sheen, and frame-locked deterministic 2D film grain (`useCurrentFrame()` + PRNG, zero CSS `@keyframes`).
 - **Aspect-Ratio Agnostic Overlays (`SafeArea.tsx`, `Subtitles.tsx`, `EndCard.tsx`, `Cutaway2D.tsx`):** Theme-adaptive subtitles with legibility gradient band + automatic fade-out before `EndCard`, and `Cutaway2D` supporting `parchment`, `blueprint`, and `clean-editorial` palettes with `blueprint-wipe`, `panel-slide`, and `3d-dim-backdrop` reveals.
+
+---
+
+## Using as a Local / Shared Package (v3.1.0+)
+
+Instead of copying engine files into every episode project, reference `3dstyleanimation` (or your local workspace copy) directly via `src/lib.ts`:
+
+```ts
+import {
+  StoryboardRunner,
+  createScene,
+  createCutawayScene,
+  createEndCardScene,
+  OutlinedRoundedBox,
+  type EpisodeStoryboard3D,
+} from '3dstyleanimation';
+```
+
+- **Zero-Fork Era Extensions:** Pass `renderSceneExtra={(ctx) => ...}` to `<StoryboardRunner>` alongside per-scene `customData` to inject era-specific terrains, architectures, ships, or props inside the shared `<ThreeCanvas>` + `<LightingRig>` without editing engine source files.
+- **Compact Authoring:** `createScene()`, `createCamera()`, `createCutawayScene()`, and `createEndCardScene()` auto-populate v3 portrait-safe defaults (`autoAspectCompensate`, `occlusionGuard`, `dampedLookAt`, `framingOffset`) and reduce storyboard boilerplate by ~40%.
 
 ---
 

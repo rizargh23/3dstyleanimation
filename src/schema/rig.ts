@@ -46,6 +46,9 @@ export type HeadgearType =
   | 'scholar-cap'
   | 'headscarf-draped'
   | 'hard-hat'
+  | 'javanese-udheng-13c'
+  | 'javanese-crown-13c'
+  | 'yuan-helmet-13c'
   | 'none';
 
 export type PropType =
@@ -53,6 +56,9 @@ export type PropType =
   | 'spear'
   | 'shield-round'
   | 'sword-curved'
+  | 'keris-early'
+  | 'composite-bow'
+  | 'banner-pole'
   | 'scroll'
   | 'supply-bundle'
   | 'torch'

@@ -162,6 +162,46 @@ export const HeadgearMesh: React.FC<{
         </group>
       );
 
+    case 'javanese-udheng-13c':
+      // Late 13th-century Singhasari / early Majapahit tied cloth headband & hair bun
+      return (
+        <group position={[0, 0.22, -0.01]}>
+          <OutlinedRoundedBox args={[0.55, 0.22, 0.54]} radius={0.09} color="#1E1815" position={[0, 0.03, -0.02]} outlineThickness={0.013} />
+          <OutlinedRoundedBox args={[0.24, 0.22, 0.2]} radius={0.08} color="#1B1512" position={[0, -0.06, -0.3]} outlineThickness={0.012} />
+          <OutlinedRoundedBox args={[0.59, 0.13, 0.58]} radius={0.045} color={color} surfaceTexture="fabric" position={[0, -0.01, 0]} outlineThickness={0.013} />
+          <OutlinedRoundedBox args={[0.6, 0.035, 0.59]} radius={0.015} color={accentColor} surfaceTexture="fabric" position={[0, -0.055, 0.005]} outlineThickness={0.009} />
+          <OutlinedRoundedBox args={[0.14, 0.26, 0.06]} radius={0.02} color={color} surfaceTexture="fabric" position={[-0.07, -0.18, -0.28]} rotation={[0.18, 0, 0.14]} outlineThickness={0.01} />
+          <OutlinedRoundedBox args={[0.12, 0.22, 0.06]} radius={0.02} color={accentColor} surfaceTexture="fabric" position={[0.07, -0.16, -0.28]} rotation={[0.16, 0, -0.14]} outlineThickness={0.01} />
+        </group>
+      );
+
+    case 'javanese-crown-13c':
+      // Archaeological 13th-century Singhasari / Kediri tiered royal makuta & jamang
+      return (
+        <group position={[0, 0.24, -0.01]}>
+          <OutlinedRoundedBox args={[0.54, 0.22, 0.53]} radius={0.09} color="#1E1815" position={[0, -0.02, -0.02]} outlineThickness={0.012} />
+          <OutlinedRoundedBox args={[0.6, 0.12, 0.59]} radius={0.035} color={color} surfaceTexture="metal" position={[0, -0.02, 0]} outlineThickness={0.013} />
+          <OutlinedRoundedBox args={[0.56, 0.06, 0.55]} radius={0.02} color={accentColor} surfaceTexture="fabric" position={[0, 0.06, 0]} outlineThickness={0.011} />
+          <OutlinedRoundedBox args={[0.42, 0.15, 0.42]} radius={0.05} color={color} surfaceTexture="metal" position={[0, 0.14, -0.01]} outlineThickness={0.013} />
+          <OutlinedRoundedBox args={[0.26, 0.14, 0.26]} radius={0.04} color={color} surfaceTexture="metal" position={[0, 0.26, -0.01]} outlineThickness={0.012} />
+          <OutlinedRoundedBox args={[0.12, 0.12, 0.12]} radius={0.03} color={accentColor} surfaceTexture="metal" position={[0, 0.36, -0.01]} outlineThickness={0.01} />
+        </group>
+      );
+
+    case 'yuan-helmet-13c':
+      // 13th-century Yuan Dynasty conical iron-lamellar helmet with ear/neck guards & top plume
+      return (
+        <group position={[0, 0.25, 0]}>
+          <OutlinedRoundedBox args={[0.6, 0.22, 0.6]} radius={0.1} color={color} surfaceTexture="metal" outlineThickness={0.014} />
+          <OutlinedRoundedBox args={[0.65, 0.065, 0.65]} radius={0.025} color={accentColor} surfaceTexture="metal" position={[0, -0.08, 0.01]} outlineThickness={0.012} />
+          <OutlinedRoundedBox args={[0.42, 0.14, 0.42]} radius={0.06} color={color} surfaceTexture="metal" position={[0, 0.14, 0]} outlineThickness={0.013} />
+          <OutlinedRoundedBox args={[0.1, 0.14, 0.1]} radius={0.03} color={accentColor} surfaceTexture="fabric" position={[0, 0.25, 0]} outlineThickness={0.01} />
+          <OutlinedRoundedBox args={[0.09, 0.3, 0.32]} radius={0.03} color={accentColor} surfaceTexture="leather" position={[-0.29, -0.22, -0.06]} rotation={[0, 0, 0.1]} outlineThickness={0.011} />
+          <OutlinedRoundedBox args={[0.09, 0.3, 0.32]} radius={0.03} color={accentColor} surfaceTexture="leather" position={[0.29, -0.22, -0.06]} rotation={[0, 0, -0.1]} outlineThickness={0.011} />
+          <OutlinedRoundedBox args={[0.48, 0.3, 0.09]} radius={0.03} color={accentColor} surfaceTexture="leather" position={[0, -0.22, -0.26]} rotation={[0.12, 0, 0]} outlineThickness={0.011} />
+        </group>
+      );
+
     default:
       return null;
   }
