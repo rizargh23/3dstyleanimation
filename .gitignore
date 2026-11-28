@@ -2,6 +2,7 @@ node_modules/
 out/
 dist/
 .remotion/
+docs/previews/*.mp4
 *.log
 .DS_Store
 Thumbs.db
