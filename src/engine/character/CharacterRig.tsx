@@ -14,50 +14,39 @@ import {
   computeLookAtAngles,
   layerPoses,
 } from '../core/animations';
-import {
-  ContactShadowDisc,
-  getToonGradientMap,
-  OUTLINE_DARK_COLOR,
-  OutlinedCylinder,
-  OutlinedRoundedBox,
-} from '../core/materials';
-import { getFacialDecalTexture, getSharedFacialPlaneGeometry } from './FacialDecal';
+import { ContactShadowDisc, OutlinedCylinder, OutlinedRoundedBox } from '../core/materials';
+import { phaseFromId } from '../core/prng';
+import { resolveFacialState } from './FacialDecal';
 import { HandPropMesh } from './HandProps';
-import { BeardMesh3D, HeadgearMesh } from './Headgear';
-import {
-  CONTACT_SHADOW_CHARACTER,
-  RIG_CADENCE,
-  RIG_DIMENSIONS,
-  ZERO_POS,
-} from './rigConfig';
+import { HeadAndFace } from './HeadAndFace';
+import { CONTACT_SHADOW_CHARACTER, RIG_DIMENSIONS, ZERO_POS } from './rigConfig';
+import { resolveSkinTone } from './skinTones';
 
 export interface CharacterRigProps {
   character: CharacterReference3D;
   action: CharacterActionType;
-  /** Optional upper-body action layered on top of locomotion (`walk` + `point`, etc.) */
   upperBodyAction?: CharacterActionType;
-  /** Optional previous action blended smoothly into `action` */
   transitionFromAction?: CharacterActionType;
-  transitionWeight?: number; // 0..1
+  transitionWeight?: number;
   timeSec: number;
   phaseOffset?: number;
-  /** World distance traveled so far (locks stride cycle to ground speed) */
   distanceTraveled?: number;
   position?: [number, number, number];
   rotationY?: number;
-  /** World-space point that the character's head & upper torso look toward */
   lookAtTarget?: [number, number, number];
   rightProp?: PropType;
   leftProp?: PropType;
   expressionOverride?: FacialExpression;
   speakingOverride?: boolean;
-  /** Show soft grounded contact shadow disc (set false when mounted) */
   showContactShadow?: boolean;
 }
 
 /**
- * Thin Modular Blocky-Beveled 3D Character Rig Assembler.
- * Composes rig hierarchy, Dual-Policy head (`faceless` / `facial`), headgear, beards, and prop sockets.
+ * Thin Modular Blocky-Beveled 3D Character Rig Assembler v3:
+ * - Soft-oval sculpted head + minimalist ears + 9 calibrated skin tone palettes
+ * - Rich facial expressions (eyelids, 2-segment brows, eye saccades, 7 smooth mouths)
+ * - Auto hash-based phaseOffset so characters never breathe/blink in robotic unison
+ * - Weight-shift hip articulation & overlapping action chain
  */
 export const CharacterRig: React.FC<CharacterRigProps> = ({
   character,
@@ -66,7 +55,7 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
   transitionFromAction,
   transitionWeight = 1,
   timeSec,
-  phaseOffset = 0,
+  phaseOffset,
   distanceTraveled,
   position = ZERO_POS,
   rotationY = 0,
@@ -77,16 +66,24 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
   speakingOverride,
   showContactShadow = true,
 }) => {
+  const autoPhase = useMemo(() => phaseFromId(character.characterId), [character.characterId]);
+  const effectivePhase = phaseOffset ?? autoPhase;
+
+  const skin = useMemo(
+    () => resolveSkinTone(character.skinTone, character.skinColor),
+    [character.skinTone, character.skinColor]
+  );
+
   const locoTime = computeFootSyncedTime(action, distanceTraveled, timeSec);
-  let pose = computeCharacterPose(action, locoTime, phaseOffset);
+  let pose = computeCharacterPose(action, locoTime, effectivePhase);
 
   if (transitionFromAction && transitionWeight < 1) {
-    const prevPose = computeCharacterPose(transitionFromAction, timeSec, phaseOffset);
+    const prevPose = computeCharacterPose(transitionFromAction, timeSec, effectivePhase);
     pose = blendPoses(prevPose, pose, transitionWeight);
   }
 
   if (upperBodyAction) {
-    const upperPose = computeCharacterPose(upperBodyAction, timeSec, phaseOffset);
+    const upperPose = computeCharacterPose(upperBodyAction, timeSec, effectivePhase);
     pose = layerPoses(pose, upperPose);
   }
 
@@ -97,6 +94,7 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
       torsoYaw: pose.torsoYaw * 0.35 + look.torsoYaw,
       headYaw: pose.headYaw * 0.25 + look.headYaw,
       headPitch: pose.headPitch * 0.3 + look.headPitch,
+      eyeLeadYaw: pose.eyeLeadYaw + look.headYaw * 0.22,
     };
   }
 
@@ -114,30 +112,16 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
       }
     : undefined;
 
-  const blinkCycle = (timeSec + phaseOffset * 0.7) % RIG_CADENCE.blinkCycleSec;
-  const isBlinking =
-    character.headMode === 'facial' &&
-    Boolean(effectiveFacialSpec?.blinkEnabled ?? true) &&
-    blinkCycle > RIG_CADENCE.blinkStartSec;
-
-  let mouthState: 0 | 1 | 2 = 0;
-  if (character.headMode === 'facial' && effectiveFacialSpec?.speaking) {
-    const wave = Math.sin((timeSec + phaseOffset) * RIG_CADENCE.speakingWaveFreq);
-    mouthState =
-      wave > RIG_CADENCE.speakingOpenHighThreshold
-        ? 2
-        : wave > RIG_CADENCE.speakingOpenLowThreshold
-          ? 1
-          : 0;
-  }
-
-  const faceTexture =
+  const faceState =
     character.headMode === 'facial' && effectiveFacialSpec
-      ? getFacialDecalTexture(effectiveFacialSpec, isBlinking, mouthState)
-      : null;
-
-  const gradientMap = useMemo(() => getToonGradientMap(), []);
-  const facialPlaneGeo = useMemo(() => getSharedFacialPlaneGeometry(), []);
+      ? resolveFacialState(
+          effectiveFacialSpec,
+          timeSec,
+          effectivePhase,
+          pose.eyeLeadYaw,
+          pose.eyeLeadPitch
+        )
+      : undefined;
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={[scale, scale, scale]}>
@@ -150,9 +134,9 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
         />
       ) : null}
 
-      <group position={[0, pose.rootOffsetY, 0]}>
+      <group position={[pose.hipShiftX, pose.rootOffsetY, 0]}>
         {/* PELVIS / LOWER ROBE BASE */}
-        <group position={[0, RIG_DIMENSIONS.pelvisY, 0]}>
+        <group position={[0, RIG_DIMENSIONS.pelvisY, 0]} rotation={[0, 0, pose.hipRoll]}>
           <OutlinedRoundedBox
             args={[0.58 * shoulderW, 0.24, 0.36]}
             radius={0.05}
@@ -186,7 +170,7 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
           </group>
 
           {/* UPPER TORSO / CHEST */}
-          <group position={[0, RIG_DIMENSIONS.torsoOffsetY, 0]} rotation={[pose.torsoPitch, pose.torsoYaw, 0]}>
+          <group position={[0, RIG_DIMENSIONS.torsoOffsetY, 0]} rotation={[pose.torsoPitch, pose.torsoYaw, -pose.hipRoll * 0.6]}>
             <OutlinedRoundedBox args={[0.64 * shoulderW, 0.58, 0.38]} radius={0.065} color={character.tunicColor} surfaceTexture="fabric" position={[0, 0.28, 0]} outlineThickness={0.015} />
             <OutlinedRoundedBox args={[0.67 * shoulderW, 0.12, 0.41]} radius={0.03} color={character.sashColor} surfaceTexture="leather" position={[0, 0.03, 0]} outlineThickness={0.012} />
             <OutlinedRoundedBox args={[0.11, 0.62, 0.42]} radius={0.025} color={character.sashColor} surfaceTexture="leather" position={[0, 0.28, 0]} rotation={[0, 0, 0.52]} outlineThickness={0.01} />
@@ -202,46 +186,23 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
               </group>
             ) : null}
 
-            {/* NECK & PLANAR-FRONT BLOCKY HEAD */}
+            {/* NECK & SOFT-OVAL HEAD */}
             <group position={[0, RIG_DIMENSIONS.neckOffsetY, 0]} rotation={[pose.headPitch, pose.headYaw, pose.headRoll]}>
-              <OutlinedCylinder args={[0.11, 0.13, 0.14, 10]} color={character.skinColor} position={[0, 0.04, 0]} outlineThickness={0.01} />
-              <group position={[0, RIG_DIMENSIONS.headOffsetY, 0]}>
-                <OutlinedRoundedBox
-                  args={RIG_DIMENSIONS.headSize}
-                  radius={0.09}
-                  smoothness={4}
-                  color={character.skinColor}
-                  outlineThickness={0.015}
-                  outlineColor={OUTLINE_DARK_COLOR}
-                />
-
-                {/* Mode B (Facial): Lit 512x512 Toon Decal + Optional 3D Beard */}
-                {character.headMode === 'facial' && faceTexture ? (
-                  <>
-                    <mesh geometry={facialPlaneGeo} position={[0, 0, RIG_DIMENSIONS.facialDecalOffsetZ]}>
-                      <meshToonMaterial
-                        map={faceTexture}
-                        gradientMap={gradientMap}
-                        transparent
-                        alphaTest={0.04}
-                        depthWrite={false}
-                        polygonOffset
-                        polygonOffsetFactor={-2}
-                      />
-                    </mesh>
-                    <BeardMesh3D
-                      beard={effectiveFacialSpec?.beard}
-                      color={effectiveFacialSpec?.beardColor ?? effectiveFacialSpec?.eyebrowColor ?? '#2A201B'}
-                    />
-                  </>
-                ) : null}
-
-                <HeadgearMesh
-                  type={character.headgear}
-                  color={character.headgearColor}
-                  accentColor={character.headgearAccentColor}
-                />
-              </group>
+              <OutlinedCylinder
+                args={[0.1, 0.125, 0.15, 14]}
+                color={skin.baseHex}
+                shadowTintOverride={skin.shadowTint}
+                shadowStrengthOverride={skin.shadowStrength}
+                highlightClamp={skin.highlightClamp}
+                position={[0, 0.045, 0]}
+                outlineThickness={0.01}
+              />
+              <HeadAndFace
+                character={character}
+                skin={skin}
+                effectiveFacialSpec={effectiveFacialSpec}
+                faceState={faceState}
+              />
             </group>
 
             {/* LEFT ARM + PROP SOCKET */}
@@ -253,7 +214,15 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
               <group position={[0, -0.32, 0]} rotation={[pose.leftElbow, 0, 0]}>
                 <OutlinedRoundedBox args={[0.17, 0.3, 0.18]} radius={0.045} color={character.tunicColor} surfaceTexture="fabric" position={[0, -0.13, 0]} outlineThickness={0.012} />
                 <group position={[0, -0.3, 0.02]}>
-                  <OutlinedRoundedBox args={[0.16, 0.16, 0.17]} radius={0.055} color={character.skinColor} outlineThickness={0.012} />
+                  <OutlinedRoundedBox
+                    args={[0.16, 0.16, 0.17]}
+                    radius={0.055}
+                    color={skin.baseHex}
+                    shadowTintOverride={skin.shadowTint}
+                    shadowStrengthOverride={skin.shadowStrength}
+                    highlightClamp={skin.highlightClamp}
+                    outlineThickness={0.012}
+                  />
                   {activeLeftProp !== 'none' ? <HandPropMesh prop={activeLeftProp} timeSec={timeSec} /> : null}
                 </group>
               </group>
@@ -268,7 +237,15 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
               <group position={[0, -0.32, 0]} rotation={[pose.rightElbow, 0, 0]}>
                 <OutlinedRoundedBox args={[0.17, 0.3, 0.18]} radius={0.045} color={character.tunicColor} surfaceTexture="fabric" position={[0, -0.13, 0]} outlineThickness={0.012} />
                 <group position={[0, -0.3, 0.02]}>
-                  <OutlinedRoundedBox args={[0.16, 0.16, 0.17]} radius={0.055} color={character.skinColor} outlineThickness={0.012} />
+                  <OutlinedRoundedBox
+                    args={[0.16, 0.16, 0.17]}
+                    radius={0.055}
+                    color={skin.baseHex}
+                    shadowTintOverride={skin.shadowTint}
+                    shadowStrengthOverride={skin.shadowStrength}
+                    highlightClamp={skin.highlightClamp}
+                    outlineThickness={0.012}
+                  />
                   {activeRightProp !== 'none' ? <HandPropMesh prop={activeRightProp} timeSec={timeSec} /> : null}
                 </group>
               </group>
