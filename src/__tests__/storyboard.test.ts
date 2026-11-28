@@ -10,11 +10,11 @@ describe('storyboard schema validation & duration scheduling', () => {
     const res916 = validateStoryboard(CHARACTER_SHOWCASE_916);
     expect(res916.valid).toBe(true);
     expect(res916.issues.filter((i) => i.level === 'error')).toHaveLength(0);
-    expect(computeEpisodeDurationInFrames(CHARACTER_SHOWCASE_916)).toBe(360);
+    expect(computeEpisodeDurationInFrames(CHARACTER_SHOWCASE_916)).toBe(510);
 
     const res169 = validateStoryboard(CHARACTER_SHOWCASE_16X9);
     expect(res169.valid).toBe(true);
-    expect(computeEpisodeDurationInFrames(CHARACTER_SHOWCASE_16X9)).toBe(360);
+    expect(computeEpisodeDurationInFrames(CHARACTER_SHOWCASE_16X9)).toBe(510);
   });
 
   it('rejects facial characters in islamic-history episodes (Dual-Policy guardrail)', () => {

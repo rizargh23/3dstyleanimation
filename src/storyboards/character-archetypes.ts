@@ -1,20 +1,20 @@
-import type { CharacterReference3D, FacialExpression } from '../schema/rig';
+import type { CharacterReference3D, FacialExpression, SkinToneId } from '../schema/rig';
 
 export interface ShowcaseArchetypeItem {
   def: CharacterReference3D;
   expressionLabel: string;
   archetypeLabel: string;
-  action: 'idle' | 'gesture' | 'point' | 'twoWayTalk' | 'inspectProp' | 'react';
+  action: 'idle' | 'gesture' | 'point' | 'twoWayTalk' | 'inspectProp' | 'react' | 'operateValve';
 }
 
 /**
- * Generic Character Archetypes Showcase Data (zero proprietary episode content).
- * Demonstrates Dual-Policy (`facial` vs `faceless`), 8 expressions, 3D beards, glasses, headgear, and props.
+ * Generic Character Archetypes Showcase Data (v3.0 — Soft-Oval Head, Diverse Skin Tones, Dual-Policy).
+ * Zero proprietary episode content.
  */
 export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
   {
     archetypeLabel: 'COMMANDER',
-    expressionLabel: 'STERN • FACIAL',
+    expressionLabel: 'STERN • FAIR WARM',
     action: 'point',
     def: {
       characterId: 'DEMO-01',
@@ -22,18 +22,20 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
       periodAndAge: 'Early 19th Century',
       historicalRole: 'Military Commander',
       headMode: 'facial',
+      skinTone: 'fair-warm',
       visualReferences: ['19th-century historical portrait & uniform reference'],
       facialSpec: {
-        eyebrowColor: '#231A15',
-        eyeColor: '#1B1816',
+        eyebrowColor: '#241B16',
+        eyeColor: '#1E242B',
         expression: 'stern',
         ageLines: true,
         blinkEnabled: true,
+        eyeSaccadeEnabled: true,
       },
       headgear: 'bicorne-napoleon',
       headgearColor: '#1E222B',
       headgearAccentColor: '#B5382A',
-      skinColor: '#DFB694',
+      skinColor: '#E5BFA0',
       tunicColor: '#1E2F4D',
       cloakColor: '#162033',
       sashColor: '#A83226',
@@ -45,7 +47,7 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
   },
   {
     archetypeLabel: 'SCIENTIST',
-    expressionLabel: 'FOCUSED • GLASSES',
+    expressionLabel: 'FOCUSED • PORCELAIN',
     action: 'gesture',
     def: {
       characterId: 'DEMO-02',
@@ -53,6 +55,7 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
       periodAndAge: 'Mid 20th Century',
       historicalRole: 'Scientist / Researcher',
       headMode: 'facial',
+      skinTone: 'porcelain',
       visualReferences: ['Archival portrait reference'],
       facialSpec: {
         eyebrowColor: '#C9C4BA',
@@ -63,10 +66,11 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
         expression: 'focused',
         ageLines: true,
         blinkEnabled: true,
+        eyeSaccadeEnabled: true,
       },
       headgear: 'hair-wild-einstein',
       headgearColor: '#DCD8D0',
-      skinColor: '#DFB594',
+      skinColor: '#EBD3C1',
       tunicColor: '#5B5148',
       sashColor: '#362E28',
       trouserColor: '#3D3732',
@@ -77,7 +81,7 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
   },
   {
     archetypeLabel: 'SCHOLAR',
-    expressionLabel: 'CALM • FULL BEARD',
+    expressionLabel: 'WARM SMILE • TAN',
     action: 'twoWayTalk',
     def: {
       characterId: 'DEMO-03',
@@ -85,6 +89,7 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
       periodAndAge: 'Classical / Medieval Era',
       historicalRole: 'Historian & Chronicler',
       headMode: 'facial',
+      skinTone: 'medium-tan',
       visualReferences: ['Classical period robe & scholar cap'],
       facialSpec: {
         eyebrowColor: '#382B22',
@@ -92,14 +97,15 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
         mustache: 'short',
         beard: 'full',
         beardColor: '#4A3C31',
-        expression: 'calm',
+        expression: 'warm-smile',
         speaking: true,
         blinkEnabled: true,
+        eyeSaccadeEnabled: true,
       },
       headgear: 'scholar-cap',
       headgearColor: '#5E2B24',
       headgearAccentColor: '#C89B4C',
-      skinColor: '#C79670',
+      skinColor: '#C9966E',
       tunicColor: '#3E4B3C',
       cloakColor: '#2B332A',
       sashColor: '#C49648',
@@ -111,7 +117,7 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
   },
   {
     archetypeLabel: 'DIPLOMAT',
-    expressionLabel: 'CONCERNED • TALKING',
+    expressionLabel: 'CONCERNED • OLIVE',
     action: 'twoWayTalk',
     def: {
       characterId: 'DEMO-04',
@@ -119,6 +125,7 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
       periodAndAge: 'Early Modern Era',
       historicalRole: 'State Envoy',
       headMode: 'facial',
+      skinTone: 'light-olive',
       visualReferences: ['Period archival dress'],
       facialSpec: {
         eyebrowColor: '#29201A',
@@ -128,10 +135,11 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
         expression: 'concerned',
         speaking: true,
         blinkEnabled: true,
+        eyeSaccadeEnabled: true,
       },
       headgear: 'hair-parted-classic',
       headgearColor: '#2C211B',
-      skinColor: '#D4A581',
+      skinColor: '#D6B18B',
       tunicColor: '#4A342B',
       cloakColor: '#2E1F1A',
       sashColor: '#B88D44',
@@ -141,31 +149,35 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
     },
   },
   {
-    archetypeLabel: 'MESSENGER',
-    expressionLabel: 'SURPRISED • REACT',
-    action: 'react',
+    archetypeLabel: 'ENGINEER',
+    expressionLabel: 'DETERMINED • DEEP',
+    action: 'inspectProp',
     def: {
-      characterId: 'DEMO-05',
-      name: 'Field Messenger',
-      periodAndAge: 'Historical Era',
-      historicalRole: 'Scout & Courier',
+      characterId: 'DEMO-07',
+      name: 'Field Operations Engineer',
+      periodAndAge: 'Late 20th Century',
+      historicalRole: 'Documentary Technical Operator',
       headMode: 'facial',
-      visualReferences: ['Period traveler attire'],
+      skinTone: 'deep-brown',
+      visualReferences: ['Industrial documentary safety uniform & hard hat'],
       facialSpec: {
-        eyebrowColor: '#231A15',
-        eyeColor: '#1B1613',
-        expression: 'surprised',
+        eyebrowColor: '#1A1310',
+        eyeColor: '#191310',
+        expression: 'determined',
         blinkEnabled: true,
+        eyeSaccadeEnabled: true,
       },
-      headgear: 'hair-swept-back',
-      headgearColor: '#2A1F19',
-      skinColor: '#C6956E',
-      tunicColor: '#694E38',
-      sashColor: '#3C281B',
-      trouserColor: '#3D2F24',
-      bootColor: '#231811',
-      defaultLeftProp: 'waterskin',
-      consistencyNotes: 'Swept-back hair, wide surprised eyes & raised brows.',
+      headgear: 'hard-hat',
+      headgearColor: '#DFAA2E',
+      headgearAccentColor: '#2B3038',
+      skinColor: '#6D452E',
+      tunicColor: '#2D4154',
+      sashColor: '#D67C28',
+      trouserColor: '#232C36',
+      bootColor: '#1A1817',
+      defaultRightProp: 'flashlight',
+      defaultLeftProp: 'clipboard',
+      consistencyNotes: 'Yellow industrial hard hat, deep-brown skin tone, flashlight & clipboard.',
     },
   },
   {
@@ -178,11 +190,12 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
       periodAndAge: '7th Century Arabia',
       historicalRole: 'Respectful Faceless Standard',
       headMode: 'faceless',
+      skinTone: 'warm-brown',
       visualReferences: ['Faceless policy for religious/culturally restricted subjects'],
       headgear: 'turban-arabian',
       headgearColor: '#D8CAB0',
       headgearAccentColor: '#5C3D26',
-      skinColor: '#B6845E',
+      skinColor: '#915F3F',
       tunicColor: '#4D3A2D',
       cloakColor: '#2A1F19',
       sashColor: '#8B4F2C',
@@ -195,17 +208,58 @@ export const SHOWCASE_CHARACTERS: ShowcaseArchetypeItem[] = [
   },
 ];
 
-export const SHOWCASE_CHARACTER_MAP = Object.fromEntries(
-  SHOWCASE_CHARACTERS.map((item) => [item.def.characterId, item.def])
-);
+/** Additional courier character retained for backward compatibility with existing demos */
+export const SHOWCASE_MESSENGER: CharacterReference3D = {
+  characterId: 'DEMO-05',
+  name: 'Field Messenger',
+  periodAndAge: 'Historical Era',
+  historicalRole: 'Scout & Courier',
+  headMode: 'facial',
+  skinTone: 'golden-brown',
+  visualReferences: ['Period traveler attire'],
+  facialSpec: {
+    eyebrowColor: '#231A15',
+    eyeColor: '#1B1613',
+    expression: 'surprised',
+    blinkEnabled: true,
+    eyeSaccadeEnabled: true,
+  },
+  headgear: 'hair-swept-back',
+  headgearColor: '#2A1F19',
+  skinColor: '#B57F56',
+  tunicColor: '#694E38',
+  sashColor: '#3C281B',
+  trouserColor: '#3D2F24',
+  bootColor: '#231811',
+  defaultLeftProp: 'waterskin',
+  consistencyNotes: 'Swept-back hair, golden-brown tone, surprised reaction.',
+};
+
+export const SHOWCASE_CHARACTER_MAP: Record<string, CharacterReference3D> = {
+  ...Object.fromEntries(SHOWCASE_CHARACTERS.map((item) => [item.def.characterId, item.def])),
+  [SHOWCASE_MESSENGER.characterId]: SHOWCASE_MESSENGER,
+};
 
 export const EXPRESSION_LIST: Array<{ expr: FacialExpression; label: string }> = [
   { expr: 'calm', label: 'CALM' },
-  { expr: 'serious', label: 'SERIOUS' },
   { expr: 'focused', label: 'FOCUSED' },
   { expr: 'stern', label: 'STERN' },
   { expr: 'determined', label: 'DETERMINED' },
   { expr: 'concerned', label: 'CONCERNED' },
-  { expr: 'somber', label: 'SOMBER' },
   { expr: 'surprised', label: 'SURPRISED' },
+  { expr: 'relieved', label: 'RELIEVED' },
+  { expr: 'warm-smile', label: 'WARM SMILE' },
 ];
+
+export const SKIN_TONE_SHOWCASE_ORDER: Array<{ id: Exclude<SkinToneId, 'custom'>; label: string }> =
+  [
+    { id: 'porcelain', label: 'PORCELAIN' },
+    { id: 'fair-cool', label: 'FAIR COOL' },
+    { id: 'fair-warm', label: 'FAIR WARM' },
+    { id: 'light-olive', label: 'LIGHT OLIVE' },
+    { id: 'medium-tan', label: 'MEDIUM TAN' },
+    { id: 'golden-brown', label: 'GOLDEN BROWN' },
+    { id: 'warm-brown', label: 'WARM BROWN' },
+    { id: 'deep-brown', label: 'DEEP BROWN' },
+    { id: 'rich-ebony', label: 'RICH EBONY' },
+  ];
