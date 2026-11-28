@@ -1,5 +1,5 @@
-import { EasingKind } from '../engine/core/prng';
-import {
+import type { EasingKind } from '../engine/core/prng';
+import type {
   CharacterActionType,
   CharacterReference3D,
   FacialExpression,

@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo } from 'react';
+import type React from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { LightingPresetId } from '../../schema/storyboard';
-import { LightingMoodContext, LightingMoodParams } from './materials';
+import type { LightingPresetId } from '../../schema/storyboard';
+import { LightingMoodContext, type LightingMoodParams } from './materials';
 
 const DEFAULT_SHADOW_FOCUS: [number, number, number] = [0, 0, 0];
 

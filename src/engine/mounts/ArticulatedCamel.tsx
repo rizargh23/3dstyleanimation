@@ -1,6 +1,6 @@
-import React from 'react';
+import type React from 'react';
 import { ContactShadowDisc, OutlinedRoundedBox } from '../core/materials';
-import { MountProps, ZERO_MOUNT_POS } from './types';
+import { type MountProps, ZERO_MOUNT_POS } from './types';
 
 /**
  * Stylized Blocky-Beveled 3D Arabian Camel with true 2-joint articulated legs,

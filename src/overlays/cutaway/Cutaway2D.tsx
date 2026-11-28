@@ -1,6 +1,6 @@
-import React from 'react';
+import type React from 'react';
 import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Cutaway2DSpec } from '../../schema/storyboard';
+import type { Cutaway2DSpec } from '../../schema/storyboard';
 import { useSafeArea } from '../layout/SafeArea';
 import { computeCutawayTiming } from './cutawayTiming';
 import { SourceArchiveView } from './SourceArchiveView';
@@ -45,6 +45,7 @@ export const Cutaway2D: React.FC<{
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         style={{ position: 'absolute', inset: 0 }}
+        aria-hidden="true"
       >
         <defs>
           <radialGradient id="parchmentVignette" cx="50%" cy="48%" r="68%">

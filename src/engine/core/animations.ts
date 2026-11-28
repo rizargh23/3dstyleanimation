@@ -1,4 +1,4 @@
-import { CharacterActionType } from '../../schema/rig';
+import type { CharacterActionType } from '../../schema/rig';
 import { clamp, lerp, smoothstep } from './prng';
 
 export interface CharacterPose {

@@ -1,4 +1,4 @@
-import { EpisodeStoryboard3D } from './storyboard';
+import type { EpisodeStoryboard3D } from './storyboard';
 
 export interface StoryboardValidationIssue {
   level: 'error' | 'warning';

@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { ContactShadowDisc, OutlinedCylinder } from '../core/materials';
 import { StylizedFlameCluster } from '../environment/FireEffects';
 

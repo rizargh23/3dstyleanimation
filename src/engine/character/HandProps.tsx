@@ -1,5 +1,5 @@
-import React from 'react';
-import { PropType } from '../../schema/rig';
+import type React from 'react';
+import type { PropType } from '../../schema/rig';
 import { OutlinedCylinder, OutlinedRoundedBox } from '../core/materials';
 
 /**

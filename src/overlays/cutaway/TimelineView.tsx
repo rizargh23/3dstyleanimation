@@ -1,8 +1,8 @@
-import React from 'react';
+import type React from 'react';
 import { spring } from 'remotion';
-import { Cutaway2DSpec } from '../../schema/storyboard';
-import { SafeAreaMetrics } from '../layout/SafeArea';
-import { CutawayTimingState } from './cutawayTiming';
+import type { Cutaway2DSpec } from '../../schema/storyboard';
+import type { SafeAreaMetrics } from '../layout/SafeArea';
+import type { CutawayTimingState } from './cutawayTiming';
 
 /**
  * Responsive Chronological Timeline Cutaway (vertical spine in 9:16, balanced grid/row in 16:9).

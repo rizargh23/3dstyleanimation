@@ -1,10 +1,11 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import type React from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
   getContactShadowTexture,
   getProceduralSurfaceTexture,
-  SurfaceTextureKind,
+  type SurfaceTextureKind,
 } from './textures';
 
 const ZERO_VEC3: [number, number, number] = [0, 0, 0];
@@ -335,6 +336,7 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
     [w, h, d, smoothness, clampedRadius]
   );
 
+  const [repX, repY] = textureRepeat;
   const mainMat = useMemo(
     () =>
       getStylizedToonMaterial({
@@ -342,22 +344,10 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
         emissive,
         emissiveIntensity,
         surfaceTexture,
-        textureRepeat,
+        textureRepeat: [repX, repY],
         mood,
       }),
-    [
-      color,
-      emissive,
-      emissiveIntensity,
-      surfaceTexture,
-      textureRepeat[0],
-      textureRepeat[1],
-      mood.shadowTint,
-      mood.shadowStrength,
-      mood.rimColor,
-      mood.rimIntensity,
-      mood.rimPower,
-    ]
+    [color, emissive, emissiveIntensity, surfaceTexture, repX, repY, mood]
   );
 
   const outlineMat = useMemo(
@@ -420,25 +410,16 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
     [rt, rb, h, seg]
   );
 
+  const [repX, repY] = textureRepeat;
   const mainMat = useMemo(
     () =>
       getStylizedToonMaterial({
         color,
         surfaceTexture,
-        textureRepeat,
+        textureRepeat: [repX, repY],
         mood,
       }),
-    [
-      color,
-      surfaceTexture,
-      textureRepeat[0],
-      textureRepeat[1],
-      mood.shadowTint,
-      mood.shadowStrength,
-      mood.rimColor,
-      mood.rimIntensity,
-      mood.rimPower,
-    ]
+    [color, surfaceTexture, repX, repY, mood]
   );
 
   const outlineMat = useMemo(

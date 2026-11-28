@@ -1,5 +1,5 @@
-import React from 'react';
-import { FacialSpec, HeadgearType } from '../../schema/rig';
+import type React from 'react';
+import type { FacialSpec, HeadgearType } from '../../schema/rig';
 import { OutlinedRoundedBox } from '../core/materials';
 
 /**

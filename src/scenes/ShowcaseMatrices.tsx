@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CharacterRig } from '../engine/character/CharacterRig';

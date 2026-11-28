@@ -1,8 +1,8 @@
-import React from 'react';
+import type React from 'react';
 import { evolvePath } from '@remotion/paths';
 import { spring } from 'remotion';
-import { Cutaway2DSpec } from '../../schema/storyboard';
-import { CutawayTimingState } from './cutawayTiming';
+import type { Cutaway2DSpec } from '../../schema/storyboard';
+import type { CutawayTimingState } from './cutawayTiming';
 
 /**
  * Data-driven SVG Tactical Map layer (coastlines, relief chevrons, animated routes,

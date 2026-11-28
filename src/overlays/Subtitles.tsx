@@ -1,6 +1,6 @@
-import React from 'react';
+import type React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { SubtitleChunkSpec } from '../schema/storyboard';
+import type { SubtitleChunkSpec } from '../schema/storyboard';
 import { useSafeArea } from './layout/SafeArea';
 
 export type SubtitleChunk = SubtitleChunkSpec;

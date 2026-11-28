@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 
 export const ZERO_MOUNT_POS: [number, number, number] = [0, 0, 0];
 

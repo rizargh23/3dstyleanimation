@@ -1,6 +1,6 @@
-import React from 'react';
-import { Cutaway2DSpec } from '../../schema/storyboard';
-import { SafeAreaMetrics } from '../layout/SafeArea';
+import type React from 'react';
+import type { Cutaway2DSpec } from '../../schema/storyboard';
+import type { SafeAreaMetrics } from '../layout/SafeArea';
 
 /**
  * Responsive Primary-Source Archival Quotation Card.

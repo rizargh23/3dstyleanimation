@@ -1,7 +1,8 @@
-import React, { useLayoutEffect, useMemo } from 'react';
+import type React from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { CameraKeyframe3D } from '../../schema/storyboard';
+import type { CameraKeyframe3D } from '../../schema/storyboard';
 import { applyEasing, lerp, noise1D } from './prng';
 
 export interface CameraDirectorProps {
@@ -29,13 +30,13 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
     : '';
 
   const splineCurve = useMemo(() => {
-    if (!keyframe.waypoints || keyframe.waypoints.length < 2) return null;
-    return new THREE.CatmullRomCurve3(
-      keyframe.waypoints.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
-      false,
-      'catmullrom',
-      0.5
-    );
+    if (!waypointsKey) return null;
+    const pts = waypointsKey.split('|').map((pair) => {
+      const [x, y, z] = pair.split(',').map(Number);
+      return new THREE.Vector3(x, y, z);
+    });
+    if (pts.length < 2) return null;
+    return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
   }, [waypointsKey]);
 
   const lx = lerp(keyframe.startLookAt[0], keyframe.endLookAt[0], eased);

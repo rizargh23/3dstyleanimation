@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import type React from 'react';
+import { useMemo } from 'react';
 import { ContactShadowDisc, OutlinedCylinder, OutlinedRoundedBox } from '../core/materials';
 import { StylizedFlameCluster } from '../environment/FireEffects';
 

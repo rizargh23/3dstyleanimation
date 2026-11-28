@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { Composition } from 'remotion';
 import { computeEpisodeDurationInFrames } from './schema/validate';
 import { CharacterLineup16x9, ExpressionSheet16x9 } from './scenes/ShowcaseMatrices';

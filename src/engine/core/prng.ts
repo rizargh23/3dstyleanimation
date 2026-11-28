@@ -30,6 +30,8 @@ export function clamp(val: number, min: number, max: number): number {
 }
 
 export function lerp(a: number, b: number, t: number): number {
+  if (t === 0) return a;
+  if (t === 1) return b;
   return a + (b - a) * t;
 }
 
@@ -45,12 +47,12 @@ export function smoothstepRange(edge0: number, edge1: number, x: number): number
 
 export function easeInOutCubic(t: number): number {
   const c = clamp(t, 0, 1);
-  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+  return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2;
 }
 
 export function easeOutCubic(t: number): number {
   const c = clamp(t, 0, 1);
-  return 1 - Math.pow(1 - c, 3);
+  return 1 - (1 - c) ** 3;
 }
 
 export function easeInCubic(t: number): number {
@@ -60,7 +62,7 @@ export function easeInCubic(t: number): number {
 
 export function easeOutExpo(t: number): number {
   const c = clamp(t, 0, 1);
-  return c >= 1 ? 1 : 1 - Math.pow(2, -10 * c);
+  return c >= 1 ? 1 : 1 - 2 ** (-10 * c);
 }
 
 export function applyEasing(t: number, easing: EasingKind = 'ease-in-out'): number {
@@ -74,7 +76,6 @@ export function applyEasing(t: number, easing: EasingKind = 'ease-in-out'): numb
       return easeOutExpo(c);
     case 'ease-in':
       return easeInCubic(c);
-    case 'ease-in-out':
     default:
       return easeInOutCubic(c);
   }

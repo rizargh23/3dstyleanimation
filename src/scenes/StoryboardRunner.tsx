@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import type React from 'react';
+import { useMemo } from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, interpolate, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CharacterRig } from '../engine/character/CharacterRig';
@@ -18,7 +19,7 @@ import { Cutaway2D } from '../overlays/cutaway/Cutaway2D';
 import { EndCard } from '../overlays/EndCard';
 import { useSafeArea } from '../overlays/layout/SafeArea';
 import { Subtitles } from '../overlays/Subtitles';
-import {
+import type {
   CharacterPlacement,
   EpisodeStoryboard3D,
   StageMountSpec,

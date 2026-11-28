@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { OutlinedRoundedBox } from '../core/materials';
 
 const DEFAULT_PEDESTAL_ARGS: [number, number, number] = [11.2, 0.24, 2.6];

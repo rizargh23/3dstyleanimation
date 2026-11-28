@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FacialExpression, FacialSpec } from '../../schema/rig';
+import type { FacialExpression, FacialSpec } from '../../schema/rig';
 import { RIG_DIMENSIONS } from './rigConfig';
 
 /**

@@ -1,4 +1,4 @@
-import { CharacterReference3D, FacialExpression } from '../schema/rig';
+import type { CharacterReference3D, FacialExpression } from '../schema/rig';
 
 export interface ShowcaseArchetypeItem {
   def: CharacterReference3D;

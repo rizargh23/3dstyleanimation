@@ -1,4 +1,4 @@
-import { EpisodeStoryboard3D } from '../schema/storyboard';
+import type { EpisodeStoryboard3D } from '../schema/storyboard';
 import { SHOWCASE_CHARACTER_MAP } from './character-archetypes';
 
 /**
