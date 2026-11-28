@@ -1,8 +1,57 @@
 # Changelog
 
-All notable changes to the **3D Stylized Cel-Shaded Blocky Diorama Animation Engine** (`engine-3d` / `3dstyleanimation`) are documented in this file.
+All notable changes to the **3D Stylized Cel-Shaded Blocky Diorama Animation Engine** (`3dstyleanimation` / `engine-3d`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [2.1.0] — 2026-11-28
+
+Modular Architecture, Multi-Aspect Support (`9:16` & `16:9`), Data-Driven `StoryboardRunner`, GPU Leak Fixes, and Automated Quality Guardrails (Phases 1–3).
+
+### Added
+- **Data-Driven `StoryboardRunner` (`src/scenes/StoryboardRunner.tsx`):**
+  - Generic, single-persistent-`<ThreeCanvas>` scene runner supporting declarative `stage` definitions (`terrain`, `props`, `mounts`, `particles`), `Cutaway2D`, `Subtitles`, `EndCard`, and FPS-independent transitions (`quick-dip`, `match-cut`). Authoring a new 9:16 or 16:9 video now requires only a storyboard file in `src/storyboards/` with zero engine edits.
+  - Added `CharacterShowcase16x9` widescreen (`1920×1080`) composition in `src/Root.tsx` powered by the exact same storyboard scenes.
+- **Aspect-Ratio Agnostic Layout System (`src/overlays/layout/SafeArea.tsx`):**
+  - Pure `computeSafeArea(width, height)` calculator + `useSafeArea()` hook automatically adapting margins, typography, and safe zones for `9:16` portrait (TikTok/Reels/Shorts), `16:9` landscape (YouTube), and `1:1` square across 720p–4K.
+- **Runtime Storyboard Validator (`src/schema/validate.ts`):**
+  - Added `validateStoryboard()` and `computeEpisodeDurationInFrames()` to catch orphan `characterId`/`mountId` references, duplicate `sceneId`, invalid durations, overlapping subtitle chunks, and Dual-Policy `faceless` violations before rendering.
+- **Automated Quality Guardrails (`src/__tests__/`, `vitest.config.ts`, `biome.json`, `package-lock.json`):**
+  - Added 18 unit tests across 4 Vitest suites: `prng.test.ts`, `animations.test.ts`, `storyboard.test.ts`, and `cutawayTiming.test.ts`.
+  - Configured Biome linter/formatter and added `npm run lint`, `npm run format`, `npm test`, and `npm run verify` (`typecheck + lint + test`), plus reproducible `package-lock.json`.
+
+### Refactored
+- **Schema Split (`src/schema/`):**
+  - Split `src/schema/storyboard.ts` into `rig.ts` (character/rig/prop/mount types), `storyboard.ts` (timeline + declarative `SceneStage3D`), `validate.ts`, and `index.ts`.
+- **Engine Core (`src/engine/core/`):**
+  - Grouped deterministic core modules into `src/engine/core/{prng.ts, textures.ts, materials.tsx, animations.ts, CameraDirector.tsx, LightingRig.tsx, index.ts}`.
+- **Modular Character Rig (`src/engine/character/`):**
+  - Decomposed 777-line `CharacterRig.tsx` into `rigConfig.ts`, `FacialDecal.ts` (fast template-string cache key + shared decal plane geometry), `Headgear.tsx` (10 headgear styles + `BeardMesh3D`), `HandProps.tsx` (8 period hand props), `CharacterRig.tsx` (thin assembler), and `index.ts`.
+- **Environment, Props & Mounts (`src/engine/environment/`, `props/`, `mounts/`):**
+  - Split 639-line `DioramaKit.tsx` into `environment/{DesertTerrain.tsx, FireEffects.tsx, AtmosphericParticles.tsx}` and `props/{ArabianTent.tsx, CampfireProp.tsx, StandingTorch.tsx, WeaponAndSupplyCluster.tsx, StagePedestal.tsx}`.
+  - Split 330-line `Mounts.tsx` into `mounts/{types.ts, ArticulatedCamel.tsx, ArticulatedHorse.tsx, index.ts}`.
+- **Modular Overlays (`src/overlays/`):**
+  - Replaced `VerticalSubtitles.tsx` → `Subtitles.tsx` and `VerticalEndCard.tsx` → `EndCard.tsx` (aspect-ratio agnostic, FPS-independent, removed hardcoded brand tagline in favor of optional `tagline?: string` prop).
+  - Split 426-line `Cutaway2D.tsx` into `cutaway/{cutawayTiming.ts, TacticalMapView.tsx, TimelineView.tsx, SourceArchiveView.tsx, Cutaway2D.tsx, index.ts}`.
+- **Extracted Storyboard Data (`src/storyboards/` & `src/scenes/`):**
+  - Decomposed 801-line `CharacterShowcase.tsx` into `storyboards/character-archetypes.ts`, `storyboards/character-showcase.ts`, `scenes/StoryboardRunner.tsx`, and `scenes/ShowcaseMatrices.tsx`.
+
+### Fixed
+- **WebGL `ShaderMaterial` Memory Leak (`src/engine/core/LightingRig.tsx`):** Added `useEffect` cleanup calling `material.dispose()` on `StylizedSkyDome` when presets change or unmount, plus singleton `SphereGeometry`.
+- **Per-Frame `CatmullRomCurve3` Re-allocation (`src/engine/core/CameraDirector.tsx`):** Memoized spline construction strictly on a primitive-serialized `waypointsKey` to eliminate per-frame allocations when callers pass inline arrays.
+- **Un-cached Geometry/Material Allocations (`src/engine/core/materials.tsx`, `src/engine/environment/FireEffects.tsx`):** Shared singleton geometries and materials across `ContactShadowDisc` and `StylizedFlameCluster`, and replaced inline default array props with stable module-level constants.
+- **Exact Endpoint Interpolation (`src/engine/core/prng.ts`):** Guarded `lerp(a, b, 0)` / `lerp(a, b, 1)` to eliminate IEEE-754 boundary rounding drift (`-0.049999999999999996`) in `blendPoses()`.
+- **Hardcoded Magic Frames:** Replaced fixed 30fps frame counts in `Cutaway2D`, `EndCard`, and scene transitions with FPS-scaled timings (`seconds * fps`).
+
+### Changed & Removed (Repo Hygiene — Breaking Paths Noted)
+- **Breaking Import Paths (Internal Modules):** Direct deep imports from legacy flat paths (`src/engine/CharacterRig`, `src/engine/DioramaKit`, `src/engine/Mounts`, `src/overlays/VerticalSubtitles`, `src/overlays/VerticalEndCard`, `src/scenes/CharacterShowcase`) were replaced by modular paths and barrel exports (`src/engine`, `src/schema`, `src/overlays`).
+- **Binary Asset Reduction (94.8% smaller `docs/previews/`):** Removed `docs/previews/character-showcase-9x16.mp4` (`12.85 MB`) from Git tracking (added `docs/previews/*.mp4` to `.gitignore`) and converted heavy preview PNGs (`8.67 MB`) into lightweight high-quality JPEGs (`~1.12 MB` total).
+
+### Verification
+- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 lint errors across 52 files, 18/18 unit tests passing**.
+- Visual regression QA stills verified across `9:16` (`CharacterShowcase916`, `BadarCampPrototype916`, `Cutaway2D`, `EndCard`) and `16:9` (`CharacterShowcase16x9`, `CharacterLineup16x9`, `ExpressionSheet16x9`) with **zero visual regression**.
 
 ---
 
@@ -11,44 +60,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 Major **Tier 1 (Architecture, Stability & Rig Fixes)** + **Tier 2 (Visual Leap & Cinematic Direction)** engine release, inspired by official Remotion 3D best practices (`@remotion/three`) and stylized NPR documentary diorama workflows.
 
 ### Added
-- **Procedural Surface Texture Library (`src/engine/textures.ts`):**
-  - 100% deterministic cached `CanvasTexture` generators for `sand`, `fabric`, `wood`, `stone`, `leather`, and `metal`, plus shared radial `ground-ao` contact shadow and warm `glow-halo` textures.
-- **Custom Chromatic Toon Shader & Fresnel Rim Lighting (`src/engine/materials.tsx`):**
-  - Enhanced 3-band `MeshToonMaterial` via `onBeforeCompile` with mood-driven **chromatic shadow tinting** (preserving saturation in deep shadows) and **banded Fresnel rim lighting** for ultra-crisp silhouette separation on `9:16` mobile screens.
-  - Added `LightingMoodContext` so every mesh automatically harmonizes shadow tint, rim highlight, and outline fog with the active lighting preset.
-  - Added `ContactShadowDisc` grounded ambient-occlusion helper under characters, mounts, tents, and props.
-- **Distance-Compensated Normal-Extruded Outlines (`src/engine/materials.tsx`):**
-  - Replaced dimension-scaled box outlines with a cached `ShaderMaterial` that extrudes vertices along normals with clamped distance scaling and atmospheric fog blending.
-- **Procedural Stylized Sky Dome (`src/engine/LightingRig.tsx`):**
-  - Custom 3-stop atmospheric vertical gradient sky dome (`zenith` → `mid` → `horizon`) with directional sun/moon horizon glow and deterministic starfield for night/torchlight/dusk moods.
-- **Displaced Undulating Desert Terrain & Stylized Fire (`src/engine/DioramaKit.tsx`):**
-  - Deterministically displaced sand-dune terrain (`fbm2D` noise outside a level central staging clearing so characters never clip into hills), multi-tiered sandstone mesas, and perimeter desert scrub tufts.
-  - Multi-layered stylized flame clusters (outer/mid/core flame tongues + additive radial halo + rising deterministic smoke puffs) replacing flat white-clipped cones.
-- **Animation Engine v2 (`src/engine/animations.ts`):**
-  - Added `blendPoses()` for smooth pose-to-pose transitions, `layerPoses()` for upper/lower body action layering (e.g., walking while pointing or talking), `computeFootSyncedTime()` for distance-locked strides (anti-foot-sliding), and `computeLookAtAngles()` for automatic world-space `lookAtTarget` head/torso tracking.
-  - Added two-segment articulated cloak (`cloakSway` + delayed `cloakLowerSway`) for natural secondary motion.
-- **CameraDirector v2 (`src/engine/CameraDirector.tsx` & `src/engine/prng.ts`):**
-  - Added per-shot configurable easing (`linear`, `ease-in-out`, `ease-out`, `ease-out-expo`, `ease-in`), multi-point `CatmullRomCurve3` spline paths (`waypoints`), horizontal `orbitAngle`, dynamic FOV (`fov` → `endFov`), deterministic documentary `handheldIntensity` micro-drift (`noise1D`), and deterministic `shakeIntensity`.
-- **Generic Multi-Mode 2D Cutaway (`src/overlays/Cutaway2D.tsx`):**
-  - Decoupled from hardcoded geography; now supports data-driven `tactical-map` (customizable coastline, water label, terrain relief marks, compass rose), `timeline` (animated chronological milestone cards), and `source-archive` (archival primary-source quotation cards).
+- **Procedural Surface Texture Library (`src/engine/textures.ts`):** 100% deterministic cached `CanvasTexture` generators for `sand`, `fabric`, `wood`, `stone`, `leather`, and `metal`, plus shared radial `ground-ao` contact shadow and warm `glow-halo` textures.
+- **Custom Chromatic Toon Shader & Fresnel Rim Lighting (`src/engine/materials.tsx`):** Enhanced 3-band `MeshToonMaterial` via `onBeforeCompile` with chromatic shadow tinting, banded Fresnel rim lighting, `LightingMoodContext`, and `ContactShadowDisc`.
+- **Distance-Compensated Normal-Extruded Outlines (`src/engine/materials.tsx`):** Cached `ShaderMaterial` extruding vertices along normals with distance scaling and atmospheric fog integration.
+- **Procedural Stylized Sky Dome (`src/engine/LightingRig.tsx`):** Custom 3-stop vertical atmospheric gradient sky dome with directional horizon glow and deterministic night starfield.
+- **Displaced Undulating Desert Terrain & Stylized Fire (`src/engine/DioramaKit.tsx`):** Deterministically displaced sand-dune terrain (`fbm2D`), multi-tiered sandstone mesas, desert scrub tufts, and multi-layered stylized flames with additive halo & rising smoke puffs.
+- **Animation Engine v2 (`src/engine/animations.ts`):** `blendPoses()`, `layerPoses()`, `computeFootSyncedTime()`, `computeLookAtAngles()`, and two-segment articulated cloak sway.
+- **CameraDirector v2 (`src/engine/CameraDirector.tsx` & `src/engine/prng.ts`):** Per-shot easing, `CatmullRomCurve3` spline paths, horizontal `orbitAngle`, dynamic `endFov`, deterministic `handheldIntensity`, and `shakeIntensity`.
+- **Generic Multi-Mode 2D Cutaway (`src/overlays/Cutaway2D.tsx`):** Data-driven `tactical-map`, `timeline`, and `source-archive` modes.
 
-### Changed
-- **Single Persistent `<ThreeCanvas>` Architecture (`src/scenes/CharacterShowcase.tsx`, `src/scenes/BadarCampPrototype.tsx`):**
-  - Refactored multi-scene 9:16 compositions to mount **one persistent `<ThreeCanvas>`** at the root and switch 3D scenes via `<Sequence layout="none">`, eliminating per-cut WebGL context teardown/recreation.
-  - Wired `transitionToNext` (`quick-dip` & `match-cut`) documentary transition overlays across scene cuts.
-- **GPU Performance & Caching (`src/engine/materials.tsx`, `src/engine/DioramaKit.tsx`):**
-  - Added global quantized geometry caches (`roundedBoxCache`, `cylinderCache`) and shader/material caches to eliminate duplicate GPU buffer allocations.
-  - Upgraded `AtmosphericParticles3D` from dozens of individual `<mesh>` draw calls to a single GPU `<instancedMesh>` supporting 75–100+ deterministic particles in 1 draw call.
-- **Shadow Quality (`src/engine/LightingRig.tsx`, `src/engine/DioramaKit.tsx`):**
-  - Upgraded main directional shadow map from `1024×1024` to `2048×2048` with tightened frustum and tuned `shadow-normalBias={0.045}`; upgraded campfire point light shadow map to `1024×1024`.
-- **High-DPI Lit Facial Decals (`src/engine/CharacterRig.tsx`):**
-  - Upgraded Mode B (`facial`) planar decal `CanvasTexture` from `256×256` to **`512×512`** and switched from unlit `meshBasicMaterial` to lit `meshToonMaterial` (`polygonOffset`) so facial features react authentically to campfire, moonlight, and dusk lighting.
-
-### Fixed
-- **Articulated 2-Joint Mount Legs (`src/engine/Mounts.tsx`):** Fixed straight-leg mount animation by separating upper legs and lower knee/hock groups on both `ArticulatedHorse` (diagonal trot gait) and `ArticulatedCamel` (lateral pacing gait).
-- **Mounted Rider Saddle Clipping (`src/engine/animations.ts`, `src/engine/Mounts.tsx`):** Added hip abduction (`leftHipZ` / `rightHipZ`) in `rideMount` and raised rider saddle sockets so legs straddle mounts cleanly without clipping into the barrel.
-- **Weapon & Face Clipping (`src/engine/CharacterRig.tsx`, `src/engine/animations.ts`):** Adjusted right-arm shoulder roll in `point`/`twoWayTalk` and outward orientation of `sword-curved` so blades never intersect the character's head or bicorne hat.
-- **Camera-Near Particle Photobombing (`src/engine/DioramaKit.tsx`):** Bounded particle spawn depth & scale so dust/embers never spawn directly against the close-up camera lens.
+### Changed & Fixed
+- Refactored compositions to a **single persistent `<ThreeCanvas>`** with `<Sequence layout="none">`, global geometry/material caches, GPU `<instancedMesh>` particles, `2048×2048` shadows, and `512×512` lit toon facial decals.
+- Fixed 2-joint leg articulation on `ArticulatedHorse` & `ArticulatedCamel`, mounted rider saddle leg clipping (`leftHipZ`/`rightHipZ`), curved-sword face clipping, and camera-near particle bounds.
 
 ---
 
@@ -58,4 +81,3 @@ Major **Tier 1 (Architecture, Stability & Rig Fixes)** + **Tier 2 (Visual Leap &
 - Initial release of the 3D Stylized Cel-Shaded Blocky Diorama Animation Engine (`@remotion/three` + Three.js + React Three Fiber).
 - Dual-Policy 3D Character Rig (`faceless` & `facial` modes with 8 documentary facial expressions, deterministic eye blink, speaking mouth cadence, 3D beards, glasses, 10 headgear styles, and hand prop sockets).
 - 13 deterministic animation primitives, 5 documentary lighting presets, `ArticulatedCamel` & `ArticulatedHorse`, modular `DioramaKit`, `CameraDirector`, `Cutaway2D`, `VerticalSubtitles`, and `VerticalEndCard`.
-- 16:9 Character Lineup, 8-Expression Sheet, and 9:16 Showcase Reel compositions.
