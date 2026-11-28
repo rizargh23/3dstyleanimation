@@ -2,6 +2,7 @@ import type React from 'react';
 import { createContext, useContext, useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { OutlineLayer } from '../../schema/theme';
 import {
   getContactShadowTexture,
   getProceduralSurfaceTexture,
@@ -13,29 +14,40 @@ const UNIT_REPEAT: [number, number] = [1, 1];
 const DEFAULT_CONTACT_SHADOW_POS: [number, number, number] = [0, 0.018, 0];
 
 /**
- * Active lighting mood context shared from LightingRig so stylized toon shaders
- * automatically harmonize chromatic shadow tints, Fresnel rim lighting, and outline fog.
+ * Sable-inspired Outline Weight Hierarchy multipliers.
+ * Characters & hero props get crisp bold ink; distant environment gets whisper-thin or zero outlines.
  */
+const OUTLINE_LAYER_SCALE: Record<OutlineLayer, number> = {
+  hero: 1.0,
+  prop: 0.68,
+  environment: 0.34,
+  none: 0.0,
+};
+
 export interface LightingMoodParams {
   shadowTint: string;
   shadowStrength: number;
   rimColor: string;
   rimIntensity: number;
   rimPower: number;
+  outlineColor: string;
   fogColor: string;
   fogNear: number;
   fogFar: number;
+  volumetricOpacity: number;
 }
 
 export const DEFAULT_LIGHTING_MOOD: LightingMoodParams = {
-  shadowTint: '#1D2542',
-  shadowStrength: 0.34,
-  rimColor: '#FFC980',
-  rimIntensity: 0.42,
-  rimPower: 2.8,
-  fogColor: '#1B2236',
-  fogNear: 12,
-  fogFar: 40,
+  shadowTint: '#5B4538',
+  shadowStrength: 0.28,
+  rimColor: '#F7DFAD',
+  rimIntensity: 0.32,
+  rimPower: 3.0,
+  outlineColor: '#241B16',
+  fogColor: '#E5D5BC',
+  fogNear: 16,
+  fogFar: 52,
+  volumetricOpacity: 0.2,
 };
 
 export const LightingMoodContext = createContext<LightingMoodParams>(DEFAULT_LIGHTING_MOOD);
@@ -46,7 +58,6 @@ export function useLightingMood(): LightingMoodParams {
 
 /**
  * Shared 3-band crisp Cel-Shading / Toon Gradient DataTexture.
- * Uses NearestFilter for bold 3-step documentary shadow/mid/lit bands.
  */
 let cachedToonGradient3: THREE.DataTexture | null = null;
 
@@ -55,9 +66,9 @@ export function getToonGradientMap(): THREE.DataTexture {
     return cachedToonGradient3;
   }
   const data = new Uint8Array([
-    98, 98, 98, 255,
-    182, 182, 182, 255,
-    255, 255, 255, 255,
+    102, 102, 102, 255,
+    184, 184, 184, 255,
+    252, 252, 252, 255,
   ]);
   const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
   tex.minFilter = THREE.NearestFilter;
@@ -68,16 +79,14 @@ export function getToonGradientMap(): THREE.DataTexture {
   return tex;
 }
 
-export const OUTLINE_DARK_COLOR = '#16110E';
+export const OUTLINE_DARK_COLOR = '#1D1714';
 
-/**
- * Global Geometry Caches to eliminate redundant GPU buffer allocations
- * across characters, props, rocks, and mounts.
- */
 const roundedBoxCache = new Map<string, RoundedBoxGeometry>();
 const cylinderCache = new Map<string, THREE.CylinderGeometry>();
 let cachedUnitPlaneGeo: THREE.PlaneGeometry | null = null;
 const contactShadowMatCache = new Map<string, THREE.MeshBasicMaterial>();
+const outlineMaterialCache = new Map<string, THREE.ShaderMaterial>();
+const stylizedToonCache = new Map<string, THREE.MeshToonMaterial>();
 
 export function getCachedRoundedBoxGeometry(
   w: number,
@@ -137,12 +146,29 @@ function getCachedContactShadowMaterial(opacity: number): THREE.MeshBasicMateria
 }
 
 /**
- * Cached Distance-Compensated Normal-Extruded Inverted-Hull Outline ShaderMaterial.
- * Keeps ink thickness uniform across foreground, midground, and background objects,
- * and fades naturally into scene fog instead of floating as pitch-black silhouettes.
+ * Cleanly disposes all cached GPU geometries and materials (helpful for long batch render teardown).
  */
-const outlineMaterialCache = new Map<string, THREE.ShaderMaterial>();
+export function disposeEngineCaches(): void {
+  for (const g of roundedBoxCache.values()) g.dispose();
+  roundedBoxCache.clear();
+  for (const g of cylinderCache.values()) g.dispose();
+  cylinderCache.clear();
+  if (cachedUnitPlaneGeo) {
+    cachedUnitPlaneGeo.dispose();
+    cachedUnitPlaneGeo = null;
+  }
+  for (const m of contactShadowMatCache.values()) m.dispose();
+  contactShadowMatCache.clear();
+  for (const m of outlineMaterialCache.values()) m.dispose();
+  outlineMaterialCache.clear();
+  for (const m of stylizedToonCache.values()) m.dispose();
+  stylizedToonCache.clear();
+}
 
+/**
+ * Cached Distance-Compensated Normal-Extruded Inverted-Hull Outline ShaderMaterial.
+ * Supports smoothed-normal extrusion & atmospheric fog blending.
+ */
 export function getDistanceOutlineMaterial(
   thickness: number,
   outlineColor: string,
@@ -171,7 +197,7 @@ export function getDistanceOutlineMaterial(
       void main() {
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         float dist = max(1.5, -mvPos.z);
-        float distScale = clamp(dist * 0.145, 0.68, 2.15);
+        float distScale = clamp(dist * 0.14, 0.65, 2.05);
         vec3 extruded = position + normalize(normal) * (uThickness * distScale);
         vec4 finalMv = modelViewMatrix * vec4(extruded, 1.0);
         vFogDepth = -finalMv.z;
@@ -198,11 +224,11 @@ export function getDistanceOutlineMaterial(
 }
 
 /**
- * Cached Stylized Chromatic Toon Material (3-band MeshToonMaterial enhanced with
- * chromatic shadow tinting + crisp Fresnel rim highlight via onBeforeCompile).
+ * Cached Stylized Chromatic Toon Material v3:
+ * - 3-band MeshToonMaterial with warm/saturated chromatic shadow ramp (supports per-skin overrides)
+ * - Soft highlight clamp (prevents light skin tones from blowing out to flat white in bright themes)
+ * - Crisp banded Fresnel rim lighting
  */
-const stylizedToonCache = new Map<string, THREE.MeshToonMaterial>();
-
 export function getStylizedToonMaterial(opts: {
   color: string;
   emissive?: string;
@@ -210,6 +236,10 @@ export function getStylizedToonMaterial(opts: {
   surfaceTexture?: SurfaceTextureKind;
   textureRepeat?: [number, number];
   mood: LightingMoodParams;
+  shadowTintOverride?: string;
+  shadowStrengthOverride?: number;
+  highlightClamp?: number; // e.g. 0.90 for porcelain/fair skin, 0.97 default
+  rimIntensityScale?: number;
 }): THREE.MeshToonMaterial {
   const {
     color,
@@ -218,7 +248,15 @@ export function getStylizedToonMaterial(opts: {
     surfaceTexture = 'none',
     textureRepeat = UNIT_REPEAT,
     mood,
+    shadowTintOverride,
+    shadowStrengthOverride,
+    highlightClamp = 0.96,
+    rimIntensityScale = 1.0,
   } = opts;
+
+  const effectiveShadowTint = shadowTintOverride ?? mood.shadowTint;
+  const effectiveShadowStrength = shadowStrengthOverride ?? mood.shadowStrength;
+  const effectiveRimIntensity = mood.rimIntensity * rimIntensityScale;
 
   const key = [
     color,
@@ -227,11 +265,12 @@ export function getStylizedToonMaterial(opts: {
     surfaceTexture,
     textureRepeat[0].toFixed(2),
     textureRepeat[1].toFixed(2),
-    mood.shadowTint,
-    mood.shadowStrength.toFixed(2),
+    effectiveShadowTint,
+    effectiveShadowStrength.toFixed(2),
     mood.rimColor,
-    mood.rimIntensity.toFixed(2),
+    effectiveRimIntensity.toFixed(2),
     mood.rimPower.toFixed(2),
+    highlightClamp.toFixed(2),
   ].join('|');
 
   const cached = stylizedToonCache.get(key);
@@ -246,19 +285,17 @@ export function getStylizedToonMaterial(opts: {
     emissiveIntensity,
   });
 
-  const shadowTintColor = new THREE.Color(mood.shadowTint);
+  const shadowTintColor = new THREE.Color(effectiveShadowTint);
   const rimColor = new THREE.Color(mood.rimColor);
-  const shadowStrength = mood.shadowStrength;
-  const rimIntensity = mood.rimIntensity;
-  const rimPower = mood.rimPower;
 
-  mat.customProgramCacheKey = () => 'btd-stylized-toon-v2';
+  mat.customProgramCacheKey = () => 'btd-stylized-toon-v3';
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uShadowTint = { value: shadowTintColor };
-    shader.uniforms.uShadowStrength = { value: shadowStrength };
+    shader.uniforms.uShadowStrength = { value: effectiveShadowStrength };
     shader.uniforms.uRimColor = { value: rimColor };
-    shader.uniforms.uRimIntensity = { value: rimIntensity };
-    shader.uniforms.uRimPower = { value: rimPower };
+    shader.uniforms.uRimIntensity = { value: effectiveRimIntensity };
+    shader.uniforms.uRimPower = { value: mood.rimPower };
+    shader.uniforms.uHighlightClamp = { value: highlightClamp };
 
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -270,20 +307,35 @@ export function getStylizedToonMaterial(opts: {
         uniform vec3 uRimColor;
         uniform float uRimIntensity;
         uniform float uRimPower;
+        uniform float uHighlightClamp;
         `
       )
       .replace(
         '#include <dithering_fragment>',
         /* glsl */ `
+        // Warm/chromatic shadow lift (prevents flat black/gray mud on medium-to-dark skin & props)
         float btdLuma = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
-        float btdShadowMask = 1.0 - smoothstep(0.06, 0.42, btdLuma);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, max(gl_FragColor.rgb, uShadowTint * 0.65) + uShadowTint * 0.22, btdShadowMask * uShadowStrength);
+        float btdShadowMask = 1.0 - smoothstep(0.05, 0.44, btdLuma);
+        gl_FragColor.rgb = mix(
+          gl_FragColor.rgb,
+          max(gl_FragColor.rgb, uShadowTint * 0.62) + uShadowTint * 0.2,
+          btdShadowMask * uShadowStrength
+        );
 
+        // Crisp stylized Fresnel Rim Light
         vec3 btdViewDir = normalize(vViewPosition);
         float btdNdotV = clamp(dot(normalize(normal), btdViewDir), 0.0, 1.0);
         float btdRimRaw = pow(1.0 - btdNdotV, uRimPower);
-        float btdRimBand = smoothstep(0.38, 0.52, btdRimRaw);
+        float btdRimBand = smoothstep(0.4, 0.54, btdRimRaw);
         gl_FragColor.rgb += uRimColor * btdRimBand * uRimIntensity;
+
+        // Soft highlight clamp (avoids pure #FFFFFF blow-out on fair skin in daylight themes)
+        float maxCh = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+        if (maxCh > uHighlightClamp) {
+          float excess = maxCh - uHighlightClamp;
+          float compressed = uHighlightClamp + excess / (1.0 + excess * 3.5);
+          gl_FragColor.rgb *= compressed / maxCh;
+        }
 
         #include <dithering_fragment>
         `
@@ -300,6 +352,7 @@ export interface OutlinedRoundedBoxProps {
   smoothness?: number;
   color: string;
   outlineThickness?: number;
+  outlineLayer?: OutlineLayer;
   outlineColor?: string;
   position?: [number, number, number];
   rotation?: [number, number, number];
@@ -309,6 +362,10 @@ export interface OutlinedRoundedBoxProps {
   emissiveIntensity?: number;
   surfaceTexture?: SurfaceTextureKind;
   textureRepeat?: [number, number];
+  shadowTintOverride?: string;
+  shadowStrengthOverride?: number;
+  highlightClamp?: number;
+  rimIntensityScale?: number;
 }
 
 export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
@@ -317,7 +374,8 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
   smoothness = 3,
   color,
   outlineThickness = 0.015,
-  outlineColor = OUTLINE_DARK_COLOR,
+  outlineLayer = 'hero',
+  outlineColor,
   position = ZERO_VEC3,
   rotation = ZERO_VEC3,
   castShadow = true,
@@ -326,10 +384,16 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
   emissiveIntensity = 0,
   surfaceTexture = 'none',
   textureRepeat = UNIT_REPEAT,
+  shadowTintOverride,
+  shadowStrengthOverride,
+  highlightClamp,
+  rimIntensityScale,
 }) => {
   const [w, h, d] = args;
   const clampedRadius = Math.min(radius, Math.min(w, h, d) * 0.45);
   const mood = useLightingMood();
+  const effectiveThickness = outlineThickness * OUTLINE_LAYER_SCALE[outlineLayer];
+  const effectiveOutlineColor = outlineColor ?? mood.outlineColor;
 
   const mainGeo = useMemo(
     () => getCachedRoundedBoxGeometry(w, h, d, smoothness, clampedRadius),
@@ -346,22 +410,38 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
         surfaceTexture,
         textureRepeat: [repX, repY],
         mood,
+        shadowTintOverride,
+        shadowStrengthOverride,
+        highlightClamp,
+        rimIntensityScale,
       }),
-    [color, emissive, emissiveIntensity, surfaceTexture, repX, repY, mood]
+    [
+      color,
+      emissive,
+      emissiveIntensity,
+      surfaceTexture,
+      repX,
+      repY,
+      mood,
+      shadowTintOverride,
+      shadowStrengthOverride,
+      highlightClamp,
+      rimIntensityScale,
+    ]
   );
 
   const outlineMat = useMemo(
     () =>
-      outlineThickness > 0
+      effectiveThickness > 0.0005
         ? getDistanceOutlineMaterial(
-            outlineThickness,
-            outlineColor,
+            effectiveThickness,
+            effectiveOutlineColor,
             mood.fogColor,
             mood.fogNear,
             mood.fogFar
           )
         : null,
-    [outlineThickness, outlineColor, mood.fogColor, mood.fogNear, mood.fogFar]
+    [effectiveThickness, effectiveOutlineColor, mood.fogColor, mood.fogNear, mood.fogFar]
   );
 
   return (
@@ -381,6 +461,7 @@ export interface OutlinedCylinderProps {
   args: [number, number, number, number?];
   color: string;
   outlineThickness?: number;
+  outlineLayer?: OutlineLayer;
   outlineColor?: string;
   position?: [number, number, number];
   rotation?: [number, number, number];
@@ -388,22 +469,31 @@ export interface OutlinedCylinderProps {
   receiveShadow?: boolean;
   surfaceTexture?: SurfaceTextureKind;
   textureRepeat?: [number, number];
+  shadowTintOverride?: string;
+  shadowStrengthOverride?: number;
+  highlightClamp?: number;
 }
 
 export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
   args,
   color,
   outlineThickness = 0.015,
-  outlineColor = OUTLINE_DARK_COLOR,
+  outlineLayer = 'hero',
+  outlineColor,
   position = ZERO_VEC3,
   rotation = ZERO_VEC3,
   castShadow = true,
   receiveShadow = true,
   surfaceTexture = 'none',
   textureRepeat = UNIT_REPEAT,
+  shadowTintOverride,
+  shadowStrengthOverride,
+  highlightClamp,
 }) => {
-  const [rt, rb, h, seg = 12] = args;
+  const [rt, rb, h, seg = 14] = args;
   const mood = useLightingMood();
+  const effectiveThickness = outlineThickness * OUTLINE_LAYER_SCALE[outlineLayer];
+  const effectiveOutlineColor = outlineColor ?? mood.outlineColor;
 
   const geo = useMemo(
     () => getCachedCylinderGeometry(rt, rb, h, seg),
@@ -418,22 +508,34 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
         surfaceTexture,
         textureRepeat: [repX, repY],
         mood,
+        shadowTintOverride,
+        shadowStrengthOverride,
+        highlightClamp,
       }),
-    [color, surfaceTexture, repX, repY, mood]
+    [
+      color,
+      surfaceTexture,
+      repX,
+      repY,
+      mood,
+      shadowTintOverride,
+      shadowStrengthOverride,
+      highlightClamp,
+    ]
   );
 
   const outlineMat = useMemo(
     () =>
-      outlineThickness > 0
+      effectiveThickness > 0.0005
         ? getDistanceOutlineMaterial(
-            outlineThickness,
-            outlineColor,
+            effectiveThickness,
+            effectiveOutlineColor,
             mood.fogColor,
             mood.fogNear,
             mood.fogFar
           )
         : null,
-    [outlineThickness, outlineColor, mood.fogColor, mood.fogNear, mood.fogFar]
+    [effectiveThickness, effectiveOutlineColor, mood.fogColor, mood.fogNear, mood.fogFar]
   );
 
   return (
@@ -451,7 +553,7 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
 
 /**
  * Grounded Contact Shadow / Ambient Occlusion disc sharing 1 singleton PlaneGeometry
- * and opacity-cached MeshBasicMaterial (zero per-entity GPU buffer churn).
+ * and opacity-cached MeshBasicMaterial.
  */
 export const ContactShadowDisc: React.FC<{
   position?: [number, number, number];
@@ -462,7 +564,7 @@ export const ContactShadowDisc: React.FC<{
   position = DEFAULT_CONTACT_SHADOW_POS,
   radiusX = 0.55,
   radiusZ = 0.55,
-  opacity = 0.72,
+  opacity = 0.65,
 }) => {
   const geo = useMemo(() => getSharedUnitPlaneGeometry(), []);
   const mat = useMemo(() => getCachedContactShadowMaterial(opacity), [opacity]);

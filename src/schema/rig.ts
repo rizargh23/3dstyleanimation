@@ -1,9 +1,21 @@
 /**
- * Modular 3D Character Rig, Facial Expressions, Headgear, Props, and Mounts Types.
- * Separated from storyboard timeline types so rig/asset edits stay lightweight.
+ * Modular 3D Character Rig, Skin Tone Palette, Rich Facial Expressions,
+ * Headgear, Props, and Mounts Types (v3.0).
  */
 
 export type CharacterHeadMode = 'faceless' | 'facial' | 'restricted';
+
+export type SkinToneId =
+  | 'porcelain'
+  | 'fair-cool'
+  | 'fair-warm'
+  | 'light-olive'
+  | 'medium-tan'
+  | 'golden-brown'
+  | 'warm-brown'
+  | 'deep-brown'
+  | 'rich-ebony'
+  | 'custom';
 
 export type CharacterActionType =
   | 'idle'
@@ -18,7 +30,9 @@ export type CharacterActionType =
   | 'assistCarry'
   | 'twoWayTalk'
   | 'rideMount'
-  | 'formationMarch';
+  | 'formationMarch'
+  | 'operateValve'
+  | 'inspectPanel';
 
 export type HeadgearType =
   | 'turban-arabian'
@@ -31,6 +45,7 @@ export type HeadgearType =
   | 'hair-wild-einstein'
   | 'scholar-cap'
   | 'headscarf-draped'
+  | 'hard-hat'
   | 'none';
 
 export type PropType =
@@ -42,7 +57,9 @@ export type PropType =
   | 'supply-bundle'
   | 'torch'
   | 'waterskin'
-  | 'staff';
+  | 'staff'
+  | 'flashlight'
+  | 'clipboard';
 
 export type FacialExpression =
   | 'calm'
@@ -52,7 +69,19 @@ export type FacialExpression =
   | 'concerned'
   | 'surprised'
   | 'determined'
-  | 'somber';
+  | 'somber'
+  | 'relieved'
+  | 'warm-smile';
+
+export type MouthShape =
+  | 'neutral'
+  | 'tense'
+  | 'parted'
+  | 'worried'
+  | 'soft-smile'
+  | 'talk-a'
+  | 'talk-o'
+  | 'talk-e';
 
 export type MountKind = 'horse' | 'camel';
 
@@ -64,13 +93,21 @@ export interface FacialSpec {
   beardColor?: string;
   glasses?: 'none' | 'round-wire' | 'rectangular';
   expression?: FacialExpression;
+  /** Optional granular eyelid / brow / mouth overrides (auto-derived from expression when omitted) */
+  upperEyelid?: number; // 0 (open) .. 1 (closed)
+  lowerEyelid?: number; // 0 .. 1 (squint / focused / tired)
+  innerBrowLift?: number; // -1 (furrowed) .. 1 (raised)
+  outerBrowLift?: number; // -1 (drooped) .. 1 (raised)
+  mouthShape?: MouthShape;
+  /** Enables natural pupil saccades leading head turns */
+  eyeSaccadeEnabled?: boolean;
   ageLines?: boolean;
   blinkEnabled?: boolean;
   speaking?: boolean;
 }
 
 /**
- * 3D Historical Character Reference Sheet (Config-driven single source of truth).
+ * 3D Historical & Documentary Character Reference Sheet (Config-driven single source of truth).
  */
 export interface CharacterReference3D {
   characterId: string;
@@ -84,6 +121,9 @@ export interface CharacterReference3D {
   headgear: HeadgearType;
   headgearColor: string;
   headgearAccentColor?: string;
+  /** Curated stylized skin tone preset (auto-calibrates toon shadow ramp & highlight clamp) */
+  skinTone?: SkinToneId;
+  /** Base skin hex (used directly when skinTone is omitted or 'custom') */
   skinColor: string;
   tunicColor: string;
   cloakColor?: string;

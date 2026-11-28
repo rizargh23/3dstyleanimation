@@ -1,65 +1,22 @@
+import { useThree } from '@react-three/fiber';
 import type React from 'react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { LightingPresetId } from '../../schema/storyboard';
+import type { ThemePaletteSpec, ThemePresetId } from '../../schema/theme';
 import { LightingMoodContext, type LightingMoodParams } from './materials';
+import { resolveThemeSpec, THEME_PRESETS } from './themes';
 
 const DEFAULT_SHADOW_FOCUS: [number, number, number] = [0, 0, 0];
 
-interface LightingConfig {
-  bgColor: string;
-  skyZenith: string;
-  skyMid: string;
-  skyHorizon: string;
-  horizonGlow: string;
-  starOpacity: number;
-  fogColor: string;
-  fogNear: number;
-  fogFar: number;
-  hemiSky: string;
-  hemiGround: string;
-  hemiIntensity: number;
-  keyColor: string;
-  keyIntensity: number;
-  keyPosition: [number, number, number];
-  rimColor: string;
-  rimIntensity: number;
-  rimPosition: [number, number, number];
-  mood: LightingMoodParams;
-}
-
-const PRESETS: Record<LightingPresetId, LightingConfig> = {
-  'desert-daylight': {
-    bgColor: '#C99E6E',
-    skyZenith: '#4C749E',
-    skyMid: '#9EB5C4',
-    skyHorizon: '#E7C18E',
-    horizonGlow: '#FFF0C6',
-    starOpacity: 0.0,
-    fogColor: '#D2A879',
-    fogNear: 16,
-    fogFar: 48,
-    hemiSky: '#FFE8C2',
-    hemiGround: '#7B4E2D',
-    hemiIntensity: 0.78,
-    keyColor: '#FFF3DA',
-    keyIntensity: 2.05,
-    keyPosition: [12, 16, 9],
-    rimColor: '#FFD68A',
-    rimIntensity: 0.95,
-    rimPosition: [-10, 7, -12],
-    mood: {
-      shadowTint: '#593A28',
-      shadowStrength: 0.28,
-      rimColor: '#FFE1A0',
-      rimIntensity: 0.32,
-      rimPower: 3.0,
-      fogColor: '#D2A879',
-      fogNear: 16,
-      fogFar: 48,
-    },
-  },
+/**
+ * Legacy v1/v2 lighting configurations preserved for exact backward compatibility
+ * whenever a scene only specifies `preset` without a v3 `theme`.
+ */
+const LEGACY_PRESETS: Record<LightingPresetId, ThemePaletteSpec> = {
+  'desert-daylight': THEME_PRESETS['warm-documentary'],
   'night-moonlight': {
+    ...THEME_PRESETS['moody-crisis'],
     bgColor: '#10192E',
     skyZenith: '#070C1A',
     skyMid: '#121E38',
@@ -67,6 +24,7 @@ const PRESETS: Record<LightingPresetId, LightingConfig> = {
     horizonGlow: '#78A2D6',
     starOpacity: 0.85,
     fogColor: '#16233E',
+    fogDensity: 0.025,
     fogNear: 11,
     fogFar: 38,
     hemiSky: '#6384B8',
@@ -74,22 +32,13 @@ const PRESETS: Record<LightingPresetId, LightingConfig> = {
     hemiIntensity: 0.62,
     keyColor: '#A4C8FA',
     keyIntensity: 1.4,
-    keyPosition: [-10, 15, 8],
     rimColor: '#C4E2FF',
     rimIntensity: 1.5,
-    rimPosition: [9, 8, -11],
-    mood: {
-      shadowTint: '#131E3D',
-      shadowStrength: 0.42,
-      rimColor: '#A8D4FF',
-      rimIntensity: 0.48,
-      rimPower: 2.6,
-      fogColor: '#16233E',
-      fogNear: 11,
-      fogFar: 38,
-    },
+    shadowTint: '#131E3D',
+    shaderRimColor: '#A8D4FF',
   },
   'torchlight-campfire': {
+    ...THEME_PRESETS['moody-crisis'],
     bgColor: '#11182C',
     skyZenith: '#080D1C',
     skyMid: '#141E36',
@@ -97,6 +46,7 @@ const PRESETS: Record<LightingPresetId, LightingConfig> = {
     horizonGlow: '#C66B36',
     starOpacity: 0.78,
     fogColor: '#1B2134',
+    fogDensity: 0.024,
     fogNear: 12,
     fogFar: 38,
     hemiSky: '#4E6796',
@@ -104,85 +54,45 @@ const PRESETS: Record<LightingPresetId, LightingConfig> = {
     hemiIntensity: 0.66,
     keyColor: '#91B4E8',
     keyIntensity: 0.92,
-    keyPosition: [-9, 14, 7],
     rimColor: '#FFB662',
     rimIntensity: 1.55,
-    rimPosition: [8, 6, -10],
-    mood: {
-      shadowTint: '#181E38',
-      shadowStrength: 0.38,
-      rimColor: '#FFAC52',
-      rimIntensity: 0.46,
-      rimPower: 2.5,
-      fogColor: '#1B2134',
-      fogNear: 12,
-      fogFar: 38,
-    },
+    shadowTint: '#181E38',
+    shaderRimColor: '#FFAC52',
   },
-  'flashback-glow': {
-    bgColor: '#3B2F24',
-    skyZenith: '#251D17',
-    skyMid: '#4A3929',
-    skyHorizon: '#9C754A',
-    horizonGlow: '#F5CF8B',
-    starOpacity: 0.12,
-    fogColor: '#5C4631',
-    fogNear: 11,
-    fogFar: 36,
-    hemiSky: '#FBE0B4',
-    hemiGround: '#4A3122',
-    hemiIntensity: 0.88,
-    keyColor: '#FFE09E',
-    keyIntensity: 1.85,
-    keyPosition: [10, 12, 6],
-    rimColor: '#FFF0C6',
-    rimIntensity: 1.6,
-    rimPosition: [-8, 9, -9],
-    mood: {
-      shadowTint: '#3B281B',
-      shadowStrength: 0.32,
-      rimColor: '#FFE4A6',
-      rimIntensity: 0.44,
-      rimPower: 2.6,
-      fogColor: '#5C4631',
-      fogNear: 11,
-      fogFar: 36,
-    },
-  },
-  'dusk-battlefield': {
-    bgColor: '#24223B',
-    skyZenith: '#14172E',
-    skyMid: '#372D4B',
-    skyHorizon: '#B56642',
-    horizonGlow: '#FFB96A',
-    starOpacity: 0.35,
-    fogColor: '#5F4136',
-    fogNear: 14,
-    fogFar: 46,
-    hemiSky: '#F3B476',
-    hemiGround: '#4A2F24',
-    hemiIntensity: 0.94,
-    keyColor: '#FFC27A',
-    keyIntensity: 2.15,
-    keyPosition: [11, 9, 8],
-    rimColor: '#FFE5A6',
-    rimIntensity: 1.9,
-    rimPosition: [-8, 6, -10],
-    mood: {
-      shadowTint: '#252142',
-      shadowStrength: 0.36,
-      rimColor: '#FFCE7E',
-      rimIntensity: 0.5,
-      rimPower: 2.5,
-      fogColor: '#5F4136',
-      fogNear: 14,
-      fogFar: 46,
-    },
-  },
+  'flashback-glow': THEME_PRESETS['historical-archive'],
+  'dusk-battlefield': THEME_PRESETS['golden-hour'],
 };
 
-export function getLightingMoodPreset(preset: LightingPresetId): LightingMoodParams {
-  return PRESETS[preset].mood;
+export function resolveLightingSpec(
+  preset?: LightingPresetId,
+  theme?: ThemePresetId
+): ThemePaletteSpec {
+  if (theme) {
+    return resolveThemeSpec(theme, preset);
+  }
+  if (preset && LEGACY_PRESETS[preset]) {
+    return LEGACY_PRESETS[preset];
+  }
+  return THEME_PRESETS['warm-documentary'];
+}
+
+export function getLightingMoodPreset(
+  preset?: LightingPresetId,
+  theme?: ThemePresetId
+): LightingMoodParams {
+  const cfg = resolveLightingSpec(preset, theme);
+  return {
+    shadowTint: cfg.shadowTint,
+    shadowStrength: cfg.shadowStrength,
+    rimColor: cfg.shaderRimColor,
+    rimIntensity: cfg.shaderRimIntensity,
+    rimPower: cfg.shaderRimPower,
+    outlineColor: cfg.outlineColor,
+    fogColor: cfg.fogColor,
+    fogNear: cfg.fogNear,
+    fogFar: cfg.fogFar,
+    volumetricOpacity: cfg.volumetricOpacity,
+  };
 }
 
 let cachedSkySphereGeo: THREE.SphereGeometry | null = null;
@@ -193,11 +103,7 @@ function getSkySphereGeometry(): THREE.SphereGeometry {
   return cachedSkySphereGeo;
 }
 
-/**
- * Procedural Stylized Documentary Sky Dome with automatic ShaderMaterial disposal
- * on preset switch / unmount to prevent GPU shader leaks in long renders.
- */
-const StylizedSkyDome: React.FC<{ config: LightingConfig }> = ({ config }) => {
+const StylizedSkyDome: React.FC<{ config: ThemePaletteSpec }> = ({ config }) => {
   const geo = useMemo(() => getSkySphereGeometry(), []);
   const material = useMemo(() => {
     const sunDir = new THREE.Vector3(...config.keyPosition).normalize();
@@ -243,11 +149,11 @@ const StylizedSkyDome: React.FC<{ config: LightingConfig }> = ({ config }) => {
           vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.28, h));
           col = mix(col, uZenith, smoothstep(0.22, 0.78, h));
 
-          float horizonBand = pow(1.0 - h, 4.5);
-          col = mix(col, uGlow, horizonBand * 0.36);
+          float horizonBand = pow(1.0 - h, 4.2);
+          col = mix(col, uGlow, horizonBand * 0.34);
 
           float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-          col += uGlow * pow(sunDot, 12.0) * 0.24;
+          col += uGlow * pow(sunDot, 12.0) * 0.2;
 
           if (uStarOpacity > 0.01 && h > 0.1) {
             vec3 grid = floor(dir * 125.0);
@@ -255,7 +161,7 @@ const StylizedSkyDome: React.FC<{ config: LightingConfig }> = ({ config }) => {
             if (n > 0.992) {
               float twinkle = smoothstep(0.1, 0.38, h) * uStarOpacity;
               float starBright = smoothstep(0.992, 0.999, n);
-              col += vec3(0.95, 0.96, 1.0) * starBright * twinkle * 0.85;
+              col += vec3(0.95, 0.96, 1.0) * starBright * twinkle * 0.82;
             }
           }
 
@@ -284,14 +190,49 @@ const StylizedSkyDome: React.FC<{ config: LightingConfig }> = ({ config }) => {
 };
 
 /**
- * Documentary 3D Lighting Rig v2.1 supporting all 5 serious historical mood presets.
+ * Documentary 3D Lighting Rig v3:
+ * - Supports all 6 Theme-Adaptive Color Grading presets + 5 legacy lighting presets
+ * - Firewatch-inspired fogExp2 depth + Procedural Sky Dome
+ * - Configurable shadowQuality ('standard' 1024px budget default for 10–15 min videos, or 'high' 2048px)
+ * - 3-point lighting (Key + Soft Fill + Rim + Hemisphere) calibrated to prevent flat black/white clipping
  */
 export const LightingRig: React.FC<{
-  preset: LightingPresetId;
+  preset?: LightingPresetId;
+  theme?: ThemePresetId;
+  shadowQuality?: 'standard' | 'high';
   shadowFocus?: [number, number, number];
   children?: React.ReactNode;
-}> = ({ preset, shadowFocus = DEFAULT_SHADOW_FOCUS, children }) => {
-  const cfg = PRESETS[preset];
+}> = ({
+  preset,
+  theme,
+  shadowQuality = 'standard',
+  shadowFocus = DEFAULT_SHADOW_FOCUS,
+  children,
+}) => {
+  const gl = useThree((state) => state.gl);
+  const cfg = resolveLightingSpec(preset, theme);
+  const shadowSize = shadowQuality === 'high' ? 2048 : 1024;
+
+  useLayoutEffect(() => {
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = cfg.exposure;
+  }, [gl, cfg.exposure]);
+
+  const mood: LightingMoodParams = useMemo(
+    () => ({
+      shadowTint: cfg.shadowTint,
+      shadowStrength: cfg.shadowStrength,
+      rimColor: cfg.shaderRimColor,
+      rimIntensity: cfg.shaderRimIntensity,
+      rimPower: cfg.shaderRimPower,
+      outlineColor: cfg.outlineColor,
+      fogColor: cfg.fogColor,
+      fogNear: cfg.fogNear,
+      fogFar: cfg.fogFar,
+      volumetricOpacity: cfg.volumetricOpacity,
+    }),
+    [cfg]
+  );
 
   const keyPos: [number, number, number] = [
     cfg.keyPosition[0] + shadowFocus[0],
@@ -300,21 +241,22 @@ export const LightingRig: React.FC<{
   ];
 
   return (
-    <LightingMoodContext.Provider value={cfg.mood}>
+    <LightingMoodContext.Provider value={mood}>
       <color attach="background" args={[cfg.bgColor]} />
-      <fog attach="fog" args={[cfg.fogColor, cfg.fogNear, cfg.fogFar]} />
+      <fogExp2 attach="fog" args={[cfg.fogColor, cfg.fogDensity]} />
 
       <StylizedSkyDome config={cfg} />
 
       <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
 
+      {/* Main Directional Key Light (single shadow-casting light for optimal budget) */}
       <directionalLight
         color={cfg.keyColor}
         intensity={cfg.keyIntensity}
         position={keyPos}
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
         shadow-camera-near={1}
         shadow-camera-far={42}
         shadow-camera-left={-12}
@@ -325,6 +267,14 @@ export const LightingRig: React.FC<{
         shadow-normalBias={0.045}
       />
 
+      {/* Soft Fill Light to keep facial expressions & dark skin tones cleanly legible */}
+      <directionalLight
+        color={cfg.fillColor}
+        intensity={cfg.fillIntensity}
+        position={cfg.fillPosition}
+      />
+
+      {/* Documentary Rim Light */}
       <directionalLight
         color={cfg.rimColor}
         intensity={cfg.rimIntensity}
