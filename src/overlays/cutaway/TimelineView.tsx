@@ -1,0 +1,122 @@
+import React from 'react';
+import { spring } from 'remotion';
+import { Cutaway2DSpec } from '../../schema/storyboard';
+import { SafeAreaMetrics } from '../layout/SafeArea';
+import { CutawayTimingState } from './cutawayTiming';
+
+/**
+ * Responsive Chronological Timeline Cutaway (vertical spine in 9:16, balanced grid/row in 16:9).
+ */
+export const TimelineView: React.FC<{
+  spec: Cutaway2DSpec;
+  timing: CutawayTimingState;
+  fps: number;
+  safe: SafeAreaMetrics;
+}> = ({ spec, timing, fps, safe }) => {
+  if (!spec.timelineEvents || spec.timelineEvents.length === 0) return null;
+
+  const isLandscape = safe.orientation === 'landscape';
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: isLandscape ? Math.round(270 * safe.scale) : Math.round(430 * safe.scale),
+        left: isLandscape ? Math.round(120 * safe.scale) : Math.round(110 * safe.scale),
+        right: isLandscape ? Math.round(120 * safe.scale) : Math.round(120 * safe.scale),
+        display: 'flex',
+        flexDirection: isLandscape ? 'row' : 'column',
+        gap: Math.round(30 * safe.scale),
+      }}
+    >
+      {!isLandscape ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: 22,
+            top: 20,
+            bottom: 20,
+            width: 5,
+            backgroundColor: '#3B2516',
+            opacity: 0.7,
+          }}
+        />
+      ) : null}
+
+      {spec.timelineEvents.map((ev, idx) => {
+        const pop = spring({
+          frame: timing.timelineDelayFrames(idx),
+          fps,
+          config: { damping: 16, stiffness: 130 },
+        });
+        return (
+          <div
+            key={`${ev.year}-${idx}`}
+            style={{
+              flex: isLandscape ? 1 : undefined,
+              display: 'flex',
+              flexDirection: isLandscape ? 'column' : 'row',
+              alignItems: 'flex-start',
+              gap: Math.round(24 * safe.scale),
+              opacity: pop,
+              transform: isLandscape
+                ? `translateY(${(1 - pop) * 24}px)`
+                : `translateX(${(1 - pop) * 28}px)`,
+            }}
+          >
+            <div
+              style={{
+                width: Math.round(44 * safe.scale),
+                height: Math.round(44 * safe.scale),
+                borderRadius: 999,
+                backgroundColor: ev.highlight ? '#A53524' : '#2C1D14',
+                border: '5px solid #F5EAD2',
+                flexShrink: 0,
+                marginTop: isLandscape ? 0 : 12,
+                zIndex: 2,
+              }}
+            />
+            <div
+              style={{
+                flex: 1,
+                width: '100%',
+                padding: `${Math.round(20 * safe.scale)}px ${Math.round(26 * safe.scale)}px`,
+                backgroundColor: ev.highlight
+                  ? 'rgba(165, 53, 36, 0.14)'
+                  : 'rgba(44, 29, 20, 0.08)',
+                borderLeft: `5px solid ${ev.highlight ? '#A53524' : '#3B2516'}`,
+                borderRadius: 6,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: 'Segoe UI, Inter, sans-serif',
+                  fontSize: Math.round(22 * safe.scale),
+                  fontWeight: 800,
+                  letterSpacing: '0.14em',
+                  color: ev.highlight ? '#A53524' : '#5A3E29',
+                }}
+              >
+                {ev.year}
+              </div>
+              <div style={{ fontSize: Math.round(34 * safe.scale), fontWeight: 700, color: '#22160F', marginTop: 4 }}>
+                {ev.title}
+              </div>
+              <div
+                style={{
+                  fontFamily: 'Segoe UI, Inter, sans-serif',
+                  fontSize: Math.round(23 * safe.scale),
+                  color: '#473120',
+                  marginTop: 6,
+                  lineHeight: 1.4,
+                }}
+              >
+                {ev.detail}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};

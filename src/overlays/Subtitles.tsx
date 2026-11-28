@@ -1,26 +1,22 @@
 import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { SubtitleChunkSpec } from '../schema/storyboard';
+import { useSafeArea } from './layout/SafeArea';
 
-export interface SubtitleChunk {
-  text: string;
-  highlightWord?: string;
-  startSec: number;
-  endSec: number;
-  badge?: string;
-}
+export type SubtitleChunk = SubtitleChunkSpec;
 
 /**
- * 9:16 Vertical Safe-Zone Dynamic Subtitles for TikTok / Instagram Reels / YouTube Shorts.
- * Positioned in the safe lower-middle band (bottom: 340px, clear of platform caption/UI overlays
- * and right-hand action column), 2-4 words per chunk, high-contrast bold typography + optional entity badge.
+ * Aspect-Ratio Agnostic Dynamic Subtitles supporting 9:16 Vertical (TikTok/Reels/Shorts),
+ * 16:9 Landscape (YouTube), and 1:1 Square via SafeArea + useVideoConfig().
  */
-export const VerticalSubtitles: React.FC<{
+export const Subtitles: React.FC<{
   chunks: SubtitleChunk[];
   defaultBadge?: string;
   sceneTimeSec: number;
 }> = ({ chunks, defaultBadge, sceneTimeSec }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const safe = useSafeArea();
 
   const active = chunks.find((c) => sceneTimeSec >= c.startSec && sceneTimeSec < c.endSec);
   if (!active) return null;
@@ -34,33 +30,33 @@ export const VerticalSubtitles: React.FC<{
 
   const badge = active.badge ?? defaultBadge;
   const words = active.text.split(' ');
+  const stroke = Math.max(2, Math.round(3 * safe.scale));
 
   return (
     <div
       style={{
         position: 'absolute',
-        left: 72,
-        right: 132, // Extra right margin to clear TikTok/Reels/Shorts right-side icon column
-        bottom: 355, // Clear of bottom platform caption & audio bar safe zone
+        left: safe.subtitleLeft,
+        right: safe.subtitleRight,
+        bottom: safe.subtitleBottom,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         pointerEvents: 'none',
-        transform: `translateY(${(1 - pop) * 8}px) scale(${0.97 + pop * 0.03})`,
+        transform: `translateY(${(1 - pop) * 8 * safe.scale}px) scale(${0.97 + pop * 0.03})`,
         opacity: Math.min(1, 0.55 + pop * 0.45),
       }}
     >
-      {/* Optional Speaker / Entity / Historical Term Badge */}
       {badge ? (
         <div
           style={{
-            marginBottom: 14,
-            padding: '7px 20px',
+            marginBottom: Math.round(14 * safe.scale),
+            padding: `${Math.round(7 * safe.scale)}px ${Math.round(20 * safe.scale)}px`,
             backgroundColor: 'rgba(18, 14, 12, 0.88)',
             border: '2px solid #E5A94C',
             borderRadius: 8,
             fontFamily: 'Segoe UI, Inter, sans-serif',
-            fontSize: 22,
+            fontSize: safe.badgeFontSize,
             fontWeight: 800,
             letterSpacing: '0.16em',
             textTransform: 'uppercase',
@@ -72,19 +68,17 @@ export const VerticalSubtitles: React.FC<{
         </div>
       ) : null}
 
-      {/* High-Contrast 2-4 Word Vertical Documentary Subtitle */}
       <div
         style={{
           textAlign: 'center',
           fontFamily: '"Arial Black", "Segoe UI", Inter, sans-serif',
-          fontSize: 56,
+          fontSize: safe.subtitleFontSize,
           fontWeight: 900,
           lineHeight: 1.18,
           letterSpacing: '0.02em',
           textTransform: 'uppercase',
           color: '#FFFDF7',
-          textShadow:
-            '-3px -3px 0 #140F0D, 3px -3px 0 #140F0D, -3px 3px 0 #140F0D, 3px 3px 0 #140F0D, 0 8px 22px rgba(0,0,0,0.85)',
+          textShadow: `-${stroke}px -${stroke}px 0 #140F0D, ${stroke}px -${stroke}px 0 #140F0D, -${stroke}px ${stroke}px 0 #140F0D, ${stroke}px ${stroke}px 0 #140F0D, 0 8px 22px rgba(0,0,0,0.85)`,
         }}
       >
         {words.map((w, idx) => {
