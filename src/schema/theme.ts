@@ -1,0 +1,73 @@
+/**
+ * Theme-Adaptive Color Grading, Lighting & Finishing Schema (v3.0)
+ * Enables bright, warm, editorial, archival, or moody documentary aesthetics
+ * declaratively per episode or per scene without editing engine code.
+ */
+
+export type ThemePresetId =
+  | 'daylight-clean'
+  | 'warm-documentary'
+  | 'golden-hour'
+  | 'historical-archive'
+  | 'editorial-pastel'
+  | 'moody-crisis';
+
+export type OutlineLayer = 'hero' | 'prop' | 'environment' | 'none';
+
+export type CutawayVisualTheme = 'parchment' | 'blueprint' | 'clean-editorial';
+
+export interface FinishingConfig {
+  vignetteOpacity: number; // 0.06 (daylight-clean) .. 0.48 (moody-crisis)
+  filmGrainOpacity: number; // 0.015 .. 0.065 (deterministic per frame + prng)
+  gradeTintColor: string;
+  gradeTintOpacity: number; // subtle soft-light/screen tint
+  softGlowIntensity: number; // subtle emissive-friendly radial bloom accent
+}
+
+export interface ThemePaletteSpec {
+  id: ThemePresetId;
+  label: string;
+  // Sky & Fog (fogExp2)
+  bgColor: string;
+  skyZenith: string;
+  skyMid: string;
+  skyHorizon: string;
+  horizonGlow: string;
+  starOpacity: number;
+  fogColor: string;
+  fogDensity: number;
+  fogNear: number;
+  fogFar: number;
+  // 3-Point Documentary Lighting (calibrated to avoid pure #000000 / #FFFFFF)
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  keyColor: string;
+  keyIntensity: number;
+  keyPosition: [number, number, number];
+  fillColor: string;
+  fillIntensity: number;
+  fillPosition: [number, number, number];
+  rimColor: string;
+  rimIntensity: number;
+  rimPosition: [number, number, number];
+  exposure: number;
+  // Toon Shader Mood
+  shadowTint: string;
+  shadowStrength: number;
+  shaderRimColor: string;
+  shaderRimIntensity: number;
+  shaderRimPower: number;
+  outlineColor: string;
+  // Editorial Overlays & Cutaway Accents
+  accentColor: string;
+  subtitleTextColor: string;
+  subtitleBackdropColor: string;
+  cutawayStyle: CutawayVisualTheme;
+  cutawayPaperColor: string;
+  cutawayInkColor: string;
+  // Volumetric cone visibility default for practical lights
+  volumetricOpacity: number;
+  // 2D Cinematic Finishing Layer
+  finishing: FinishingConfig;
+}

@@ -2,17 +2,20 @@ import type React from 'react';
 import { spring } from 'remotion';
 import type { Cutaway2DSpec } from '../../schema/storyboard';
 import type { SafeAreaMetrics } from '../layout/SafeArea';
+import type { CutawayColorScheme } from './Cutaway2D';
 import type { CutawayTimingState } from './cutawayTiming';
 
 /**
- * Responsive Chronological Timeline Cutaway (vertical spine in 9:16, balanced grid/row in 16:9).
+ * Responsive Chronological Timeline Cutaway (vertical spine in 9:16, balanced row in 16:9).
+ * Theme-adaptive across parchment, blueprint, and clean-editorial cutaway schemes.
  */
 export const TimelineView: React.FC<{
   spec: Cutaway2DSpec;
   timing: CutawayTimingState;
   fps: number;
   safe: SafeAreaMetrics;
-}> = ({ spec, timing, fps, safe }) => {
+  colors: CutawayColorScheme;
+}> = ({ spec, timing, fps, safe, colors }) => {
   if (!spec.timelineEvents || spec.timelineEvents.length === 0) return null;
 
   const isLandscape = safe.orientation === 'landscape';
@@ -37,7 +40,7 @@ export const TimelineView: React.FC<{
             top: 20,
             bottom: 20,
             width: 5,
-            backgroundColor: '#3B2516',
+            backgroundColor: colors.borderOuter,
             opacity: 0.7,
           }}
         />
@@ -69,8 +72,8 @@ export const TimelineView: React.FC<{
                 width: Math.round(44 * safe.scale),
                 height: Math.round(44 * safe.scale),
                 borderRadius: 999,
-                backgroundColor: ev.highlight ? '#A53524' : '#2C1D14',
-                border: '5px solid #F5EAD2',
+                backgroundColor: ev.highlight ? colors.accent : colors.ink,
+                border: `5px solid ${colors.markerHalo}`,
                 flexShrink: 0,
                 marginTop: isLandscape ? 0 : 12,
                 zIndex: 2,
@@ -81,10 +84,8 @@ export const TimelineView: React.FC<{
                 flex: 1,
                 width: '100%',
                 padding: `${Math.round(20 * safe.scale)}px ${Math.round(26 * safe.scale)}px`,
-                backgroundColor: ev.highlight
-                  ? 'rgba(165, 53, 36, 0.14)'
-                  : 'rgba(44, 29, 20, 0.08)',
-                borderLeft: `5px solid ${ev.highlight ? '#A53524' : '#3B2516'}`,
+                backgroundColor: ev.highlight ? colors.cardHighlightBg : colors.cardBg,
+                borderLeft: `5px solid ${ev.highlight ? colors.accent : colors.borderOuter}`,
                 borderRadius: 6,
               }}
             >
@@ -94,19 +95,26 @@ export const TimelineView: React.FC<{
                   fontSize: Math.round(22 * safe.scale),
                   fontWeight: 800,
                   letterSpacing: '0.14em',
-                  color: ev.highlight ? '#A53524' : '#5A3E29',
+                  color: ev.highlight ? colors.accent : colors.mutedInk,
                 }}
               >
                 {ev.year}
               </div>
-              <div style={{ fontSize: Math.round(34 * safe.scale), fontWeight: 700, color: '#22160F', marginTop: 4 }}>
+              <div
+                style={{
+                  fontSize: Math.round(34 * safe.scale),
+                  fontWeight: 700,
+                  color: colors.ink,
+                  marginTop: 4,
+                }}
+              >
                 {ev.title}
               </div>
               <div
                 style={{
                   fontFamily: 'Segoe UI, Inter, sans-serif',
                   fontSize: Math.round(23 * safe.scale),
-                  color: '#473120',
+                  color: colors.mutedInk,
                   marginTop: 6,
                   lineHeight: 1.4,
                 }}

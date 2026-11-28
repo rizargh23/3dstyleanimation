@@ -1,10 +1,11 @@
 import type React from 'react';
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import type { ThemePaletteSpec } from '../schema/theme';
 import { useSafeArea } from './layout/SafeArea';
 
 /**
  * Aspect-Ratio Agnostic Minimalist Documentary End Card (9:16, 16:9, 1:1).
- * Uses FPS-independent timing and zero hardcoded channel taglines.
+ * Theme-adaptive accent bar & badge, FPS-independent timing, zero hardcoded channel taglines.
  */
 export const EndCard: React.FC<{
   seriesTitle: string;
@@ -12,7 +13,8 @@ export const EndCard: React.FC<{
   subline: string;
   partLabel?: string;
   tagline?: string;
-}> = ({ seriesTitle, headline, subline, partLabel, tagline }) => {
+  theme?: ThemePaletteSpec;
+}> = ({ seriesTitle, headline, subline, partLabel, tagline, theme }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const safe = useSafeArea();
@@ -28,11 +30,12 @@ export const EndCard: React.FC<{
   });
 
   const s = safe.scale;
+  const accent = theme?.accentColor ?? '#E8B654';
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: `rgba(11, 13, 20, ${0.76 * fade})`,
+        backgroundColor: `rgba(11, 14, 21, ${0.8 * fade})`,
         backdropFilter: `blur(${8 * fade}px)`,
         alignItems: 'center',
         justifyContent: 'center',
@@ -53,14 +56,14 @@ export const EndCard: React.FC<{
           <div
             style={{
               padding: `${Math.round(8 * s)}px ${Math.round(24 * s)}px`,
-              border: '2px solid rgba(232, 182, 84, 0.7)',
+              border: `2px solid ${accent}`,
               borderRadius: 999,
               fontFamily: 'Segoe UI, Inter, sans-serif',
               fontSize: Math.round(24 * s),
               fontWeight: 700,
               letterSpacing: '0.2em',
               textTransform: 'uppercase',
-              color: '#F2C063',
+              color: '#F5D083',
               marginBottom: Math.round(28 * s),
             }}
           >
@@ -74,7 +77,7 @@ export const EndCard: React.FC<{
             fontSize: safe.endCardHeadlineSize,
             fontWeight: 700,
             letterSpacing: '0.06em',
-            color: '#F6C667',
+            color: '#F7CE78',
             lineHeight: 1.15,
             textShadow: '0 6px 26px rgba(0, 0, 0, 0.75)',
           }}
@@ -86,7 +89,7 @@ export const EndCard: React.FC<{
           style={{
             width: Math.round(140 * s),
             height: 3,
-            backgroundColor: '#E8B654',
+            backgroundColor: accent,
             margin: `${Math.round(30 * s)}px 0`,
           }}
         />
@@ -125,7 +128,7 @@ export const EndCard: React.FC<{
               fontFamily: 'Segoe UI, Inter, sans-serif',
               fontSize: Math.round(22 * s),
               letterSpacing: '0.12em',
-              color: 'rgba(232, 182, 84, 0.85)',
+              color: 'rgba(242, 206, 134, 0.85)',
             }}
           >
             {tagline}

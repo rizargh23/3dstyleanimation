@@ -1,3 +1,5 @@
+import { SKIN_TONE_PALETTE } from '../engine/character/skinTones';
+import { THEME_PRESETS } from '../engine/core/themes';
 import type { EpisodeStoryboard3D } from './storyboard';
 
 export interface StoryboardValidationIssue {
@@ -12,9 +14,9 @@ export interface StoryboardValidationResult {
 }
 
 /**
- * Pure runtime validator for EpisodeStoryboard3D.
- * Catches orphan characterIds/mountIds, invalid durations, overlapping subtitles,
- * missing waypoints, and Dual-Policy headMode violations before rendering.
+ * Pure runtime validator for EpisodeStoryboard3D (v3.0).
+ * Catches orphan characterIds/mountIds, invalid themes/skinTones, invalid durations,
+ * overlapping subtitles, missing waypoints, and Dual-Policy headMode violations before rendering.
  */
 export function validateStoryboard(
   episode: EpisodeStoryboard3D
@@ -34,17 +36,31 @@ export function validateStoryboard(
       message: 'width and height must be positive integers.',
     });
   }
+  if (episode.theme && !(episode.theme in THEME_PRESETS)) {
+    issues.push({
+      level: 'error',
+      path: 'theme',
+      message: `Unknown episode theme "${episode.theme}".`,
+    });
+  }
   if (episode.scenes.length === 0) {
     issues.push({ level: 'error', path: 'scenes', message: 'Storyboard must have at least one scene.' });
   }
 
-  // Validate character definitions & Dual-Policy compliance
+  // Validate character definitions, Skin Tones & Dual-Policy compliance
   for (const [key, char] of Object.entries(episode.characters)) {
     if (char.characterId !== key) {
       issues.push({
         level: 'warning',
         path: `characters.${key}`,
         message: `Key "${key}" does not match character.characterId "${char.characterId}".`,
+      });
+    }
+    if (char.skinTone && char.skinTone !== 'custom' && !(char.skinTone in SKIN_TONE_PALETTE)) {
+      issues.push({
+        level: 'error',
+        path: `characters.${key}.skinTone`,
+        message: `Unknown skinTone preset "${char.skinTone}".`,
       });
     }
     if (episode.pillar === 'islamic-history' && char.headMode === 'facial') {
@@ -84,6 +100,14 @@ export function validateStoryboard(
     }
     seenSceneIds.add(scene.sceneId);
 
+    if (scene.theme && !(scene.theme in THEME_PRESETS)) {
+      issues.push({
+        level: 'error',
+        path: `${prefix}.theme`,
+        message: `Unknown scene theme "${scene.theme}".`,
+      });
+    }
+
     if (scene.durationSeconds <= 0 || !Number.isFinite(scene.durationSeconds)) {
       issues.push({
         level: 'error',
@@ -92,12 +116,22 @@ export function validateStoryboard(
       });
     }
 
-    // Check camera waypoints if supplied
+    // Check camera waypoints & distanceMultiplier
     if (scene.cameraDirection.waypoints && scene.cameraDirection.waypoints.length < 2) {
       issues.push({
         level: 'error',
         path: `${prefix}.cameraDirection.waypoints`,
         message: 'Camera waypoints must contain at least 2 points.',
+      });
+    }
+    if (
+      scene.cameraDirection.distanceMultiplier !== undefined &&
+      scene.cameraDirection.distanceMultiplier <= 0
+    ) {
+      issues.push({
+        level: 'error',
+        path: `${prefix}.cameraDirection.distanceMultiplier`,
+        message: 'Camera distanceMultiplier must be > 0.',
       });
     }
 

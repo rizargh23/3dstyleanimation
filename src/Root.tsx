@@ -1,7 +1,12 @@
 import type React from 'react';
 import { Composition } from 'remotion';
 import { computeEpisodeDurationInFrames } from './schema/validate';
-import { CharacterLineup16x9, ExpressionSheet16x9 } from './scenes/ShowcaseMatrices';
+import {
+  CharacterLineup16x9,
+  ExpressionSheet16x9,
+  SkinToneSheet16x9,
+  ThemeComparison16x9,
+} from './scenes/ShowcaseMatrices';
 import { StoryboardRunner } from './scenes/StoryboardRunner';
 import {
   CHARACTER_SHOWCASE_16X9,
@@ -47,6 +52,22 @@ export const RemotionRoot: React.FC = () => {
         id="ExpressionSheet16x9"
         component={ExpressionSheet16x9}
         durationInFrames={60}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="SkinToneSheet16x9"
+        component={SkinToneSheet16x9}
+        durationInFrames={60}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="ThemeComparison16x9"
+        component={ThemeComparison16x9}
+        durationInFrames={90}
         fps={30}
         width={1920}
         height={1080}

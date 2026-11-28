@@ -6,6 +6,54 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [3.0.0] — 2026-11-28
+
+Major **Visual Leap & Theme-Adaptive Documentary Engine** release inspired by *Firewatch* (fog depth & directed palettes), *Sable* (outline weight hierarchy & crisp cel-shading), *Dredge*/*Tunic* (practical lights & dense diorama staging), and *Fern*/*LEMMiNO* (calm documentary camera, crisp 2D cutaways, and deterministic film grain). Fully deterministic via Remotion `useCurrentFrame()` for both `9:16` vertical short-form and `16:9` long-form (10–15 min) documentaries.
+
+### Added
+- **6 Theme-Adaptive Color Grading & Lighting Presets (`src/schema/theme.ts`, `src/engine/core/themes.ts`):**
+  - Declarative `theme` selection at episode or per-scene level: `daylight-clean`, `warm-documentary`, `golden-hour`, `historical-archive`, `editorial-pastel`, and `moody-crisis`.
+  - Upgraded `LightingRig.tsx` with 3-point lighting (Key + Fill + Rim + Hemisphere), exponential atmospheric depth (`<fogExp2>`), `THREE.ACESFilmicToneMapping` + per-theme exposure, and configurable `shadowQuality: 'standard' | 'high'` (`1024px` default for 10–15 min renders, `2048px` for close-up hero showcases).
+  - Preserves 100% backward compatibility with legacy v1/v2 `LightingPresetId` via `resolveThemeSpec()`.
+- **Soft-Oval Tapered Head & 9 Calibrated Stylized Skin Tones (`src/engine/character/HeadAndFace.tsx`, `src/engine/character/skinTones.ts`):**
+  - Replaced rigid box head with cached `getSoftOvalHeadGeometry()` (1 : 1.20 tapered chin, rounded crown, quasi-planar front decal zone, smoothed vertex normals for unbroken outlines) plus minimalist ears synchronized to skin tone.
+  - Added 9 curated stylized skin tones (`porcelain`, `fair-cool`, `fair-warm`, `light-olive`, `medium-tan`, `golden-brown`, `warm-brown`, `deep-brown`, `rich-ebony`) + `'custom'` hex override, each with calibrated highlight clamping (eliminating washed-out `#FFFFFF` faces in bright daylight) and warm chromatic shadow ramps (preserving crisp facial readability on deep skin tones in dark scenes).
+- **Rich Documentary Facial Expressions & Overlapping Smooth Motion (`src/engine/character/FacialDecal.ts`, `src/engine/core/animations.ts`, `src/engine/core/prng.ts`):**
+  - Separate `upperEyelid` & `lowerEyelid` control (smooth bell blink + squint/weary states), 2-segment eyebrows (`innerBrowLift` & `outerBrowLift`), deterministic eye saccades (`gazeX`, `gazeY`), 8 interpolated mouth shapes (`neutral`, `tense`, `parted`, `worried`, `soft-smile`, `talk-a`, `talk-o`, `talk-e`), and 2 new expressions (`relieved`, `warm-smile`).
+  - Added `hipShiftX`, `hipRoll`, `eyeLeadYaw`/`eyeLeadPitch`, overlapping action timing chain (`eye -> head -> torso -> arms -> cloak`), `analyticSpring()`, `hashString()`, `phaseFromId()`, and 2 new documentary actions (`operateValve`, `inspectPanel`).
+- **Sharp Composite Documentary Props, 3-Layer Set Dressing & Volumetric Light Cones (`src/engine/props/DocumentaryProps.tsx`, `src/engine/environment/SetDressing.tsx`, `src/engine/environment/VolumetricLightCone.tsx`, `src/engine/core/textures.ts`):**
+  - Added `ValveWheelPipe` (flanged pipes, bolts, animated analog pressure gauge, 32-seg smooth red `TorusGeometry` valve wheel), `ControlPanelProp` (slanted console, backlit waveform readout, LEDs, switches, lever), `PracticalLampProp` (with 1-draw-call Fresnel-faded additive `VolumetricLightCone`), `hard-hat` headgear, `flashlight`, and `clipboard` hand props.
+  - Added 3 procedural surface textures (`concrete`, `rust-metal`, `grating`) and declarative 3-layer `StageSetDressing` (`wallBackdrop` with precast seams/vents/fusebox, `floorGrating`, semi-transparent `waterSurface` with concentric deterministic ripples, `foregroundPipes`) plus `StylizedFlatFloor` (`industrial-floor`, `clean-studio`).
+- **CameraDirector v3, Deterministic Transitions & Cinematic Finishing Layer (`src/engine/core/CameraDirector.tsx`, `src/overlays/transitions/SceneTransition.tsx`, `src/overlays/layout/FinishingLayer.tsx`):**
+  - Added pure testable `computeCameraTransform()` featuring `autoAspectCompensate` (spacious automatic 9:16 portrait pullback), `shotScale` (`establishing`, `wide`, `medium-wide`, `medium`, `ots`, `closeup`), `distanceMultiplier`, `framingOffset`, `dampedLookAt`, and deterministic `occlusionGuard`.
+  - Added `SceneTransition` (`hard-cut`, `dip-to-black`, `cross-dissolve`, `whip-pan`, `zoom-match`, `cutaway-reveal`) with synced camera impulse (`computeTransitionCameraImpulse()`) without altering timeline or audio duration.
+  - Added `FinishingLayer` providing theme-adaptive vignette, subtle color grade tint, soft bloom glow sheen, and 100% deterministic frame-locked 2D film grain (zero CSS `@keyframes`, zero heavy WebGL post-processing).
+- **Theme-Adaptive Overlays & New QA Compositions (`src/overlays/`, `src/scenes/ShowcaseMatrices.tsx`, `src/Root.tsx`):**
+  - Upgraded `Cutaway2D` (`parchment`, `blueprint`, `clean-editorial` palettes + `blueprint-wipe`, `panel-slide`, `3d-dim-backdrop` reveals), `Subtitles` (theme-adaptive gradient legibility band + smooth automatic fade-out before `EndCard`), and `EndCard`.
+  - Added `SkinToneSheet16x9` (all 9 skin tones across `daylight-clean` & `moody-crisis`) and `ThemeComparison16x9` (all 6 themes) compositions plus `src/__tests__/themeAndCamera.test.ts` (26 total passing tests).
+
+### Changed & Performance
+- **Sable Outline Weight Hierarchy (`src/engine/core/materials.tsx`):** Applied `outlineLayer` weight scaling (`hero: 1.0`, `prop: 0.68`, `environment: 0.34`, `none: 0.0`) + GLSL soft `highlightClamp` and `disposeEngineCaches()`.
+- **Draw-Call & Memory Budget Optimization (`src/engine/environment/DesertTerrain.tsx`, `src/engine/character/FacialDecal.ts`, `src/engine/props/CampfireProp.tsx`, `src/engine/environment/AtmosphericParticles.tsx`):**
+  - Batched 14 desert scrub clusters (56 draw calls) into a single `<instancedMesh>` draw call.
+  - Replaced unbounded per-state `CanvasTexture` map with a bounded per-character reusable `512×512` `CanvasTexture` pool (`characterFacePool`) to prevent memory growth across 10–15 min long-form renders.
+  - Defaulted `CampfireProp` dynamic point-light shadows to `castShadow = false` (configurable) and replaced boxy octahedron dust particles with smooth rounded spheres inside 1 `InstancedMesh`.
+- **Upgraded Showcase Storyboards & Preview Gallery:** Updated `CHARACTER_SHOWCASE_916` / `CHARACTER_SHOWCASE_16X9` (17s / 510 frames) to showcase 4 themes, industrial documentary set dressing, blueprint 2D cutaway, and clean EndCard fade-out; regenerated 8 optimized JPEG preview images (`133–241 KB` each) in `docs/previews/`.
+
+### Fixed
+- **Headgear & Beard Fit on Soft-Oval Head (`src/engine/character/Headgear.tsx`):** Refitted all 11 headgear styles and 3D beards cleanly to the tapered oval crown and chin without floating or clipping.
+- **Subtitle–EndCard Overlap (`src/overlays/Subtitles.tsx`, `src/scenes/StoryboardRunner.tsx`):** Added automatic 0.28s subtitle fade-out whenever the next scene is an `EndCard`.
+- **9:16 Portrait Edge Clipping (`src/engine/core/CameraDirector.tsx`):** Eliminated cramped vertical framing via `autoAspectCompensate` radial pullback.
+
+### Removed
+- Removed superseded v2.1 preview images (`showcase-9x16-facial.jpg`, `showcase-9x16-torchlight.jpg`, `showcase-9x16-mounted.jpg`, `showcase-16x9-facial.jpg`) in favor of the v3.0 multi-theme gallery.
+
+### Verification
+- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 Biome errors across 63 files, 26/26 unit tests passing**, **0 `useFrame()` / `Math.random()` occurrences**.
+- Visual QA stills rendered and inspected across `CharacterLineup16x9`, `ExpressionSheet16x9`, `SkinToneSheet16x9` (daylight & crisis), `CharacterShowcase916` (warm, crisis, dual-policy, blueprint cutaway, golden-hour mounted), and `CharacterShowcase16x9`.
+
+---
+
 ## [2.1.0] — 2026-11-28
 
 Modular Architecture, Multi-Aspect Support (`9:16` & `16:9`), Data-Driven `StoryboardRunner`, GPU Leak Fixes, and Automated Quality Guardrails (Phases 1–3).

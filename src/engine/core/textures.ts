@@ -8,17 +8,19 @@ export type SurfaceTextureKind =
   | 'wood'
   | 'stone'
   | 'leather'
-  | 'metal';
+  | 'metal'
+  | 'concrete'
+  | 'rust-metal'
+  | 'grating';
 
 const surfaceTextureCache = new Map<string, THREE.CanvasTexture>();
 let cachedContactShadowTex: THREE.CanvasTexture | null = null;
 let cachedGlowHaloTex: THREE.CanvasTexture | null = null;
 
 /**
- * Generates deterministic, subtle grayscale-centered procedural CanvasTextures
- * that multiply cleanly with MeshToonMaterial's base color so miniature diorama
- * surfaces gain painterly sand ripples, woven wool, carved wood, and sandstone grain
- * without breaking cel-shaded readability.
+ * Generates deterministic, subtle grayscale-centered procedural CanvasTextures (256x256)
+ * that multiply cleanly with MeshToonMaterial so surfaces read as rich tactile materials
+ * rather than flat plastic.
  */
 export function getProceduralSurfaceTexture(
   kind: SurfaceTextureKind,
@@ -38,26 +40,23 @@ export function getProceduralSurfaceTexture(
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  // Base bright neutral tone so multiplying preserves the authored palette
   ctx.fillStyle = '#EAEAEA';
   ctx.fillRect(0, 0, size, size);
 
-  const rng = createRng(
-    kind === 'sand'
-      ? 1101
-      : kind === 'fabric'
-        ? 2203
-        : kind === 'wood'
-          ? 3307
-          : kind === 'stone'
-            ? 4409
-            : kind === 'leather'
-              ? 5501
-              : 6607
-  );
+  const seedMap: Record<Exclude<SurfaceTextureKind, 'none'>, number> = {
+    sand: 1101,
+    fabric: 2203,
+    wood: 3307,
+    stone: 4409,
+    leather: 5501,
+    metal: 6607,
+    concrete: 7717,
+    'rust-metal': 8821,
+    grating: 9931,
+  };
+  const rng = createRng(seedMap[kind]);
 
   if (kind === 'sand') {
-    // Wind-blown stylized desert ripples + fine mineral grain
     for (let y = 0; y < size; y += 3) {
       const wave = Math.sin((y / size) * Math.PI * 10) * 10;
       const alpha = 0.055 + (Math.sin((y / size) * Math.PI * 10) * 0.5 + 0.5) * 0.06;
@@ -74,12 +73,10 @@ export function getProceduralSurfaceTexture(
     for (let i = 0; i < 650; i++) {
       const x = rng() * size;
       const y = rng() * size;
-      const bright = rng() > 0.45;
-      ctx.fillStyle = bright ? 'rgba(255, 250, 236, 0.14)' : 'rgba(65, 45, 25, 0.12)';
+      ctx.fillStyle = rng() > 0.45 ? 'rgba(255, 250, 236, 0.14)' : 'rgba(65, 45, 25, 0.12)';
       ctx.fillRect(x, y, 2, 2);
     }
   } else if (kind === 'fabric') {
-    // Subtle woven wool/linen cross-hatch (stays crisp on mobile)
     ctx.strokeStyle = 'rgba(42, 30, 20, 0.075)';
     ctx.lineWidth = 1.5;
     for (let x = 0; x < size; x += 8) {
@@ -95,7 +92,6 @@ export function getProceduralSurfaceTexture(
       ctx.lineTo(size, y);
       ctx.stroke();
     }
-    // Soft vertical drape shadow bands
     for (let i = 0; i < 6; i++) {
       const x = (i / 6) * size + rng() * 14;
       const grad = ctx.createLinearGradient(x - 16, 0, x + 16, 0);
@@ -106,12 +102,10 @@ export function getProceduralSurfaceTexture(
       ctx.fillRect(x - 16, 0, 32, size);
     }
   } else if (kind === 'wood') {
-    // Stylized carved timber streaks
     for (let i = 0; i < 42; i++) {
       const x = rng() * size;
       const w = 2 + rng() * 6;
-      const dark = rng() > 0.35;
-      ctx.fillStyle = dark ? 'rgba(45, 28, 16, 0.11)' : 'rgba(255, 244, 224, 0.08)';
+      ctx.fillStyle = rng() > 0.35 ? 'rgba(45, 28, 16, 0.11)' : 'rgba(255, 244, 224, 0.08)';
       ctx.fillRect(x, 0, w, size);
     }
     for (let i = 0; i < 18; i++) {
@@ -120,11 +114,17 @@ export function getProceduralSurfaceTexture(
       const x = rng() * size;
       ctx.beginPath();
       ctx.moveTo(x, 0);
-      ctx.bezierCurveTo(x + (rng() - 0.5) * 14, size * 0.33, x + (rng() - 0.5) * 14, size * 0.66, x, size);
+      ctx.bezierCurveTo(
+        x + (rng() - 0.5) * 14,
+        size * 0.33,
+        x + (rng() - 0.5) * 14,
+        size * 0.66,
+        x,
+        size
+      );
       ctx.stroke();
     }
   } else if (kind === 'stone') {
-    // Sandstone strata & subtle speckled mineral patches
     for (let y = 0; y < size; y += 16) {
       const shade = 212 + Math.round(fbm2D(0.5, y * 0.04, 3, 4409) * 26);
       ctx.fillStyle = `rgb(${shade}, ${shade - 3}, ${shade - 7})`;
@@ -140,7 +140,6 @@ export function getProceduralSurfaceTexture(
       ctx.fill();
     }
   } else if (kind === 'leather') {
-    // Burnished leather mottling
     for (let i = 0; i < 140; i++) {
       const x = rng() * size;
       const y = rng() * size;
@@ -151,7 +150,6 @@ export function getProceduralSurfaceTexture(
       ctx.fill();
     }
   } else if (kind === 'metal') {
-    // Subtle hammered iron sheen
     for (let i = 0; i < 110; i++) {
       const x = rng() * size;
       const y = rng() * size;
@@ -160,6 +158,69 @@ export function getProceduralSurfaceTexture(
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
+    }
+  } else if (kind === 'concrete') {
+    // Architectural precast concrete slabs with panel seams, tie-rod holes & subtle blotches
+    for (let i = 0; i < 240; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      const r = 6 + rng() * 20;
+      ctx.fillStyle = rng() > 0.5 ? 'rgba(60, 64, 70, 0.05)' : 'rgba(255, 255, 252, 0.05)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(38, 42, 48, 0.18)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(2, 2, size - 4, size - 4);
+    ctx.beginPath();
+    ctx.moveTo(0, size / 2);
+    ctx.lineTo(size, size / 2);
+    ctx.stroke();
+    // Tie-rod dimples
+    ctx.fillStyle = 'rgba(38, 42, 48, 0.22)';
+    for (const [hx, hy] of [
+      [36, 36],
+      [220, 36],
+      [36, 164],
+      [220, 164],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'rust-metal') {
+    // Brushed steel base + warm oxidized rust patches near seams
+    for (let y = 0; y < size; y += 3) {
+      ctx.fillStyle = y % 6 === 0 ? 'rgba(255, 255, 255, 0.06)' : 'rgba(30, 34, 40, 0.06)';
+      ctx.fillRect(0, y, size, 2);
+    }
+    for (let i = 0; i < 65; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      const r = 5 + rng() * 18;
+      ctx.fillStyle = 'rgba(138, 66, 36, 0.14)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'grating') {
+    // Industrial slotted steel grating
+    ctx.fillStyle = '#D8DCE0';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = 'rgba(28, 34, 40, 0.42)';
+    for (let y = 8; y < size; y += 24) {
+      for (let x = 8; x < size; x += 32) {
+        ctx.fillRect(x, y, 22, 12);
+      }
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x < size; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x + 2, 0);
+      ctx.lineTo(x + 2, size);
+      ctx.stroke();
     }
   }
 
@@ -174,9 +235,6 @@ export function getProceduralSurfaceTexture(
   return tex;
 }
 
-/**
- * Shared soft radial Contact Shadow / Ground AO texture.
- */
 export function getContactShadowTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   if (cachedContactShadowTex) return cachedContactShadowTex;
@@ -189,9 +247,9 @@ export function getContactShadowTexture(): THREE.CanvasTexture | null {
   if (!ctx) return null;
 
   const grad = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(12, 8, 6, 0.62)');
-  grad.addColorStop(0.52, 'rgba(12, 8, 6, 0.30)');
-  grad.addColorStop(0.82, 'rgba(12, 8, 6, 0.08)');
+  grad.addColorStop(0, 'rgba(12, 8, 6, 0.56)');
+  grad.addColorStop(0.52, 'rgba(12, 8, 6, 0.26)');
+  grad.addColorStop(0.82, 'rgba(12, 8, 6, 0.07)');
   grad.addColorStop(1, 'rgba(12, 8, 6, 0)');
 
   ctx.fillStyle = grad;
@@ -203,9 +261,6 @@ export function getContactShadowTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-/**
- * Shared radial warm fire / torch glow halo texture (for stylized flame glow sprites).
- */
 export function getGlowHaloTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   if (cachedGlowHaloTex) return cachedGlowHaloTex;
