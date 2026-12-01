@@ -1,7 +1,7 @@
 /**
- * Theme-Adaptive Color Grading, Lighting & Finishing Schema (v3.0)
- * Enables bright, warm, editorial, archival, or moody documentary aesthetics
- * declaratively per episode or per scene without editing engine code.
+ * Theme-Adaptive Color Grading, Lighting & Finishing Schema (v3.2)
+ * Supports 6 historical documentary themes + 4 hard-surface / tech history environment themes:
+ * `high-altitude-sky`, `studio-blueprint`, `hangar-tarmac`, and `open-ocean`.
  */
 
 export type ThemePresetId =
@@ -10,7 +10,12 @@ export type ThemePresetId =
   | 'golden-hour'
   | 'historical-archive'
   | 'editorial-pastel'
-  | 'moody-crisis';
+  | 'moody-crisis'
+  // v3.2 Technology, Aerospace & Maritime History Themes:
+  | 'high-altitude-sky'
+  | 'studio-blueprint'
+  | 'hangar-tarmac'
+  | 'open-ocean';
 
 export type OutlineLayer = 'hero' | 'prop' | 'environment' | 'none';
 

@@ -6,19 +6,29 @@ import type {
   MountKind,
   PropType,
 } from './rig';
+import type {
+  Callout3DSpec,
+  ScaleComparisonSpec,
+  SpecCardComparisonItem,
+  TechEntitySpec,
+  TechEnvironmentOptions,
+  TechVfxEvent,
+} from './tech';
 import type { ThemePresetId } from './theme';
 
 export * from './rig';
+export * from './tech';
 export * from './theme';
 
 /**
- * Declarative 3D Scene-Based Storyboard Schema (v3.0 — Theme-Adaptive, Multi-Aspect, Data-Driven)
+ * Declarative 3D Scene-Based Storyboard Schema (v3.2 — Character Diorama + Hard-Surface & Tech History)
  */
 
 export type ContentPillar =
   | 'islamic-history'
   | 'world-history'
   | 'cross-civilization'
+  | 'technology-history'
   | 'documentary';
 
 export type EpisodeFormat = 'standalone' | 'episodic';
@@ -40,7 +50,13 @@ export type CameraShotType =
   | 'tracking'
   | 'dolly-push-in'
   | 'foreground-framing'
-  | 'orbit';
+  | 'orbit'
+  // v3.2 Tech & Vehicle Camera Modes:
+  | 'chase-cam'
+  | 'wingman-cam'
+  | 'high-speed-flyby'
+  | 'macro-orbit'
+  | 'blueprint-ortho-transition';
 
 export type ShotScale =
   | 'establishing'
@@ -193,9 +209,18 @@ export interface StageMountSpec {
 }
 
 export interface StageTerrainSpec {
-  kind: 'desert-camp' | 'industrial-floor' | 'clean-studio' | 'none';
+  kind:
+    | 'desert-camp'
+    | 'industrial-floor'
+    | 'clean-studio'
+    | 'high-altitude-sky'
+    | 'studio-blueprint'
+    | 'hangar-tarmac'
+    | 'open-ocean'
+    | 'none';
   groundColor?: string;
   ridgeColor?: string;
+  techOptions?: TechEnvironmentOptions;
 }
 
 export interface StageParticlesSpec {
@@ -230,16 +255,27 @@ export interface CameraKeyframe3D {
   distanceMultiplier?: number;
   /** [offsetX, offsetY] world-space lookAt adjustment for headroom & lower subtitle safe-zone */
   framingOffset?: [number, number];
-  /** Auto pulls back ~32–44% on 9:16 portrait aspect so framing stays spacious */
+  /** Auto pulls back ~35–54% on 9:16 portrait aspect so framing stays spacious */
   autoAspectCompensate?: boolean;
   /** Smooths lookAt response (0 = instant, 0.25..0.55 = documentary damped follow) */
   dampedLookAt?: number;
   /** Nudges camera deterministically if too close to a placed character */
   occlusionGuard?: boolean;
+  /** v3.2 Tech & Vehicle camera controls */
+  /** EntityId tracked dynamically by `chase-cam`, `wingman-cam`, or `high-speed-flyby` */
+  followEntityId?: string;
+  /** Offset in world/entity space `[x, y, z]` for chase-cam / wingman-cam */
+  chaseOffset?: [number, number, number];
+  /** Subtle aerodynamic turbulence shake amplitude for chase/wingman/flyby */
+  aeroShake?: number;
+  /** Blueprint orthographic-like profile target (`top-down` or `side-profile`) */
+  orthoProfile?: 'top-down' | 'side-profile';
+  /** Macro orbit vertical tilt & turns for `macro-orbit` */
+  macroTurns?: number;
 }
 
 export interface Cutaway2DSpec {
-  type: 'tactical-map' | 'timeline' | 'source-archive';
+  type: 'tactical-map' | 'timeline' | 'source-archive' | 'spec-card';
   title: string;
   subtitle: string;
   eraLabel: string;
@@ -267,6 +303,8 @@ export interface Cutaway2DSpec {
   archiveQuote?: string;
   archiveSource?: string;
   archiveDate?: string;
+  /** Technical comparison cards for `type: 'spec-card'` */
+  specCards?: SpecCardComparisonItem[];
   footnote: string;
 }
 
@@ -308,6 +346,14 @@ export interface StoryboardScene3D {
   isEndCard?: boolean;
   stage?: SceneStage3D;
   placements: CharacterPlacement[];
+  /** v3.2 Hard-Surface, Vehicle & Technology History declarative entities */
+  techEntities?: TechEntitySpec[];
+  /** v3.2 Stylized Tech VFX events (afterburner, radarPulse, stealthDeflect, airflow, wake, etc.) */
+  techVfx?: TechVfxEvent[];
+  /** v3.2 3D-Anchored Technical Callouts projected cleanly into Safe Zone */
+  callouts3D?: Callout3DSpec[];
+  /** v3.2 Precision multi-vehicle scale comparison rig */
+  scaleComparison?: ScaleComparisonSpec;
   /** Optional episode-specific declarative metadata consumed by StoryboardRunner's `renderSceneExtra` plugin hook */
   customData?: Record<string, unknown>;
 }

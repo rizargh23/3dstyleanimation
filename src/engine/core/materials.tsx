@@ -57,6 +57,22 @@ export function useLightingMood(): LightingMoodParams {
 }
 
 /**
+ * Optional Cross-Section Clipping Plane context (v3.2).
+ * When provided by a CutawayClipGroup, all HardSurfaceMesh / GLB Auto-Toon descendants
+ * are sliced cleanly in real time (requires `<ThreeCanvas gl={{ localClippingEnabled: true }}>`).
+ */
+export interface ClippingContextValue {
+  planes: THREE.Plane[];
+  highlightColor?: string;
+}
+
+export const ClippingPlaneContext = createContext<ClippingContextValue | null>(null);
+
+export function useClippingPlanes(): ClippingContextValue | null {
+  return useContext(ClippingPlaneContext);
+}
+
+/**
  * Shared 3-band crisp Cel-Shading / Toon Gradient DataTexture.
  */
 let cachedToonGradient3: THREE.DataTexture | null = null;
@@ -174,15 +190,21 @@ export function getDistanceOutlineMaterial(
   outlineColor: string,
   fogColor: string,
   fogNear: number,
-  fogFar: number
+  fogFar: number,
+  clippingPlanes?: THREE.Plane[]
 ): THREE.ShaderMaterial {
+  const hasClip = Boolean(clippingPlanes && clippingPlanes.length > 0);
   const key = `${thickness.toFixed(4)}_${outlineColor}_${fogColor}_${fogNear}_${fogFar}`;
-  const existing = outlineMaterialCache.get(key);
-  if (existing) return existing;
+  if (!hasClip) {
+    const existing = outlineMaterialCache.get(key);
+    if (existing) return existing;
+  }
 
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: true,
+    clipping: hasClip,
+    ...(hasClip ? { clippingPlanes } : {}),
     uniforms: {
       uThickness: { value: thickness },
       uColor: { value: new THREE.Color(outlineColor) },
@@ -191,6 +213,7 @@ export function getDistanceOutlineMaterial(
       uFogFar: { value: fogFar },
     },
     vertexShader: /* glsl */ `
+      #include <clipping_planes_pars_vertex>
       uniform float uThickness;
       varying float vFogDepth;
 
@@ -199,12 +222,14 @@ export function getDistanceOutlineMaterial(
         float dist = max(1.5, -mvPos.z);
         float distScale = clamp(dist * 0.14, 0.65, 2.05);
         vec3 extruded = position + normalize(normal) * (uThickness * distScale);
-        vec4 finalMv = modelViewMatrix * vec4(extruded, 1.0);
-        vFogDepth = -finalMv.z;
-        gl_Position = projectionMatrix * finalMv;
+        vec4 mvPosition = modelViewMatrix * vec4(extruded, 1.0);
+        vFogDepth = -mvPosition.z;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <clipping_planes_vertex>
       }
     `,
     fragmentShader: /* glsl */ `
+      #include <clipping_planes_pars_fragment>
       uniform vec3 uColor;
       uniform vec3 uFogColor;
       uniform float uFogNear;
@@ -212,6 +237,7 @@ export function getDistanceOutlineMaterial(
       varying float vFogDepth;
 
       void main() {
+        #include <clipping_planes_fragment>
         float fogFactor = smoothstep(uFogNear, uFogFar, vFogDepth);
         vec3 col = mix(uColor, uFogColor, fogFactor);
         gl_FragColor = vec4(col, 1.0);
@@ -219,7 +245,9 @@ export function getDistanceOutlineMaterial(
     `,
   });
 
-  outlineMaterialCache.set(key, mat);
+  if (!hasClip) {
+    outlineMaterialCache.set(key, mat);
+  }
   return mat;
 }
 
@@ -240,6 +268,9 @@ export function getStylizedToonMaterial(opts: {
   shadowStrengthOverride?: number;
   highlightClamp?: number; // e.g. 0.90 for porcelain/fair skin, 0.97 default
   rimIntensityScale?: number;
+  clippingPlanes?: THREE.Plane[];
+  doubleSided?: boolean;
+  opacity?: number;
 }): THREE.MeshToonMaterial {
   const {
     color,
@@ -252,8 +283,12 @@ export function getStylizedToonMaterial(opts: {
     shadowStrengthOverride,
     highlightClamp = 0.96,
     rimIntensityScale = 1.0,
+    clippingPlanes,
+    doubleSided = false,
+    opacity = 1.0,
   } = opts;
 
+  const hasClip = Boolean(clippingPlanes && clippingPlanes.length > 0);
   const effectiveShadowTint = shadowTintOverride ?? mood.shadowTint;
   const effectiveShadowStrength = shadowStrengthOverride ?? mood.shadowStrength;
   const effectiveRimIntensity = mood.rimIntensity * rimIntensityScale;
@@ -271,10 +306,14 @@ export function getStylizedToonMaterial(opts: {
     effectiveRimIntensity.toFixed(2),
     mood.rimPower.toFixed(2),
     highlightClamp.toFixed(2),
+    doubleSided ? '2s' : '1s',
+    opacity.toFixed(2),
   ].join('|');
 
-  const cached = stylizedToonCache.get(key);
-  if (cached) return cached;
+  if (!hasClip) {
+    const cached = stylizedToonCache.get(key);
+    if (cached) return cached;
+  }
 
   const map = getProceduralSurfaceTexture(surfaceTexture, textureRepeat[0], textureRepeat[1]);
   const mat = new THREE.MeshToonMaterial({
@@ -283,6 +322,9 @@ export function getStylizedToonMaterial(opts: {
     ...(map ? { map } : {}),
     emissive: new THREE.Color(emissive),
     emissiveIntensity,
+    side: doubleSided || hasClip ? THREE.DoubleSide : THREE.FrontSide,
+    ...(opacity < 0.99 ? { transparent: true, opacity } : {}),
+    ...(hasClip ? { clippingPlanes, clipShadows: true } : {}),
   });
 
   const shadowTintColor = new THREE.Color(effectiveShadowTint);
@@ -342,7 +384,9 @@ export function getStylizedToonMaterial(opts: {
       );
   };
 
-  stylizedToonCache.set(key, mat);
+  if (!hasClip) {
+    stylizedToonCache.set(key, mat);
+  }
   return mat;
 }
 
@@ -579,5 +623,153 @@ export const ContactShadowDisc: React.FC<{
       scale={[radiusX * 2, radiusZ * 2, 1]}
       renderOrder={1}
     />
+  );
+};
+
+/**
+ * Hard-Surface Cel-Shaded Mesh (v3.2):
+ * Combines chromatic 3-band MeshToonMaterial, Sable inverted-hull silhouette outline,
+ * optional crisp `EdgesGeometry` crease lines (for stealth facets, aircraft panels, gadgets),
+ * and automatic Cross-Section ClippingPlaneContext inheritance.
+ */
+export interface HardSurfaceMeshProps {
+  geometry: THREE.BufferGeometry;
+  color: string;
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  scale?: [number, number, number] | number;
+  emissive?: string;
+  emissiveIntensity?: number;
+  surfaceTexture?: SurfaceTextureKind;
+  textureRepeat?: [number, number];
+  outlineThickness?: number;
+  outlineLayer?: OutlineLayer;
+  outlineColor?: string;
+  /** Angle threshold in degrees for crisp mechanical crease lines (0 = disabled, default 24) */
+  creaseThresholdDeg?: number;
+  creaseOpacity?: number;
+  castShadow?: boolean;
+  receiveShadow?: boolean;
+  doubleSided?: boolean;
+  opacity?: number;
+  rimIntensityScale?: number;
+  /** Bypass parent clipping plane (e.g. for internal core components that remain visible during cutaway) */
+  ignoreClipping?: boolean;
+}
+
+export const HardSurfaceMesh: React.FC<HardSurfaceMeshProps> = ({
+  geometry,
+  color,
+  position = ZERO_VEC3,
+  rotation = ZERO_VEC3,
+  scale = 1,
+  emissive = '#000000',
+  emissiveIntensity = 0,
+  surfaceTexture = 'none',
+  textureRepeat = UNIT_REPEAT,
+  outlineThickness = 0.012,
+  outlineLayer = 'hero',
+  outlineColor,
+  creaseThresholdDeg = 24,
+  creaseOpacity = 0.72,
+  castShadow = true,
+  receiveShadow = true,
+  doubleSided = false,
+  opacity = 1.0,
+  rimIntensityScale = 1.0,
+  ignoreClipping = false,
+}) => {
+  const mood = useLightingMood();
+  const clipCtx = useClippingPlanes();
+  const activePlanes = !ignoreClipping && clipCtx?.planes.length ? clipCtx.planes : undefined;
+
+  const effectiveThickness = outlineThickness * OUTLINE_LAYER_SCALE[outlineLayer];
+  const effectiveOutlineColor = outlineColor ?? mood.outlineColor;
+  const [repX, repY] = textureRepeat;
+
+  const mainMat = useMemo(
+    () =>
+      getStylizedToonMaterial({
+        color,
+        emissive,
+        emissiveIntensity,
+        surfaceTexture,
+        textureRepeat: [repX, repY],
+        mood,
+        rimIntensityScale,
+        clippingPlanes: activePlanes,
+        doubleSided,
+        opacity,
+      }),
+    [
+      color,
+      emissive,
+      emissiveIntensity,
+      surfaceTexture,
+      repX,
+      repY,
+      mood,
+      rimIntensityScale,
+      activePlanes,
+      doubleSided,
+      opacity,
+    ]
+  );
+
+  const outlineMat = useMemo(
+    () =>
+      effectiveThickness > 0.0005 && opacity >= 0.95
+        ? getDistanceOutlineMaterial(
+            effectiveThickness,
+            effectiveOutlineColor,
+            mood.fogColor,
+            mood.fogNear,
+            mood.fogFar,
+            activePlanes
+          )
+        : null,
+    [
+      effectiveThickness,
+      effectiveOutlineColor,
+      mood.fogColor,
+      mood.fogNear,
+      mood.fogFar,
+      activePlanes,
+      opacity,
+    ]
+  );
+
+  const edgesGeo = useMemo(
+    () => (creaseThresholdDeg > 0 ? new THREE.EdgesGeometry(geometry, creaseThresholdDeg) : null),
+    [geometry, creaseThresholdDeg]
+  );
+
+  const lineMat = useMemo(
+    () =>
+      edgesGeo
+        ? new THREE.LineBasicMaterial({
+            color: effectiveOutlineColor,
+            transparent: creaseOpacity < 0.99,
+            opacity: creaseOpacity,
+            ...(activePlanes ? { clippingPlanes: activePlanes } : {}),
+          })
+        : null,
+    [edgesGeo, effectiveOutlineColor, creaseOpacity, activePlanes]
+  );
+
+  const scaleVec: [number, number, number] =
+    typeof scale === 'number' ? [scale, scale, scale] : scale;
+
+  return (
+    <group position={position} rotation={rotation} scale={scaleVec}>
+      <mesh
+        geometry={geometry}
+        material={mainMat}
+        castShadow={castShadow}
+        receiveShadow={receiveShadow}
+      />
+      {outlineMat ? <mesh geometry={geometry} material={outlineMat} /> : null}
+      {edgesGeo && lineMat ? <lineSegments geometry={edgesGeo} material={lineMat} /> : null}
+    </group>
   );
 };

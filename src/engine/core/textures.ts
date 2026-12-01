@@ -11,7 +11,11 @@ export type SurfaceTextureKind =
   | 'metal'
   | 'concrete'
   | 'rust-metal'
-  | 'grating';
+  | 'grating'
+  | 'panel-lines'
+  | 'circuit-pcb'
+  | 'tarmac-asphalt'
+  | 'ocean-foam';
 
 const surfaceTextureCache = new Map<string, THREE.CanvasTexture>();
 let cachedContactShadowTex: THREE.CanvasTexture | null = null;
@@ -53,6 +57,10 @@ export function getProceduralSurfaceTexture(
     concrete: 7717,
     'rust-metal': 8821,
     grating: 9931,
+    'panel-lines': 10453,
+    'circuit-pcb': 11527,
+    'tarmac-asphalt': 12611,
+    'ocean-foam': 13709,
   };
   const rng = createRng(seedMap[kind]);
 
@@ -220,6 +228,103 @@ export function getProceduralSurfaceTexture(
       ctx.beginPath();
       ctx.moveTo(x + 2, 0);
       ctx.lineTo(x + 2, size);
+      ctx.stroke();
+    }
+  } else if (kind === 'panel-lines') {
+    // Crisp aircraft / aerospace riveted panel seams & stealth sawtooth access hatches
+    ctx.fillStyle = '#E6E9EE';
+    ctx.fillRect(0, 0, size, size);
+    // Subtle directional brushed aluminum sheen
+    for (let y = 0; y < size; y += 4) {
+      ctx.fillStyle = y % 8 === 0 ? 'rgba(255, 255, 255, 0.06)' : 'rgba(28, 35, 46, 0.045)';
+      ctx.fillRect(0, y, size, 2);
+    }
+    // Primary panel seam grid
+    ctx.strokeStyle = 'rgba(24, 30, 40, 0.24)';
+    ctx.lineWidth = 2;
+    for (const p of [64, 128, 192]) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
+    }
+    // Highlight bevel beside seams
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1;
+    for (const p of [66, 130, 194]) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.stroke();
+    }
+    // Micro rivets along seams
+    ctx.fillStyle = 'rgba(30, 36, 46, 0.28)';
+    for (const p of [64, 128, 192]) {
+      for (let t = 12; t < size; t += 24) {
+        ctx.beginPath();
+        ctx.arc(p - 5, t, 1.5, 0, Math.PI * 2);
+        ctx.arc(p + 5, t, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (kind === 'circuit-pcb') {
+    // High-contrast stylized PCB copper traces & solder pads
+    ctx.fillStyle = '#C8D8CE';
+    ctx.fillRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(42, 92, 68, 0.32)';
+    ctx.lineWidth = 2.4;
+    for (let i = 0; i < 22; i++) {
+      const sx = Math.floor(rng() * 16) * 16;
+      const sy = Math.floor(rng() * 16) * 16;
+      const mx = sx + (rng() > 0.5 ? 32 : -32);
+      const ey = sy + (rng() > 0.5 ? 48 : -48);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(mx, sy);
+      ctx.lineTo(mx + 16, sy + 16);
+      ctx.lineTo(mx + 16, ey);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(222, 184, 92, 0.62)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+      ctx.arc(mx + 16, ey, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (kind === 'tarmac-asphalt') {
+    // Coarse runway asphalt aggregate + faint tire rubber streaks
+    ctx.fillStyle = '#D4D8DC';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 900; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      ctx.fillStyle = rng() > 0.5 ? 'rgba(26, 30, 36, 0.14)' : 'rgba(255, 255, 255, 0.08)';
+      ctx.fillRect(x, y, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(22, 26, 32, 0.12)';
+    ctx.lineWidth = 6;
+    for (const x of [72, 184]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, size);
+      ctx.stroke();
+    }
+  } else if (kind === 'ocean-foam') {
+    // Stylized cel-shaded ocean wave crests & foam lace
+    ctx.fillStyle = '#DCE8F0';
+    ctx.fillRect(0, 0, size, size);
+    for (let y = 0; y < size; y += 14) {
+      ctx.strokeStyle = y % 28 === 0 ? 'rgba(255, 255, 255, 0.36)' : 'rgba(24, 58, 86, 0.14)';
+      ctx.lineWidth = y % 28 === 0 ? 3.2 : 2.0;
+      ctx.beginPath();
+      for (let x = 0; x <= size; x += 16) {
+        const dy = Math.sin((x / size) * Math.PI * 4 + y * 0.1) * 5;
+        if (x === 0) ctx.moveTo(x, y + dy);
+        else ctx.lineTo(x, y + dy);
+      }
       ctx.stroke();
     }
   }

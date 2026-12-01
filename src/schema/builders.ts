@@ -8,6 +8,13 @@ import type {
   StoryboardScene3D,
   SubtitleChunkSpec,
 } from './storyboard';
+import type {
+  Callout3DSpec,
+  ScaleComparisonSpec,
+  SpecCardComparisonItem,
+  TechEntitySpec,
+  TechVfxEvent,
+} from './tech';
 import type { ThemePresetId } from './theme';
 
 export type CameraInput = Omit<CameraKeyframe3D, 'shotType'> & {
@@ -15,7 +22,7 @@ export type CameraInput = Omit<CameraKeyframe3D, 'shotType'> & {
 };
 
 /**
- * Token-efficient v3.1 Camera Keyframe Builder.
+ * Token-efficient v3.2 Camera Keyframe Builder.
  * Automatically applies spacious 9:16 portrait defaults (`autoAspectCompensate`, `occlusionGuard`,
  * `dampedLookAt`, `framingOffset`, `easing`) so storyboards never repeat boilerplate per scene.
  */
@@ -52,6 +59,10 @@ export interface CompactSceneInput {
   camera: CameraInput;
   stage?: SceneStage3D;
   placements?: StoryboardScene3D['placements'];
+  techEntities?: TechEntitySpec[];
+  techVfx?: TechVfxEvent[];
+  callouts3D?: Callout3DSpec[];
+  scaleComparison?: ScaleComparisonSpec;
   customData?: Record<string, unknown>;
 }
 
@@ -62,18 +73,25 @@ const THEME_DEFAULT_LIGHTING: Record<ThemePresetId, LightingPresetId> = {
   'historical-archive': 'flashback-glow',
   'editorial-pastel': 'desert-daylight',
   'moody-crisis': 'night-moonlight',
+  'high-altitude-sky': 'desert-daylight',
+  'studio-blueprint': 'night-moonlight',
+  'hangar-tarmac': 'dusk-battlefield',
+  'open-ocean': 'dusk-battlefield',
 };
 
 /**
- * Token-efficient v3.1 3D Scene Builder.
+ * Token-efficient v3.2 3D Scene Builder.
  * Derives `characterIds`, `characterAnimations`, `propsUsed`, and sensible documentary defaults
- * automatically from `placements` and `stage`, reducing storyboard boilerplate by ~40%.
+ * automatically from `placements`, `techEntities`, and `stage`, reducing boilerplate by ~40%.
  */
 export function createScene(input: CompactSceneInput): StoryboardScene3D {
   const placements = input.placements ?? [];
   const characterIds = Array.from(new Set(placements.map((p) => p.characterId)));
   const characterAnimations = Array.from(new Set(placements.map((p) => p.action)));
-  const propsUsed = Array.from(new Set((input.stage?.props ?? []).map((p) => p.kind)));
+  const techLabels = (input.techEntities ?? []).map((t) => t.preset);
+  const propsUsed = Array.from(
+    new Set([...(input.stage?.props ?? []).map((p) => p.kind), ...techLabels])
+  );
   const lightingPreset =
     input.lightingPreset ?? (input.theme ? THEME_DEFAULT_LIGHTING[input.theme] : 'desert-daylight');
 
@@ -101,8 +119,42 @@ export function createScene(input: CompactSceneInput): StoryboardScene3D {
     subtitleChunks: input.subtitleChunks,
     stage: input.stage,
     placements,
+    techEntities: input.techEntities,
+    techVfx: input.techVfx,
+    callouts3D: input.callouts3D,
+    scaleComparison: input.scaleComparison,
     customData: input.customData,
   };
+}
+
+/**
+ * Specialized v3.2 Technology History Scene Builder.
+ * Defaults to `studio-blueprint` theme, disables character occlusion guard, and sets clean tech framing.
+ */
+export function createTechScene(
+  input: Omit<CompactSceneInput, 'placements'> & { placements?: StoryboardScene3D['placements'] }
+): StoryboardScene3D {
+  const theme = input.theme ?? 'studio-blueprint';
+  return createScene({
+    ...input,
+    theme,
+    camera: {
+      occlusionGuard: false,
+      framingOffset: [0, -0.08],
+      ...input.camera,
+    },
+    stage: input.stage ?? {
+      terrain: {
+        kind:
+          theme === 'high-altitude-sky' ||
+          theme === 'studio-blueprint' ||
+          theme === 'hangar-tarmac' ||
+          theme === 'open-ocean'
+            ? theme
+            : 'studio-blueprint',
+      },
+    },
+  });
 }
 
 export interface CompactCutawayInput {
@@ -120,7 +172,7 @@ export interface CompactCutawayInput {
 }
 
 /**
- * Token-efficient v3.1 Hybrid 2D Cutaway Scene Builder (recommended 1–3 seconds).
+ * Token-efficient v3.2 Hybrid 2D Cutaway Scene Builder (recommended 1–3 seconds).
  */
 export function createCutawayScene(input: CompactCutawayInput): StoryboardScene3D {
   const lightingPreset =
@@ -160,6 +212,45 @@ export function createCutawayScene(input: CompactCutawayInput): StoryboardScene3
   };
 }
 
+/**
+ * Convenience builder for a 1–3s Technical Spec Comparison Card Cutaway (`type: 'spec-card'`).
+ */
+export function createSpecCardCutaway(input: {
+  sceneId: string;
+  durationSeconds: number;
+  narration: string;
+  eraLabel: string;
+  title: string;
+  subtitle: string;
+  specCards: SpecCardComparisonItem[];
+  footnote: string;
+  theme?: ThemePresetId;
+  revealStyle?: CutawayRevealStyle;
+  subtitleBadge?: string;
+  subtitleChunks: SubtitleChunkSpec[];
+  transitionToNext?: SceneTransitionType;
+}): StoryboardScene3D {
+  return createCutawayScene({
+    sceneId: input.sceneId,
+    durationSeconds: input.durationSeconds,
+    narration: input.narration,
+    theme: input.theme ?? 'studio-blueprint',
+    revealStyle: input.revealStyle ?? 'blueprint-wipe',
+    subtitleBadge: input.subtitleBadge,
+    subtitleChunks: input.subtitleChunks,
+    transitionToNext: input.transitionToNext ?? 'cross-dissolve',
+    cutaway2D: {
+      type: 'spec-card',
+      eraLabel: input.eraLabel,
+      title: input.title,
+      subtitle: input.subtitle,
+      revealStyle: input.revealStyle ?? 'blueprint-wipe',
+      specCards: input.specCards,
+      footnote: input.footnote,
+    },
+  });
+}
+
 export interface CompactEndCardInput {
   sceneId: string;
   durationSeconds: number;
@@ -172,7 +263,7 @@ export interface CompactEndCardInput {
 }
 
 /**
- * Token-efficient v3.1 End Card Scene Builder (recommended 5–8 seconds).
+ * Token-efficient v3.2 End Card Scene Builder (recommended 5–8 seconds).
  */
 export function createEndCardScene(input: CompactEndCardInput): StoryboardScene3D {
   const lightingPreset =

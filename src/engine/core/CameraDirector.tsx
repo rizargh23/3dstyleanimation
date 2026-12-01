@@ -12,6 +12,14 @@ export interface CameraTransitionImpulse {
   zoomFovDelta?: number;
 }
 
+export interface CameraFollowTarget {
+  position: [number, number, number];
+  /** Optional unit forward tangent vector (for chase-cam / wingman-cam) */
+  forward?: [number, number, number];
+  /** Optional unit right vector */
+  right?: [number, number, number];
+}
+
 export interface CameraDirectorProps {
   keyframe: CameraKeyframe3D;
   progress: number; // 0..1 deterministic progress inside current scene
@@ -19,6 +27,8 @@ export interface CameraDirectorProps {
   timeSec?: number;
   /** Optional active character world positions for deterministic occlusion guard */
   characterPositions?: Array<[number, number, number]>;
+  /** Optional tracked techEntity transform for `chase-cam`, `wingman-cam`, `high-speed-flyby` */
+  followTarget?: CameraFollowTarget;
   /** Optional transition impulse synced with whip-pan / zoom-match cuts */
   transitionImpulse?: CameraTransitionImpulse;
 }
@@ -39,9 +49,10 @@ const SHOT_SCALE_MULTIPLIER: Record<ShotScale, number> = {
 };
 
 /**
- * Pure deterministic camera math helper (unit-testable without React/WebGL).
- * Supports shotScale, distanceMultiplier, autoAspectCompensate (spacious 9:16 POV),
- * framingOffset, dampedLookAt, orbit arcs, handheld breathing, shake, and occlusionGuard.
+ * Pure deterministic camera math helper (unit-testable without React/WebGL, also reused by Callout3D).
+ * Supports v3 framing (`shotScale`, `autoAspectCompensate`, `dampedLookAt`, `occlusionGuard`)
+ * + v3.2 Tech/Vehicle camera modes (`chase-cam`, `wingman-cam`, `high-speed-flyby`,
+ * `macro-orbit`, and `blueprint-ortho-transition`).
  */
 export function computeCameraTransform(
   keyframe: CameraKeyframe3D,
@@ -51,6 +62,7 @@ export function computeCameraTransform(
   options?: {
     splinePoint?: [number, number, number] | null;
     characterPositions?: Array<[number, number, number]>;
+    followTarget?: CameraFollowTarget;
     transitionImpulse?: CameraTransitionImpulse;
   }
 ): ComputedCameraTransform {
@@ -65,19 +77,83 @@ export function computeCameraTransform(
 
   let lx = lerp(keyframe.startLookAt[0], keyframe.endLookAt[0], lookEased);
   let ly = lerp(keyframe.startLookAt[1], keyframe.endLookAt[1], lookEased);
-  const lz = lerp(keyframe.startLookAt[2], keyframe.endLookAt[2], lookEased);
-
-  // Framing offset for headroom & lower subtitle safe-zone
-  if (keyframe.framingOffset) {
-    lx += keyframe.framingOffset[0];
-    ly += keyframe.framingOffset[1];
-  }
+  let lz = lerp(keyframe.startLookAt[2], keyframe.endLookAt[2], lookEased);
 
   let px: number;
   let py: number;
   let pz: number;
 
-  if (options?.splinePoint) {
+  const startFov = keyframe.fov ?? 44;
+  let baseFov =
+    keyframe.endFov !== undefined ? lerp(startFov, keyframe.endFov, eased) : startFov;
+
+  const follow = options?.followTarget;
+
+  // === v3.2 Tech & Vehicle Camera Modes ===
+  if ((keyframe.shotType === 'chase-cam' || keyframe.shotType === 'wingman-cam') && follow) {
+    const [fx, fy, fz] = follow.position;
+    const fwd = follow.forward ?? [0, 0, -1];
+    const rgt = follow.right ?? [1, 0, 0];
+    const defaultOff: [number, number, number] =
+      keyframe.shotType === 'wingman-cam' ? [3.6, 1.15, -3.2] : [0.35, 1.35, -5.2];
+    const [ox, oy, oz] = keyframe.chaseOffset ?? defaultOff;
+
+    // Interpolate subtle lateral drift across scene so camera breathes dynamically
+    const driftX = lerp(-0.35, 0.35, eased);
+    px = fx + rgt[0] * (ox + driftX) + fwd[0] * oz;
+    py = fy + oy + fwd[1] * oz * 0.4;
+    pz = fz + rgt[2] * (ox + driftX) + fwd[2] * oz;
+
+    lx = fx + fwd[0] * 1.4;
+    ly = fy + 0.15;
+    lz = fz + fwd[2] * 1.4;
+  } else if (keyframe.shotType === 'high-speed-flyby') {
+    px = lerp(keyframe.startPosition[0], keyframe.endPosition[0], eased);
+    py = lerp(keyframe.startPosition[1], keyframe.endPosition[1], eased);
+    pz = lerp(keyframe.startPosition[2], keyframe.endPosition[2], eased);
+
+    if (follow) {
+      lx = follow.position[0];
+      ly = follow.position[1];
+      lz = follow.position[2];
+      // Dramatic FOV compression at closest approach (peak speed sensation)
+      const dist = Math.hypot(px - lx, py - ly, pz - lz);
+      const proximityBoost = Math.max(0, 1 - dist / 16);
+      baseFov = baseFov + proximityBoost * 10;
+    }
+  } else if (keyframe.shotType === 'macro-orbit') {
+    const startVecX = keyframe.startPosition[0] - lx;
+    const startVecY = keyframe.startPosition[1] - ly;
+    const startVecZ = keyframe.startPosition[2] - lz;
+    const radius = Math.hypot(startVecX, startVecZ) || 3.2;
+    const startAngle = Math.atan2(startVecX, startVecZ);
+    const turns = keyframe.macroTurns ?? 0.65;
+    const angle = startAngle + turns * Math.PI * 2 * eased;
+    const endYOffset = keyframe.endPosition[1] - ly;
+
+    px = lx + Math.sin(angle) * radius;
+    py = ly + lerp(startVecY, endYOffset, eased);
+    pz = lz + Math.cos(angle) * radius;
+  } else if (keyframe.shotType === 'blueprint-ortho-transition') {
+    // Smoothly transition from 3D perspective angle to telephoto near-orthographic profile
+    const profile = keyframe.orthoProfile ?? 'top-down';
+    const distStart = Math.hypot(
+      keyframe.startPosition[0] - lx,
+      keyframe.startPosition[1] - ly,
+      keyframe.startPosition[2] - lz
+    );
+    const orthoDist = Math.max(18, distStart * 3.1);
+    const targetPos: [number, number, number] =
+      profile === 'top-down'
+        ? [lx, ly + orthoDist, lz + 0.08]
+        : [lx + orthoDist, ly + 0.2, lz];
+
+    px = lerp(keyframe.startPosition[0], targetPos[0], eased);
+    py = lerp(keyframe.startPosition[1], targetPos[1], eased);
+    pz = lerp(keyframe.startPosition[2], targetPos[2], eased);
+    // Narrow FOV toward 14° mimics true orthographic projection without swapping camera instance
+    baseFov = lerp(startFov, 14, eased);
+  } else if (options?.splinePoint) {
     [px, py, pz] = options.splinePoint;
   } else {
     px = lerp(keyframe.startPosition[0], keyframe.endPosition[0], eased);
@@ -85,8 +161,18 @@ export function computeCameraTransform(
     pz = lerp(keyframe.startPosition[2], keyframe.endPosition[2], eased);
   }
 
-  // Optional smooth horizontal orbit arc around the lookAt point
-  if (keyframe.orbitAngle && Math.abs(keyframe.orbitAngle) > 0.0001) {
+  // Framing offset for headroom & lower subtitle safe-zone
+  if (keyframe.framingOffset) {
+    lx += keyframe.framingOffset[0];
+    ly += keyframe.framingOffset[1];
+  }
+
+  // Optional smooth horizontal orbit arc around the lookAt point (standard shots)
+  if (
+    keyframe.shotType !== 'macro-orbit' &&
+    keyframe.orbitAngle &&
+    Math.abs(keyframe.orbitAngle) > 0.0001
+  ) {
     const angle = keyframe.orbitAngle * eased;
     const dx = px - lx;
     const dz = pz - lz;
@@ -148,7 +234,17 @@ export function computeCameraTransform(
     lookOffsetY += noise1D(timeSec * 0.52, 9409) * handheld * 0.35;
   }
 
-  // Deterministic high-frequency camera shake (e.g. hoofbeats, impact)
+  // Deterministic aerodynamic jet turbulence shake (chase-cam / wingman-cam / flyby)
+  const aeroShake =
+    keyframe.aeroShake ??
+    (keyframe.shotType === 'chase-cam' || keyframe.shotType === 'wingman-cam' ? 0.025 : 0);
+  if (aeroShake > 0) {
+    px += noise1D(timeSec * 9.5, 9719) * aeroShake;
+    py += Math.sin(timeSec * 23.0) * aeroShake * 0.45 + noise1D(timeSec * 12.2, 9817) * aeroShake;
+    lookOffsetY += noise1D(timeSec * 8.4, 9901) * aeroShake * 0.3;
+  }
+
+  // Deterministic high-frequency camera shake (e.g. hoofbeats, impact, sonic boom)
   const shake = keyframe.shakeIntensity ?? 0;
   if (shake > 0) {
     px += Math.sin(timeSec * 37.0) * shake * 0.65 + noise1D(timeSec * 19.0, 9511) * shake * 0.4;
@@ -164,10 +260,7 @@ export function computeCameraTransform(
     lookOffsetX += whipX * 0.65;
   }
 
-  const startFov = keyframe.fov ?? 44;
-  const baseFov =
-    keyframe.endFov !== undefined ? lerp(startFov, keyframe.endFov, eased) : startFov;
-  const fov = Math.max(22, Math.min(78, baseFov + zoomDelta));
+  const fov = Math.max(12, Math.min(78, baseFov + zoomDelta));
 
   return {
     position: [px, py, pz],
@@ -177,15 +270,16 @@ export function computeCameraTransform(
 }
 
 /**
- * Deterministic 3D Camera Director v3.0 driven strictly by Remotion frame progress & timeSec.
- * Features auto 9:16 pullback, shotScale presets, damped documentary tracking,
- * occlusion guard, and primitive-keyed CatmullRomCurve3 memoization.
+ * Deterministic 3D Camera Director v3.2 driven strictly by Remotion frame progress & timeSec.
+ * Supports documentary character shots + aerospace/vehicle/gadget modes (`chase-cam`,
+ * `wingman-cam`, `high-speed-flyby`, `macro-orbit`, `blueprint-ortho-transition`).
  */
 export const CameraDirector: React.FC<CameraDirectorProps> = ({
   keyframe,
   progress,
   timeSec = 0,
   characterPositions,
+  followTarget,
   transitionImpulse,
 }) => {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
@@ -217,6 +311,7 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
   const { position, lookAt, fov } = computeCameraTransform(keyframe, progress, timeSec, aspect, {
     splinePoint,
     characterPositions,
+    followTarget,
     transitionImpulse,
   });
 
