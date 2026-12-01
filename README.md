@@ -1,14 +1,28 @@
-# 3D Style Animation — Stylized Cel-Shaded Diorama Engine (v3.1)
+# 3D Style Animation — Stylized Cel-Shaded Diorama & Tech History Engine (v3.2)
 
-A modular, theme-adaptive, **100% deterministic 3D Stylized Cel-Shaded Diorama Animation Engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)**, tailored for both **9:16 vertical short-form** (`1080×1920`, TikTok / Instagram Reels / YouTube Shorts) and **16:9 widescreen documentaries** (`1920×1080`, 10–15 min YouTube essays) from a single data-driven engine.
+A modular, theme-adaptive, **100% deterministic 3D Stylized Cel-Shaded Diorama & Hard-Surface Technology History Engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)**, tailored for both **9:16 vertical short-form** (`1080×1920`, TikTok / Instagram Reels / YouTube Shorts) and **16:9 widescreen documentaries** (`1920×1080`, 10–15 min YouTube essays) from a single data-driven engine.
 
-> **Art Direction:** Combines *Firewatch* atmospheric depth & directed color scripts, *Sable* outline weight hierarchy & crisp cel-shading, *Dredge*/*Tunic* practical lights & dense diorama props, and *Fern*/*LEMMiNO* calm documentary cameras, sharp 2D cutaways, and deterministic film grain.
+> **Art Direction:** Combines *Firewatch* atmospheric depth & directed color scripts, *Sable* outline weight hierarchy & crisp cel-shading, *Dredge*/*Tunic* practical lights & dense diorama props, and *Fern*/*LEMMiNO* calm documentary cameras, sharp 2D/3D technical callouts, and deterministic film grain.
 >
-> **Pure Animation Standard:** This repository contains only the reusable 3D animation engine, shaders, character rig system, 6 theme presets, 9 calibrated skin tones, animation primitives, camera director, multi-aspect overlays, generic `StoryboardRunner`, and QA showcases — with zero proprietary scripts or episode ideas.
+> **Pure Animation Standard:** Covers both **Character-Driven Historical Dioramas** (Soft-Oval Dual-Policy Rigs, 9 skin tones, mounts) and **Hard-Surface, Vehicle & Technology History** (7 parametric aircraft blueprints, GLB Auto-Toon Loader, Exploded Views, Real-Time Cross-Section Cutaways, Stylized Ocean/Naval, Armored Defense, Tech VFX, and 3D-Anchored Callouts) — with zero proprietary scripts or episode ideas.
 
 ---
 
-## Visual Preview (v3.0)
+## Visual Preview (v3.2 — Hard-Surface, Aerospace & Tech History)
+
+### 7 Reference Aircraft Silhouettes (16:9 — Studio Blueprint)
+![7 Reference Aircraft Silhouettes](docs/previews/aviation-blueprints-7.jpg)
+
+### Vertical 9:16 Technology History Prototypes (Stealth, Scale, Exploded View, Cutaway & Naval)
+| B-2 Stealth Deflection & 3D Callouts | Precision Metric Scale Comparison | Exploded Smartphone & Circuit Pulse | Turbofan Cross-Section Cutaway | Open-Ocean Naval Destroyer |
+| :---: | :---: | :---: | :---: | :---: |
+| ![B-2 Stealth Deflection 9:16](docs/previews/tech-9x16-b2-stealth.jpg) | ![Scale Comparison 9:16](docs/previews/tech-9x16-scale-compare.jpg) | ![Exploded Smartphone 9:16](docs/previews/tech-9x16-smartphone-exploded.jpg) | ![Turbofan Cutaway 9:16](docs/previews/tech-9x16-turbofan-cutaway.jpg) | ![Naval Destroyer Ocean 9:16](docs/previews/tech-9x16-naval-ocean.jpg) |
+
+*(Render Prototypes locally anytime with `npm run render:proto-aviation`, `npm run render:proto-gadget`, or `npm run still:aviation`.)*
+
+---
+
+## Visual Preview (Character-Driven Historical Dioramas)
 
 ### Character Archetypes & Diverse Skin Tones (16:9 — Warm Documentary Theme)
 ![Character Archetypes & Diverse Skin Tones](docs/previews/character-lineup.jpg)
@@ -66,11 +80,18 @@ npm run render:showcase:16x9
 
 ---
 
-## Key Engine Features (v3.0.0)
+## Key Engine Features (v3.2.0)
 
 > See full release notes in [`CHANGELOG.md`](CHANGELOG.md).
 
-### 1. 6 Theme-Adaptive Color Grading & Lighting Presets (`src/engine/core/themes.ts`)
+### 0. Hard-Surface, Vehicle & Technology History Module (NEW in v3.2.0)
+- **Dual-Pipeline Hard-Surface Shading (`src/engine/hard-surface/`):** Procedural parametric geometry (`HardSurfaceMesh` + `EdgesGeometry` crease lines + `panel-lines`/`circuit-pcb` textures) AND Remotion-safe **GLB/GLTF Auto-Toon Material Injector** (`GltfToonAsset` + `injectAutoToonMaterials`) that auto-converts external `.glb` models into unified cel-shading + outlines while exposing `namedNodes` for animation.
+- **7 Parametric Aviation Blueprints (`src/engine/vehicles/aviation/`):** `f22` (F-22 Raptor), `f35` (F-35 Lightning II + STOVL lift-fan/swivel nozzle), `j20` (Chengdu J-20 active canards & ventral strakes), `su57` (Sukhoi Su-57 blended body & LEVCON), `b2` (Northrop B-2 Spirit tailless W-sawtooth flying-wing, dorsal intakes, over-wing exhaust troughs, wingtip split drag rudders, dual rotary bomb bays), `b777` (Boeing 777 twin massive turbofans, 6-wheel bogies, raked/folding tips), and `a380` (Airbus A380 full double-deck, 4 engines, wingtip fences).
+- **Gadgets, Exploded View & Real-Time Cutaway (`src/engine/tech/`):** `ExplodedViewPart` (`explodeFactor: 0 → 1`), real-time Three.js `CutawayClipGroup` cross-section planes (`gl={{ localClippingEnabled: true }}`), dynamic OLED CanvasTexture screen, PCB circuit pulses, `turbofan-engine`, `microchip-pcb`, `satellite`, `FlightPathController` (auto-banking 3D spline + formation flying), and `ScaleComparisonRig` (exact real-world meter ruler stage).
+- **Maritime & Ground Tech (`src/engine/vehicles/{maritime,ground}/`):** Procedural cel-shaded `StylizedOceanSurface` + V-shaped bow wake, `destroyer`, `aircraft-carrier`, `nuclear-submarine`, `mbt-tank` (360° turret + recoil), `sam-launcher`, `radar-station`, and `uav-drone`.
+- **Tech VFX, 3D-Anchored Callouts & Tech Camera Modes (`src/engine/vfx/`, `src/overlays/tech/`):** `afterburner`, `contrails`, `mach-cone`, `radar-pulse` / `stealth-deflect`, `airflow` streamlines, `flares`, `muzzle-flash`, `Callout3DOverlay` (millimeter-accurate 3D→2D leader lines docked cleanly in 9:16 Safe Zone), `spec-card` 2D comparison cutaway, 4 new tech environments (`high-altitude-sky`, `studio-blueprint`, `hangar-tarmac`, `open-ocean`), and 5 new camera modes (`chase-cam`, `wingman-cam`, `high-speed-flyby`, `macro-orbit`, `blueprint-ortho-transition`).
+
+### 1. 10 Theme-Adaptive Color Grading & Lighting Presets (`src/engine/core/themes.ts`)
 Select a visual tone declaratively via `episode.theme` or per-scene `scene.theme` — never locked to dark/night moods:
 
 | Theme Preset | Atmosphere & Sky | Lighting & Shadow Ramp | Cutaway Style |
