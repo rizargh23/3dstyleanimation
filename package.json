@@ -1,6 +1,6 @@
 {
   "name": "3dstyleanimation",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": false,
   "main": "./src/lib.ts",
   "types": "./src/lib.ts",
@@ -11,7 +11,7 @@
       "default": "./src/lib.ts"
     }
   },
-  "description": "Stylized Cel-Shaded Blocky 3D Diorama Animation Engine built on Remotion + Three.js (@remotion/three) for 9:16 vertical short-form & 16:9 documentary storytelling",
+  "description": "Stylized Cel-Shaded 3D Diorama & Hard-Surface Technology History Engine built on Remotion + Three.js (@remotion/three) for 9:16 vertical short-form & 16:9 documentaries",
   "license": "MIT",
   "scripts": {
     "studio": "remotion studio src/index.ts",
@@ -22,10 +22,13 @@
     "verify": "npm run typecheck && npm run lint && npm test",
     "render:showcase": "remotion render src/index.ts CharacterShowcase916 out/character-showcase-9x16.mp4 --gl=angle",
     "render:showcase:16x9": "remotion render src/index.ts CharacterShowcase16x9 out/character-showcase-16x9.mp4 --gl=angle",
+    "render:proto-aviation": "remotion render src/index.ts PrototypeAviationTech916 out/prototype-aviation-tech-9x16.mp4 --gl=angle",
+    "render:proto-gadget": "remotion render src/index.ts PrototypeGadgetMech916 out/prototype-gadget-mech-9x16.mp4 --gl=angle",
     "still:lineup": "remotion still src/index.ts CharacterLineup16x9 out/character-lineup.png --frame=45 --gl=angle",
     "still:expressions": "remotion still src/index.ts ExpressionSheet16x9 out/expression-sheet.png --frame=20 --gl=angle",
     "still:skintones": "remotion still src/index.ts SkinToneSheet16x9 out/skin-tone-sheet.png --frame=10 --gl=angle",
-    "still:themes": "remotion still src/index.ts ThemeComparison16x9 out/theme-comparison.png --frame=80 --gl=angle"
+    "still:themes": "remotion still src/index.ts ThemeComparison16x9 out/theme-comparison.png --frame=80 --gl=angle",
+    "still:aviation": "remotion still src/index.ts AviationBlueprintSheet16x9 out/aviation-blueprints-7.png --frame=15 --gl=angle"
   },
   "dependencies": {
     "@react-three/fiber": "^9.1.2",

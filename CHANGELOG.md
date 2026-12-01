@@ -6,6 +6,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [3.2.0] — 2026-12-01
+
+**Hard-Surface, Vehicle & Technology History Module** — expands the engine beyond character-driven historical dioramas into **Aviation & Aerospace**, **Gadgets/Computing/Micro-Tech**, **Maritime & Naval Tech**, and **Military & Industrial Tech**, unified under the exact same chromatic cel-shaded + crisp outline visual DNA with 100% backward compatibility.
+
+### Added
+- **Dual-Pipeline Hard-Surface Core (`src/engine/hard-surface/`, `src/engine/core/materials.tsx`, `textures.ts`):**
+  - `HardSurfaceMesh` combining 3-band chromatic `MeshToonMaterial`, *Sable* silhouette outlines, `EdgesGeometry` mechanical crease lines, and real-time Three.js `ClippingPlaneContext` support (`<ThreeCanvas gl={{ localClippingEnabled: true }}>`).
+  - `AutoToonInjector.ts` + Remotion-safe `GltfToonAsset.tsx` (`GLTFLoader` + `delayRender()`/`continueRender()`): auto-converts external `.glb` assets into unified engine cel-shading + silhouette/crease outlines while exposing `namedNodes` for deterministic articulation.
+  - `ExplodedViewPart` (`computeExplodedOffset()` with `analyticSpring` stagger) and `CutawayClipGroup` (real-time animated cross-section clipping planes).
+  - 4 new procedural surface textures: `panel-lines`, `circuit-pcb`, `tarmac-asphalt`, and `ocean-foam`.
+- **Aviation & Aerospace Module — 7 Reference Blueprints (`src/engine/vehicles/aviation/`):**
+  - Accurate parametric silhouettes with articulated sub-parts (`landingGear`, `weaponsBay`, `bombBay`, `splitDragRudders`, `canards`, `nozzleVector`, `stovlHover`, `foldingWingtips`, `canopyOpen`, `fanSpeed`):
+    1. **F-22 Raptor** (diamond clipped delta wings, caret intakes, canted twin tails, 2D rectangular TVC nozzles, ventral weapons bay)
+    2. **F-35 Lightning II** (single-engine DSI, chin EOTS prism, optional F-35B STOVL dorsal lift-fan door + 90° swivel nozzle)
+    3. **Chengdu J-20** (stretched fuselage, active close-coupled canards, DSI, twin outward-canted tails, ventral strakes)
+    4. **Sukhoi Su-57** (wide blended wing-body, active LEVCON, widely spaced twin 3D circular TVC nozzles, tandem bays)
+    5. **Northrop B-2 Spirit** (tailless flying-wing, W-sawtooth trailing edge, 4-panel curved cockpit, serrated dorsal intakes, recessed over-wing IR-shielded exhaust troughs, articulated wingtip split drag rudders, dual internal rotary bomb bays)
+    6. **Boeing 777** (long cylindrical widebody, massive high-bypass turbofans with spinning blades, raked/777X folding wingtips, 6-wheel main bogies, blade tail cone)
+    7. **Airbus A380** (full-length double-deck fuselage with two window rows, 4 wing-mounted engines, swept wings with wingtip fences, giant vertical tail)
+- **Gadget, Micro-Tech, Maritime & Ground Tech Modules (`src/engine/tech/`, `src/engine/vehicles/{maritime,ground}/`):**
+  - `GadgetAndMechModels.tsx`: Exploded `smartphone` (dynamic OLED CanvasTexture screen, PCB + SoC + animated circuit pulses, battery, triple-lens array), `turbofan-engine` (real-time cutaway revealing compressor/combustor/turbine), `microchip-pcb`, and `satellite`.
+  - `StylizedOcean.tsx` + `NavalVessel.tsx`: procedural cel-shaded wave surface + V-shaped bow wake & foam ribbon, plus `destroyer`, `aircraft-carrier`, and `nuclear-submarine`.
+  - `ArmoredDefenseKit.tsx`: `mbt-tank` (360° turret, elevation + recoil, spinning roadwheels), `sam-launcher`, `radar-station`, and `uav-drone`.
+  - `FlightPathController.ts` (3D Catmull-Rom spline with auto-banking roll, formation offsets, and maneuver profiles) and `ScaleComparisonRig.tsx` (exact real-world meter proportional sizing + glowing blueprint rulers).
+- **Stylized Tech VFX, 3D-Anchored Callouts & Spec Card Cutaway (`src/engine/vfx/`, `src/overlays/tech/`):**
+  - `PropulsionVfx.tsx` (`afterburner`, `contrails`, `mach-cone`, `missile-launch`) and `StealthAndAeroVfx.tsx` (`radar-pulse`, `stealth-deflect` vs conventional bounce-back, `airflow` streamlines, `flares`, `muzzle-flash`).
+  - `Callout3D.tsx`: deterministic 3D-to-2D camera projection (`projectWorldToScreen()`) with SVG leader lines and non-overlapping 9:16 Safe-Zone editorial label docks.
+  - `SpecCardView.tsx`: `type: 'spec-card'` comparison cutaway integrated into `Cutaway2D` + `createSpecCardCutaway()` & `createTechScene()` builders.
+- **4 New Tech Environment & Lighting Presets + 5 Camera Modes (`src/engine/core/themes.ts`, `TechEnvironments.tsx`, `CameraDirector.tsx`):**
+  - Themes & stages: `high-altitude-sky` (scrolling layered cel clouds), `studio-blueprint` (obsidian-navy metric grid), `hangar-tarmac` (runway/carrier deck + edge lights), and `open-ocean`.
+  - Camera modes: `chase-cam`, `wingman-cam`, `high-speed-flyby`, `macro-orbit`, and `blueprint-ortho-transition`.
+- **Validation Prototypes, QA Sheet & Unit Tests (`src/storyboards/tech-prototypes.ts`, `src/scenes/TechShowcaseCompositions.tsx`, `src/__tests__/techEngine.test.ts`):**
+  - Added `PrototypeAviationTech916` (16s 9:16), `PrototypeGadgetMech916` (15s 9:16), `AviationBlueprintSheet16x9` (7-aircraft silhouette QA), 8 new unit tests (**37/37 passing** across 7 suites), and 6 compressed JPEG preview images (`125–219 KB`).
+
+### Verification
+- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 Biome errors across 98 files, 37/37 unit tests passing, 0 `useFrame()` / `Math.random()` occurrences**.
+- Visual QA stills rendered and inspected across `AviationBlueprintSheet16x9`, `PrototypeAviationTech916` (all 5 scenes), and `PrototypeGadgetMech916` (all 3 scenes).
+
+---
+
 ## [3.1.0] — 2026-11-28
 
 **Local Package Architecture, Token-Efficient Storyboard Builders & Plugin Extensibility** — enables consuming episodes to import the engine cleanly as a local/shared package without duplicating engine source files across projects.

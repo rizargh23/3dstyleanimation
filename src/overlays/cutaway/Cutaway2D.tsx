@@ -3,6 +3,7 @@ import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion'
 import type { Cutaway2DSpec, CutawayRevealStyle } from '../../schema/storyboard';
 import type { ThemePaletteSpec } from '../../schema/theme';
 import { useSafeArea } from '../layout/SafeArea';
+import { SpecCardView } from '../tech/SpecCardView';
 import { computeCutawayTiming } from './cutawayTiming';
 import { SourceArchiveView } from './SourceArchiveView';
 import { TacticalMapView } from './TacticalMapView';
@@ -291,6 +292,10 @@ export const Cutaway2D: React.FC<{
 
       {spec.type === 'source-archive' ? (
         <SourceArchiveView spec={spec} enter={enter} safe={safe} colors={colors} />
+      ) : null}
+
+      {spec.type === 'spec-card' ? (
+        <SpecCardView spec={spec} timing={timing} fps={fps} safe={safe} colors={colors} />
       ) : null}
 
       {/* Archival Footnote */}

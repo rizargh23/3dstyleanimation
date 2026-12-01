@@ -14,9 +14,9 @@ export interface StoryboardValidationResult {
 }
 
 /**
- * Pure runtime validator for EpisodeStoryboard3D (v3.0).
- * Catches orphan characterIds/mountIds, invalid themes/skinTones, invalid durations,
- * overlapping subtitles, missing waypoints, and Dual-Policy headMode violations before rendering.
+ * Pure runtime validator for EpisodeStoryboard3D (v3.2 — Character + Tech History).
+ * Catches orphan characterIds/mountIds/techEntityIds, invalid themes/skinTones, invalid durations,
+ * invalid flightPaths, overlapping subtitles, missing waypoints, and Dual-Policy headMode violations.
  */
 export function validateStoryboard(
   episode: EpisodeStoryboard3D
@@ -162,6 +162,71 @@ export function validateStoryboard(
           level: 'error',
           path: `${prefix}.placements[${pIdx}].mountedOnId`,
           message: `mountedOnId "${pl.mountedOnId}" does not match any mount in scene.stage.mounts.`,
+        });
+      }
+    });
+
+    // Check v3.2 techEntities, flightPaths, techVfx, and callouts3D
+    const techEntityIds = new Set<string>();
+    (scene.techEntities ?? []).forEach((ent, eIdx) => {
+      if (!ent.entityId.trim()) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.techEntities[${eIdx}].entityId`,
+          message: 'techEntity entityId must not be empty.',
+        });
+      } else if (techEntityIds.has(ent.entityId)) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.techEntities[${eIdx}].entityId`,
+          message: `Duplicate techEntity entityId "${ent.entityId}".`,
+        });
+      }
+      techEntityIds.add(ent.entityId);
+
+      if (ent.source === 'glb' && !ent.glbUrl) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.techEntities[${eIdx}].glbUrl`,
+          message: `techEntity "${ent.entityId}" uses source="glb" without a glbUrl.`,
+        });
+      }
+      if (ent.flightPath && ent.flightPath.waypoints.length < 2) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.techEntities[${eIdx}].flightPath.waypoints`,
+          message: `flightPath for "${ent.entityId}" must contain at least 2 waypoints.`,
+        });
+      }
+    });
+
+    if (
+      scene.cameraDirection.followEntityId &&
+      !techEntityIds.has(scene.cameraDirection.followEntityId)
+    ) {
+      issues.push({
+        level: 'warning',
+        path: `${prefix}.cameraDirection.followEntityId`,
+        message: `followEntityId "${scene.cameraDirection.followEntityId}" not found in scene.techEntities.`,
+      });
+    }
+
+    (scene.techVfx ?? []).forEach((vfx, vIdx) => {
+      if (vfx.targetEntityId && !techEntityIds.has(vfx.targetEntityId)) {
+        issues.push({
+          level: 'warning',
+          path: `${prefix}.techVfx[${vIdx}].targetEntityId`,
+          message: `techVfx "${vfx.id}" references unknown targetEntityId "${vfx.targetEntityId}".`,
+        });
+      }
+    });
+
+    (scene.callouts3D ?? []).forEach((callout, cIdx) => {
+      if (callout.anchorEntityId && !techEntityIds.has(callout.anchorEntityId)) {
+        issues.push({
+          level: 'warning',
+          path: `${prefix}.callouts3D[${cIdx}].anchorEntityId`,
+          message: `callout "${callout.id}" references unknown anchorEntityId "${callout.anchorEntityId}".`,
         });
       }
     });
