@@ -9,9 +9,18 @@ import {
 } from './scenes/ShowcaseMatrices';
 import { StoryboardRunner } from './scenes/StoryboardRunner';
 import {
+  AviationBlueprintSheet16x9,
+  PrototypeAviationTech916,
+  PrototypeGadgetMech916,
+} from './scenes/TechShowcaseCompositions';
+import {
   CHARACTER_SHOWCASE_16X9,
   CHARACTER_SHOWCASE_916,
 } from './storyboards/character-showcase';
+import {
+  PROTOTYPE_AVIATION_TECH_916,
+  PROTOTYPE_GADGET_MECH_916,
+} from './storyboards/tech-prototypes';
 
 const Showcase916Composition: React.FC = () => (
   <StoryboardRunner episode={CHARACTER_SHOWCASE_916} />
@@ -39,6 +48,30 @@ export const RemotionRoot: React.FC = () => {
         fps={CHARACTER_SHOWCASE_16X9.fps}
         width={CHARACTER_SHOWCASE_16X9.width}
         height={CHARACTER_SHOWCASE_16X9.height}
+      />
+      <Composition
+        id="PrototypeAviationTech916"
+        component={PrototypeAviationTech916}
+        durationInFrames={computeEpisodeDurationInFrames(PROTOTYPE_AVIATION_TECH_916)}
+        fps={PROTOTYPE_AVIATION_TECH_916.fps}
+        width={PROTOTYPE_AVIATION_TECH_916.width}
+        height={PROTOTYPE_AVIATION_TECH_916.height}
+      />
+      <Composition
+        id="PrototypeGadgetMech916"
+        component={PrototypeGadgetMech916}
+        durationInFrames={computeEpisodeDurationInFrames(PROTOTYPE_GADGET_MECH_916)}
+        fps={PROTOTYPE_GADGET_MECH_916.fps}
+        width={PROTOTYPE_GADGET_MECH_916.width}
+        height={PROTOTYPE_GADGET_MECH_916.height}
+      />
+      <Composition
+        id="AviationBlueprintSheet16x9"
+        component={AviationBlueprintSheet16x9}
+        durationInFrames={60}
+        fps={30}
+        width={1920}
+        height={1080}
       />
       <Composition
         id="CharacterLineup16x9"

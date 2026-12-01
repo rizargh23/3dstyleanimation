@@ -3,13 +3,26 @@ import { useMemo } from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CharacterRig } from '../engine/character/CharacterRig';
-import { CameraDirector, type CameraTransitionImpulse } from '../engine/core/CameraDirector';
+import {
+  CameraDirector,
+  type CameraFollowTarget,
+  type CameraTransitionImpulse,
+  computeCameraTransform,
+} from '../engine/core/CameraDirector';
 import { LightingRig } from '../engine/core/LightingRig';
 import { applyEasing, lerp } from '../engine/core/prng';
 import { resolveThemeSpec } from '../engine/core/themes';
 import { AtmosphericParticles3D } from '../engine/environment/AtmosphericParticles';
 import { DesertCampTerrain } from '../engine/environment/DesertTerrain';
 import { StageSetDressing, StylizedFlatFloor } from '../engine/environment/SetDressing';
+import {
+  HangarTarmacStage,
+  HighAltitudeSkyStage,
+  OpenOceanStage,
+  StudioBlueprintStage,
+} from '../engine/environment/TechEnvironments';
+import { GltfToonAsset } from '../engine/hard-surface/GltfToonAsset';
+import { CutawayClipGroup } from '../engine/hard-surface/HardSurfacePrimitives';
 import { ArticulatedCamel } from '../engine/mounts/ArticulatedCamel';
 import { ArticulatedHorse } from '../engine/mounts/ArticulatedHorse';
 import { ArabianTent } from '../engine/props/ArabianTent';
@@ -22,11 +35,33 @@ import {
 import { StagePedestal } from '../engine/props/StagePedestal';
 import { StandingTorch } from '../engine/props/StandingTorch';
 import { WeaponAndSupplyCluster } from '../engine/props/WeaponAndSupplyCluster';
+import { GadgetTechFactory } from '../engine/tech/GadgetAndMechModels';
+import { ScaleComparisonRig } from '../engine/tech/ScaleComparisonRig';
+import { AircraftFactory } from '../engine/vehicles/aviation/AircraftFactory';
+import { GroundTechFactory } from '../engine/vehicles/ground/ArmoredDefenseKit';
+import { NavalVesselFactory } from '../engine/vehicles/maritime/NavalVessel';
+import {
+  AfterburnerVfx,
+  ContrailsVfx,
+  MachVaporConeVfx,
+  MissileLaunchVfx,
+} from '../engine/vfx/PropulsionVfx';
+import {
+  AirflowStreamlinesVfx,
+  FlareCountermeasuresVfx,
+  MuzzleFlashVfx,
+  RadarStealthVfx,
+} from '../engine/vfx/StealthAndAeroVfx';
 import { Cutaway2D } from '../overlays/cutaway/Cutaway2D';
 import { EndCard } from '../overlays/EndCard';
 import { FinishingLayer } from '../overlays/layout/FinishingLayer';
 import { useSafeArea } from '../overlays/layout/SafeArea';
 import { Subtitles } from '../overlays/Subtitles';
+import {
+  Callout3DOverlay,
+  type ResolvedTechTransform,
+  resolveTechEntityWorldTransform,
+} from '../overlays/tech/Callout3D';
 import {
   computeTransitionCameraImpulse,
   SceneTransition,
@@ -38,6 +73,46 @@ import type {
   StagePropSpec,
   StoryboardScene3D,
 } from '../schema/storyboard';
+import type {
+  AviationPresetId,
+  GadgetPresetId,
+  GroundTechPresetId,
+  NavalPresetId,
+  TechEntitySpec,
+  TechVfxEvent,
+} from '../schema/tech';
+
+const AVIATION_PRESETS = new Set<string>(['f22', 'f35', 'j20', 'su57', 'b2', 'b777', 'a380']);
+const GADGET_PRESETS = new Set<string>([
+  'smartphone',
+  'turbofan-engine',
+  'microchip-pcb',
+  'satellite',
+]);
+const NAVAL_PRESETS = new Set<string>(['destroyer', 'aircraft-carrier', 'nuclear-submarine']);
+const GROUND_PRESETS = new Set<string>(['mbt-tank', 'sam-launcher', 'radar-station', 'uav-drone']);
+
+export interface SceneExtraRenderContext {
+  episode: EpisodeStoryboard3D;
+  scene: StoryboardScene3D;
+  /** Local frame inside the active scene (0 .. durationInFrames - 1) */
+  frame: number;
+  durationInFrames: number;
+  /** Local scene time in seconds */
+  timeSec: number;
+  /** Normalized 0..1 progress inside the active scene */
+  progress: number;
+}
+
+export interface StoryboardRunnerProps {
+  episode: EpisodeStoryboard3D;
+  /**
+   * Optional plugin hook rendered inside each 3D scene's `<LightingRig>`, allowing individual
+   * episodes to inject custom era-specific 3D sets, props, or animated elements without
+   * copying or modifying engine source files.
+   */
+  renderSceneExtra?: (ctx: SceneExtraRenderContext) => React.ReactNode;
+}
 
 interface ScheduledScene {
   scene: StoryboardScene3D;
@@ -142,6 +217,143 @@ const DeclarativePropRenderer: React.FC<{ prop: StagePropSpec; timeSec: number }
   }
 };
 
+const DeclarativeTechEntityRenderer: React.FC<{
+  entity: TechEntitySpec;
+  transform: ResolvedTechTransform;
+  progress: number;
+  timeSec: number;
+}> = ({ entity, transform, progress, timeSec }) => {
+  const inner =
+    entity.source === 'glb' && entity.glbUrl ? (
+      <GltfToonAsset
+        url={entity.glbUrl}
+        colorOverride={entity.livery?.primary}
+        articulations={entity.articulations}
+        progress={progress}
+        timeSec={timeSec}
+      />
+    ) : AVIATION_PRESETS.has(entity.preset) ? (
+      <AircraftFactory
+        preset={entity.preset as AviationPresetId}
+        livery={entity.livery}
+        articulations={entity.articulations}
+        progress={progress}
+        timeSec={timeSec}
+        thermalOverlay={entity.thermalOverlay}
+      />
+    ) : GADGET_PRESETS.has(entity.preset) ? (
+      <GadgetTechFactory
+        preset={entity.preset as GadgetPresetId}
+        livery={entity.livery}
+        articulations={entity.articulations}
+        progress={progress}
+        timeSec={timeSec}
+        circuitPulse={entity.circuitPulse}
+      />
+    ) : NAVAL_PRESETS.has(entity.preset) ? (
+      <NavalVesselFactory
+        preset={entity.preset as NavalPresetId}
+        livery={entity.livery}
+        articulations={entity.articulations}
+        progress={progress}
+        timeSec={timeSec}
+      />
+    ) : GROUND_PRESETS.has(entity.preset) ? (
+      <GroundTechFactory
+        preset={entity.preset as GroundTechPresetId}
+        livery={entity.livery}
+        articulations={entity.articulations}
+        progress={progress}
+        timeSec={timeSec}
+      />
+    ) : null;
+
+  if (!inner) return null;
+
+  return (
+    <group position={transform.position} rotation={transform.rotation} scale={transform.scale}>
+      <CutawayClipGroup cutaway={entity.cutaway} progress={progress}>
+        {inner}
+      </CutawayClipGroup>
+    </group>
+  );
+};
+
+const DeclarativeTechVfxRenderer: React.FC<{
+  vfx: TechVfxEvent;
+  entityTransforms: Map<string, ResolvedTechTransform>;
+  timeSec: number;
+}> = ({ vfx, entityTransforms, timeSec }) => {
+  const startSec = vfx.startSec ?? 0;
+  const endSec = vfx.endSec ?? 9999;
+  if (timeSec < startSec || timeSec > endSec) return null;
+
+  const anchor = vfx.targetEntityId ? entityTransforms.get(vfx.targetEntityId) : undefined;
+  const content = (() => {
+    switch (vfx.kind) {
+      case 'afterburner':
+        return (
+          <AfterburnerVfx
+            timeSec={timeSec}
+            position={vfx.position}
+            scale={vfx.scale}
+            color={vfx.color}
+            secondaryColor={vfx.secondaryColor}
+          />
+        );
+      case 'contrails':
+        return (
+          <ContrailsVfx
+            timeSec={timeSec}
+            position={vfx.position}
+            color={vfx.color}
+          />
+        );
+      case 'mach-cone':
+        return <MachVaporConeVfx timeSec={timeSec} position={vfx.position} scale={vfx.scale} />;
+      case 'missile-launch':
+        return <MissileLaunchVfx timeSec={timeSec} startSec={startSec} position={vfx.position} />;
+      case 'radar-pulse':
+      case 'stealth-deflect':
+        return (
+          <RadarStealthVfx
+            timeSec={timeSec}
+            position={vfx.position}
+            stealthMode={vfx.stealthMode ?? 'stealth'}
+            scale={vfx.scale}
+            color={vfx.color}
+          />
+        );
+      case 'airflow':
+        return <AirflowStreamlinesVfx timeSec={timeSec} position={vfx.position} scale={vfx.scale} />;
+      case 'flares':
+        return <FlareCountermeasuresVfx timeSec={timeSec} position={vfx.position} />;
+      case 'muzzle-flash':
+        return (
+          <MuzzleFlashVfx
+            timeSec={timeSec}
+            startSec={startSec}
+            position={vfx.position}
+            scale={vfx.scale}
+          />
+        );
+      default:
+        return null;
+    }
+  })();
+
+  if (!content) return null;
+
+  if (anchor) {
+    return (
+      <group position={anchor.position} rotation={anchor.rotation} scale={anchor.scale}>
+        {content}
+      </group>
+    );
+  }
+  return <group rotation={vfx.rotation}>{content}</group>;
+};
+
 const DeclarativeMountRenderer: React.FC<{
   mount: StageMountSpec;
   rider?: CharacterPlacement;
@@ -205,30 +417,12 @@ const DeclarativeMountRenderer: React.FC<{
   );
 };
 
-export interface SceneExtraRenderContext {
-  episode: EpisodeStoryboard3D;
-  scene: StoryboardScene3D;
-  frame: number;
-  durationInFrames: number;
-  timeSec: number;
-  progress: number;
-}
-
-export interface StoryboardRunnerProps {
-  episode: EpisodeStoryboard3D;
-  /**
-   * Optional plugin hook rendered inside each 3D scene's `<LightingRig>` so episode projects
-   * can inject era-specific terrains, architectures, ships, or props without forking the engine.
-   */
-  renderSceneExtra?: (ctx: SceneExtraRenderContext) => React.ReactNode;
-}
-
 const StoryboardScene3DContent: React.FC<{
   episode: EpisodeStoryboard3D;
   scene: StoryboardScene3D;
   durationInFrames: number;
   transitionImpulse?: CameraTransitionImpulse;
-  renderSceneExtra?: (ctx: SceneExtraRenderContext) => React.ReactNode;
+  renderSceneExtra?: StoryboardRunnerProps['renderSceneExtra'];
 }> = ({ episode, scene, durationInFrames, transitionImpulse, renderSceneExtra }) => {
   const frame = useCurrentFrame(); // Local frame inside <Sequence layout="none">
   const { fps } = useVideoConfig();
@@ -262,6 +456,19 @@ const StoryboardScene3DContent: React.FC<{
   });
   const characterPositions = resolvedGroundPlacements.map((item) => item.pos);
 
+  // Resolve all v3.2 tech entity transforms once per frame (shared by entities, VFX & chase-cam)
+  const techEntityTransforms = new Map<string, ResolvedTechTransform>();
+  for (const ent of scene.techEntities ?? []) {
+    techEntityTransforms.set(ent.entityId, resolveTechEntityWorldTransform(ent, progress, timeSec));
+  }
+
+  const followEnt = scene.cameraDirection.followEntityId
+    ? techEntityTransforms.get(scene.cameraDirection.followEntityId)
+    : undefined;
+  const followTarget: CameraFollowTarget | undefined = followEnt
+    ? { position: followEnt.position, forward: followEnt.forward, right: followEnt.right }
+    : undefined;
+
   return (
     <LightingRig
       theme={scene.theme ?? episode.theme}
@@ -273,6 +480,7 @@ const StoryboardScene3DContent: React.FC<{
         progress={progress}
         timeSec={timeSec}
         characterPositions={characterPositions}
+        followTarget={followTarget}
         transitionImpulse={transitionImpulse}
       />
 
@@ -282,6 +490,22 @@ const StoryboardScene3DContent: React.FC<{
 
       {terrain.kind === 'industrial-floor' || terrain.kind === 'clean-studio' ? (
         <StylizedFlatFloor kind={terrain.kind} groundColor={terrain.groundColor} />
+      ) : null}
+
+      {terrain.kind === 'high-altitude-sky' ? (
+        <HighAltitudeSkyStage timeSec={timeSec} options={terrain.techOptions} />
+      ) : null}
+
+      {terrain.kind === 'studio-blueprint' ? (
+        <StudioBlueprintStage options={terrain.techOptions} groundColor={terrain.groundColor} />
+      ) : null}
+
+      {terrain.kind === 'hangar-tarmac' ? (
+        <HangarTarmacStage options={terrain.techOptions} groundColor={terrain.groundColor} />
+      ) : null}
+
+      {terrain.kind === 'open-ocean' ? (
+        <OpenOceanStage timeSec={timeSec} options={terrain.techOptions} />
       ) : null}
 
       {stage?.setDressing ? (
@@ -338,6 +562,36 @@ const StoryboardScene3DContent: React.FC<{
         );
       })}
 
+      {/* v3.2 Hard-Surface, Vehicle & Tech History Entities */}
+      {(scene.techEntities ?? []).map((ent) => {
+        const tr = techEntityTransforms.get(ent.entityId);
+        if (!tr) return null;
+        return (
+          <DeclarativeTechEntityRenderer
+            key={`${scene.sceneId}-tech-${ent.entityId}`}
+            entity={ent}
+            transform={tr}
+            progress={progress}
+            timeSec={timeSec}
+          />
+        );
+      })}
+
+      {/* v3.2 Precision Multi-Vehicle Scale Comparison Stage */}
+      {scene.scaleComparison ? (
+        <ScaleComparisonRig spec={scene.scaleComparison} progress={progress} timeSec={timeSec} />
+      ) : null}
+
+      {/* v3.2 Stylized Cel-Shaded Tech VFX */}
+      {(scene.techVfx ?? []).map((vfx) => (
+        <DeclarativeTechVfxRenderer
+          key={`${scene.sceneId}-vfx-${vfx.id}`}
+          vfx={vfx}
+          entityTransforms={techEntityTransforms}
+          timeSec={timeSec}
+        />
+      ))}
+
       {stage?.particles ? (
         <AtmosphericParticles3D
           timeSec={timeSec}
@@ -362,10 +616,10 @@ const StoryboardScene3DContent: React.FC<{
 };
 
 /**
- * Generic Data-Driven 3D Storyboard Runner (v3.1 — Local Package & Plugin Extensible).
- * Uses ONE persistent <ThreeCanvas> with <Sequence layout="none">, Theme-Adaptive Color Grading,
- * 3-Layer Set Dressing, Sharp Documentary Props, Deterministic FinishingLayer,
- * Scene Transitions, `renderSceneExtra` plugin hook, and Aspect-Ratio Agnostic Overlays.
+ * Generic Data-Driven 3D Storyboard Runner (v3.2 — Character Diorama + Hard-Surface & Tech History).
+ * Uses ONE persistent `<ThreeCanvas gl={{ localClippingEnabled: true }}>`, Theme-Adaptive Grading,
+ * Hard-Surface Vehicles & Gadgets, Tech VFX, 3D-Anchored Callouts, FinishingLayer, Scene Transitions,
+ * `renderSceneExtra` plugin hook, and Aspect-Ratio Agnostic Overlays.
  */
 export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
   episode,
@@ -399,6 +653,7 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
   const activeTheme = resolveThemeSpec(activeScene.theme ?? episode.theme, activeScene.lightingPreset);
   const localFrame = Math.max(0, frame - activeEntry.startFrame);
   const localTimeSec = localFrame / fps;
+  const localProgress = Math.min(1, localFrame / Math.max(1, activeEntry.durationInFrames - 1));
   const isEndCard = Boolean(activeScene.isEndCard);
 
   // Detect if the immediately following scene is an EndCard so subtitles fade out cleanly
@@ -420,9 +675,47 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
   );
   const transitionImpulse = computeTransitionCameraImpulse(transitionBoundaries, frame, fps);
 
+  // Compute deterministic camera & entity transforms for 3D-Anchored Callouts (zero lag!)
+  const activeEntityTransforms = new Map<string, ResolvedTechTransform>();
+  if (activeScene.callouts3D?.length) {
+    for (const ent of activeScene.techEntities ?? []) {
+      activeEntityTransforms.set(
+        ent.entityId,
+        resolveTechEntityWorldTransform(ent, localProgress, localTimeSec)
+      );
+    }
+  }
+  const activeFollowEnt = activeScene.cameraDirection.followEntityId
+    ? activeEntityTransforms.get(activeScene.cameraDirection.followEntityId)
+    : undefined;
+  const activeCameraTransform = activeScene.callouts3D?.length
+    ? computeCameraTransform(
+        activeScene.cameraDirection,
+        localProgress,
+        localTimeSec,
+        width / Math.max(1, height),
+        {
+          followTarget: activeFollowEnt
+            ? {
+                position: activeFollowEnt.position,
+                forward: activeFollowEnt.forward,
+                right: activeFollowEnt.right,
+              }
+            : undefined,
+          transitionImpulse,
+        }
+      )
+    : null;
+
   return (
     <AbsoluteFill style={{ backgroundColor: activeTheme.bgColor }}>
-      <ThreeCanvas width={width} height={height} shadows camera={{ fov: 44, near: 0.1, far: 140 }}>
+      <ThreeCanvas
+        width={width}
+        height={height}
+        shadows
+        gl={{ localClippingEnabled: true }}
+        camera={{ fov: 44, near: 0.1, far: 180 }}
+      >
         {scheduled
           .filter((item) => !item.scene.cutaway2D)
           .map((item) => (
@@ -443,7 +736,7 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
           ))}
       </ThreeCanvas>
 
-      {/* Hybrid 2D Cutaway Inserts (Theme-Adaptive) */}
+      {/* Hybrid 2D Cutaway Inserts (Theme-Adaptive: Map, Timeline, Archive & Spec-Card) */}
       {scheduled
         .filter((item) => Boolean(item.scene.cutaway2D))
         .map((item) => {
@@ -466,6 +759,23 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
             </Sequence>
           );
         })}
+
+      {/* v3.2 3D-Anchored Technical Callouts (projected cleanly to 2D Safe Zone) */}
+      {!activeScene.cutaway2D && activeScene.callouts3D?.length && activeCameraTransform ? (
+        <Sequence
+          key={`callouts-${activeScene.sceneId}`}
+          from={activeEntry.startFrame}
+          durationInFrames={activeEntry.durationInFrames}
+        >
+          <Callout3DOverlay
+            callouts={activeScene.callouts3D}
+            cameraTransform={activeCameraTransform}
+            entityTransforms={activeEntityTransforms}
+            sceneTimeSec={localTimeSec}
+            theme={activeTheme}
+          />
+        </Sequence>
+      ) : null}
 
       {/* 2D Deterministic Cinematic Finishing Layer (Adaptive Vignette + Grade + Film Grain) */}
       <FinishingLayer
