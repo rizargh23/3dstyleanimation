@@ -1,5 +1,6 @@
 import type React from 'react';
 import { spring } from 'remotion';
+import { BTD_FONTS } from '../../engine/core/brandTokens';
 import type { Cutaway2DSpec } from '../../schema/storyboard';
 import type { SafeAreaMetrics } from '../layout/SafeArea';
 import type { CutawayColorScheme } from './Cutaway2D';
@@ -85,16 +86,17 @@ export const TimelineView: React.FC<{
                 width: '100%',
                 padding: `${Math.round(20 * safe.scale)}px ${Math.round(26 * safe.scale)}px`,
                 backgroundColor: ev.highlight ? colors.cardHighlightBg : colors.cardBg,
+                border: `1.5px solid ${ev.highlight ? colors.accent : colors.borderOuter}`,
                 borderLeft: `5px solid ${ev.highlight ? colors.accent : colors.borderOuter}`,
-                borderRadius: 6,
+                borderRadius: Math.round(14 * safe.scale),
               }}
             >
               <div
                 style={{
-                  fontFamily: 'Segoe UI, Inter, sans-serif',
+                  fontFamily: BTD_FONTS.display,
                   fontSize: Math.round(22 * safe.scale),
-                  fontWeight: 800,
-                  letterSpacing: '0.14em',
+                  fontWeight: 700,
+                  letterSpacing: '0.12em',
                   color: ev.highlight ? colors.accent : colors.mutedInk,
                 }}
               >
@@ -102,7 +104,8 @@ export const TimelineView: React.FC<{
               </div>
               <div
                 style={{
-                  fontSize: Math.round(34 * safe.scale),
+                  fontFamily: BTD_FONTS.display,
+                  fontSize: Math.round(32 * safe.scale),
                   fontWeight: 700,
                   color: colors.ink,
                   marginTop: 4,
@@ -112,11 +115,11 @@ export const TimelineView: React.FC<{
               </div>
               <div
                 style={{
-                  fontFamily: 'Segoe UI, Inter, sans-serif',
-                  fontSize: Math.round(23 * safe.scale),
+                  fontFamily: BTD_FONTS.body,
+                  fontSize: Math.round(22 * safe.scale),
                   color: colors.mutedInk,
                   marginTop: 6,
-                  lineHeight: 1.4,
+                  lineHeight: 1.42,
                 }}
               >
                 {ev.detail}

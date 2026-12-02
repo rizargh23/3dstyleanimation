@@ -1,6 +1,7 @@
 import type React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as THREE from 'three';
+import { BTD_COLORS, BTD_FONTS } from '../../engine/core/brandTokens';
 import type { ComputedCameraTransform } from '../../engine/core/CameraDirector';
 import { applyEasing, lerp } from '../../engine/core/prng';
 import { evaluateFlightPath } from '../../engine/tech/FlightPathController';
@@ -114,12 +115,12 @@ export const Callout3DOverlay: React.FC<{
   if (!callouts || callouts.length === 0) return null;
 
   const isPortrait = safe.orientation === 'portrait';
-  const defaultAccent = theme?.accentColor ?? '#48B8F4';
-  const backdrop = theme?.subtitleBackdropColor ?? 'rgba(10, 18, 30, 0.88)';
+  const defaultAccent = theme?.accentColor ?? BTD_COLORS.fajrApricot;
+  const backdrop = theme?.subtitleBackdropColor ?? BTD_COLORS.subtitleScrimRgba;
   const labelWidth = isPortrait ? Math.round(320 * safe.scale) : Math.round(330 * safe.scale);
-  const leftDockX = Math.round(56 * safe.scale);
+  const leftDockX = Math.round(52 * safe.scale);
   const rightDockX = width - (isPortrait ? Math.round(128 * safe.scale) : Math.round(72 * safe.scale)) - labelWidth;
-  const baseTopY = isPortrait ? Math.round(255 * safe.scale) : Math.round(145 * safe.scale);
+  const baseTopY = isPortrait ? Math.round(315 * safe.scale) : Math.round(145 * safe.scale);
   const slotStepY = isPortrait ? Math.round(126 * safe.scale) : Math.round(115 * safe.scale);
 
   const rendered = callouts
@@ -240,23 +241,25 @@ export const Callout3DOverlay: React.FC<{
             width: labelWidth,
             padding: `${Math.round(10 * safe.scale)}px ${Math.round(14 * safe.scale)}px`,
             backgroundColor: backdrop,
-            borderLeft: item.side === 'left' ? `4px solid ${item.accent}` : '1px solid rgba(255,255,255,0.16)',
-            borderRight: item.side === 'right' ? `4px solid ${item.accent}` : '1px solid rgba(255,255,255,0.16)',
-            borderRadius: 6,
-            boxShadow: '0 8px 22px rgba(0, 0, 0, 0.5)',
+            borderLeft: item.side === 'left' ? `4px solid ${item.accent}` : `1.5px solid ${BTD_COLORS.cardBorder}`,
+            borderRight: item.side === 'right' ? `4px solid ${item.accent}` : `1.5px solid ${BTD_COLORS.cardBorder}`,
+            borderTop: `1px solid ${BTD_COLORS.cardBorder}`,
+            borderBottom: `1px solid ${BTD_COLORS.cardBorder}`,
+            borderRadius: Math.round(12 * safe.scale),
+            boxShadow: '0 10px 24px rgba(7, 11, 20, 0.52)',
             opacity: item.enter,
             transform: `translateY(${((1 - item.enter) * 10).toFixed(1)}px)`,
           }}
         >
           <div
             style={{
-              fontFamily: 'Segoe UI, Inter, sans-serif',
-              fontSize: Math.round(20 * safe.scale),
-              fontWeight: 800,
+              fontFamily: BTD_FONTS.display,
+              fontSize: Math.round(19 * safe.scale),
+              fontWeight: 700,
               letterSpacing: '0.07em',
               textTransform: 'uppercase',
-              color: '#F7FAFD',
-              lineHeight: 1.15,
+              color: BTD_COLORS.cloudWhite,
+              lineHeight: 1.18,
             }}
           >
             {item.c.label}
@@ -264,7 +267,7 @@ export const Callout3DOverlay: React.FC<{
           {item.c.sublabel ? (
             <div
               style={{
-                fontFamily: 'Segoe UI, Inter, sans-serif',
+                fontFamily: BTD_FONTS.body,
                 fontSize: Math.round(15 * safe.scale),
                 fontWeight: 600,
                 color: item.accent,

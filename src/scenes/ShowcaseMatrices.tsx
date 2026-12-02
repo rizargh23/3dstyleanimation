@@ -2,6 +2,7 @@ import type React from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CharacterRig } from '../engine/character/CharacterRig';
+import { BTD_FONTS } from '../engine/core/brandTokens';
 import { CameraDirector } from '../engine/core/CameraDirector';
 import { LightingRig } from '../engine/core/LightingRig';
 import { resolveThemeSpec } from '../engine/core/themes';
@@ -14,6 +15,7 @@ import {
   ValveWheelPipe,
 } from '../engine/props/DocumentaryProps';
 import { StagePedestal } from '../engine/props/StagePedestal';
+import { BrandFontsLoader } from '../overlays/layout/BrandFonts';
 import { FinishingLayer } from '../overlays/layout/FinishingLayer';
 import type { ThemePresetId } from '../schema/theme';
 import {
@@ -44,6 +46,7 @@ export const CharacterLineup16x9: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bgColor }}>
+      <BrandFontsLoader />
       <ThreeCanvas width={width} height={height} shadows camera={{ fov: 35, near: 0.1, far: 140 }}>
         <LightingRig theme="warm-documentary" shadowQuality="high">
           <CameraDirector
@@ -99,7 +102,7 @@ export const CharacterLineup16x9: React.FC = () => {
         <div>
           <div
             style={{
-              fontFamily: 'Segoe UI, Inter, sans-serif',
+              fontFamily: BTD_FONTS.body,
               fontSize: 18,
               fontWeight: 800,
               letterSpacing: '0.2em',
@@ -111,7 +114,7 @@ export const CharacterLineup16x9: React.FC = () => {
           </div>
           <div
             style={{
-              fontFamily: 'Georgia, "Times New Roman", serif',
+              fontFamily: BTD_FONTS.display,
               fontSize: 44,
               fontWeight: 700,
               color: '#1E1510',
@@ -128,7 +131,7 @@ export const CharacterLineup16x9: React.FC = () => {
             backgroundColor: 'rgba(26, 20, 16, 0.86)',
             border: `1px solid ${theme.accentColor}`,
             borderRadius: 8,
-            fontFamily: 'Segoe UI, Inter, sans-serif',
+            fontFamily: BTD_FONTS.body,
             fontSize: 17,
             fontWeight: 600,
             color: '#FBE8C2',
@@ -165,7 +168,7 @@ export const CharacterLineup16x9: React.FC = () => {
           >
             <div
               style={{
-                fontFamily: 'Segoe UI, Inter, sans-serif',
+                fontFamily: BTD_FONTS.body,
                 fontSize: 18,
                 fontWeight: 800,
                 letterSpacing: '0.08em',
@@ -176,7 +179,7 @@ export const CharacterLineup16x9: React.FC = () => {
             </div>
             <div
               style={{
-                fontFamily: 'Segoe UI, Inter, sans-serif',
+                fontFamily: BTD_FONTS.body,
                 fontSize: 13,
                 fontWeight: 700,
                 letterSpacing: '0.1em',
@@ -207,6 +210,7 @@ export const ExpressionSheet16x9: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bgColor }}>
+      <BrandFontsLoader />
       <ThreeCanvas width={width} height={height} shadows camera={{ fov: 30, near: 0.1, far: 140 }}>
         <LightingRig theme="daylight-clean" shadowQuality="high">
           <CameraDirector
@@ -271,7 +275,7 @@ export const ExpressionSheet16x9: React.FC = () => {
       >
         <div
           style={{
-            fontFamily: 'Georgia, "Times New Roman", serif',
+            fontFamily: BTD_FONTS.display,
             fontSize: 36,
             fontWeight: 700,
             color: '#192430',
@@ -286,7 +290,7 @@ export const ExpressionSheet16x9: React.FC = () => {
             backgroundColor: 'rgba(18, 26, 36, 0.88)',
             border: `1px solid ${theme.accentColor}`,
             borderRadius: 6,
-            fontFamily: 'Segoe UI, Inter, sans-serif',
+            fontFamily: BTD_FONTS.body,
             fontSize: 16,
             fontWeight: 700,
             color: '#E9F2FA',
@@ -313,7 +317,7 @@ export const ExpressionSheet16x9: React.FC = () => {
               borderTop: `3px solid ${theme.accentColor}`,
               borderRadius: 6,
               textAlign: 'center',
-              fontFamily: 'Segoe UI, Inter, sans-serif',
+              fontFamily: BTD_FONTS.body,
               fontSize: 19,
               fontWeight: 800,
               letterSpacing: '0.13em',
@@ -344,6 +348,7 @@ export const SkinToneSheet16x9: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bgColor }}>
+      <BrandFontsLoader />
       <ThreeCanvas width={width} height={height} shadows camera={{ fov: 30, near: 0.1, far: 140 }}>
         <LightingRig theme={activeThemeId} shadowQuality="high">
           <CameraDirector
@@ -414,7 +419,7 @@ export const SkinToneSheet16x9: React.FC = () => {
       >
         <div
           style={{
-            fontFamily: 'Georgia, "Times New Roman", serif',
+            fontFamily: BTD_FONTS.display,
             fontSize: 36,
             fontWeight: 700,
             color: activeThemeId === 'moody-crisis' ? '#F4F7FA' : '#192430',
@@ -432,7 +437,7 @@ export const SkinToneSheet16x9: React.FC = () => {
             backgroundColor: theme.subtitleBackdropColor,
             border: `1px solid ${theme.accentColor}`,
             borderRadius: 6,
-            fontFamily: 'Segoe UI, Inter, sans-serif',
+            fontFamily: BTD_FONTS.body,
             fontSize: 16,
             fontWeight: 700,
             color: theme.subtitleTextColor,
@@ -461,7 +466,7 @@ export const SkinToneSheet16x9: React.FC = () => {
               borderTop: `3px solid ${theme.accentColor}`,
               borderRadius: 6,
               textAlign: 'center',
-              fontFamily: 'Segoe UI, Inter, sans-serif',
+              fontFamily: BTD_FONTS.body,
               fontSize: 17,
               fontWeight: 800,
               letterSpacing: '0.11em',
@@ -494,6 +499,7 @@ export const ThemeComparison16x9: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bgColor }}>
+      <BrandFontsLoader />
       <ThreeCanvas width={width} height={height} shadows camera={{ fov: 38, near: 0.1, far: 140 }}>
         <LightingRig theme={themeId} shadowQuality="high">
           <CameraDirector
@@ -581,7 +587,7 @@ export const ThemeComparison16x9: React.FC = () => {
         >
           <div
             style={{
-              fontFamily: 'Segoe UI, Inter, sans-serif',
+              fontFamily: BTD_FONTS.body,
               fontSize: 16,
               fontWeight: 800,
               letterSpacing: '0.18em',
@@ -592,7 +598,7 @@ export const ThemeComparison16x9: React.FC = () => {
           </div>
           <div
             style={{
-              fontFamily: 'Georgia, "Times New Roman", serif',
+              fontFamily: BTD_FONTS.display,
               fontSize: 34,
               fontWeight: 700,
               color: theme.subtitleTextColor,

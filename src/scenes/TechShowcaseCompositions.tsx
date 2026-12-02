@@ -1,11 +1,13 @@
 import type React from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { BTD_FONTS } from '../engine/core/brandTokens';
 import { CameraDirector } from '../engine/core/CameraDirector';
 import { LightingRig } from '../engine/core/LightingRig';
 import { resolveThemeSpec } from '../engine/core/themes';
 import { StudioBlueprintStage } from '../engine/environment/TechEnvironments';
 import { AIRCRAFT_SPECS, AircraftFactory } from '../engine/vehicles/aviation';
+import { BrandFontsLoader } from '../overlays/layout/BrandFonts';
 import { FinishingLayer } from '../overlays/layout/FinishingLayer';
 import type { AviationPresetId } from '../schema/tech';
 import {
@@ -54,6 +56,7 @@ export const AviationBlueprintSheet16x9: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: theme.bgColor }}>
+      <BrandFontsLoader />
       <ThreeCanvas
         width={width}
         height={height}
@@ -110,7 +113,7 @@ export const AviationBlueprintSheet16x9: React.FC = () => {
         <div>
           <div
             style={{
-              fontFamily: 'Segoe UI, Inter, sans-serif',
+              fontFamily: BTD_FONTS.body,
               fontSize: 16,
               fontWeight: 800,
               letterSpacing: '0.2em',
@@ -121,7 +124,7 @@ export const AviationBlueprintSheet16x9: React.FC = () => {
           </div>
           <div
             style={{
-              fontFamily: 'Georgia, "Times New Roman", serif',
+              fontFamily: BTD_FONTS.display,
               fontSize: 38,
               fontWeight: 700,
               color: '#F2F8FC',
@@ -136,7 +139,7 @@ export const AviationBlueprintSheet16x9: React.FC = () => {
             backgroundColor: 'rgba(10, 18, 30, 0.88)',
             border: `1px solid ${theme.accentColor}`,
             borderRadius: 6,
-            fontFamily: 'Segoe UI, Inter, sans-serif',
+            fontFamily: BTD_FONTS.body,
             fontSize: 16,
             fontWeight: 700,
             color: '#E2F0FA',
@@ -165,7 +168,7 @@ export const AviationBlueprintSheet16x9: React.FC = () => {
           >
             <div
               style={{
-                fontFamily: 'Segoe UI, Inter, sans-serif',
+                fontFamily: BTD_FONTS.body,
                 fontSize: 18,
                 fontWeight: 800,
                 letterSpacing: '0.08em',
@@ -177,7 +180,7 @@ export const AviationBlueprintSheet16x9: React.FC = () => {
             </div>
             <div
               style={{
-                fontFamily: 'Segoe UI, Inter, sans-serif',
+                fontFamily: BTD_FONTS.body,
                 fontSize: 13,
                 fontWeight: 600,
                 color: '#8EC5E8',

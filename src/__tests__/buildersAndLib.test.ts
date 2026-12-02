@@ -4,6 +4,7 @@ import {
   createCamera,
   createCutawayScene,
   createEndCardScene,
+  createEpisodeStoryboard,
   createScene,
 } from '../schema/builders';
 import type { EpisodeStoryboard3D } from '../schema/storyboard';
@@ -19,7 +20,59 @@ describe('v3.1 local package exports & token-efficient storyboard builders', () 
     expect(typeof EngineLib.createEndCardScene).toBe('function');
     expect(typeof EngineLib.OutlinedRoundedBox).toBe('function');
     expect(typeof EngineLib.CharacterRig).toBe('function');
+    expect(typeof EngineLib.createEpisodeStoryboard).toBe('function');
+    expect(EngineLib.THEME_PRESETS['fajr-dawn']).toBeDefined();
     expect(EngineLib.THEME_PRESETS['golden-hour']).toBeDefined();
+    expect(EngineLib.BTD_BRAND_TAG).toBe('BTD');
+    expect(EngineLib.BTD_COLORS.deepFajrIndigo).toBe('#131B2E');
+    expect(EngineLib.BTD_COLORS.fajrApricot).toBe('#E8A86B');
+    expect(EngineLib.BTD_FONTS.subtitle).toContain('Poppins');
+    expect(EngineLib.BTD_FONTS.body).toContain('Inter');
+  });
+
+  it('locks BTD defaults, normalizes legacy BeforeTheDawn tags to BTD, and locks balanced head-face preset', () => {
+    expect(EngineLib.normalizeBrandTag(undefined)).toBe('BTD');
+    expect(EngineLib.normalizeBrandTag('BeforeTheDawn')).toBe('BTD');
+    expect(EngineLib.normalizeBrandTag('@BeforeTheDawn')).toBe('BTD');
+    expect(EngineLib.normalizeBrandTag('BEFORE THE DAWN')).toBe('BTD');
+    expect(EngineLib.normalizeBrandTag('')).toBe('');
+
+    // Balanced v3.3 head-face preset (head smaller than 0.58 torso height, enlarged well-spaced face)
+    expect(EngineLib.HEAD_FACE_PRESET.headSize).toEqual([0.44, 0.52, 0.43]);
+    expect(EngineLib.RIG_DIMENSIONS.headSize).toEqual([0.44, 0.52, 0.43]);
+    expect(EngineLib.HEAD_FACE_PRESET.facialLayout.rightEyeX - EngineLib.HEAD_FACE_PRESET.facialLayout.leftEyeX).toBeGreaterThanOrEqual(100);
+    expect(EngineLib.HEAD_FACE_PRESET.facialLayout.eyeRx).toBeGreaterThanOrEqual(17);
+
+    const ep = createEpisodeStoryboard({
+      episodeId: 'TEST-DEFAULTS',
+      title: 'Default BTD Episode',
+      pillar: 'world-history',
+      format: 'standalone',
+      closingVariant: 'standalone',
+      closingHeadline: 'TEST HEADLINE',
+      closingSubline: 'Test subline.',
+      characters: {},
+      scenes: [],
+    });
+    expect(ep.watermarkLabel).toBe('BTD');
+    expect(ep.theme).toBe('fajr-dawn');
+    expect(ep.width).toBe(1080);
+    expect(ep.height).toBe(1920);
+    expect(ep.fps).toBe(30);
+
+    const normalizedLegacy = createEpisodeStoryboard({
+      episodeId: 'TEST-LEGACY',
+      title: 'Legacy Tag Normalization',
+      watermarkLabel: 'BeforeTheDawn',
+      pillar: 'world-history',
+      format: 'standalone',
+      closingVariant: 'standalone',
+      closingHeadline: 'TEST',
+      closingSubline: 'Test.',
+      characters: {},
+      scenes: [],
+    });
+    expect(normalizedLegacy.watermarkLabel).toBe('BTD');
   });
 
   it('applies portrait-safe v3 camera defaults in createCamera()', () => {

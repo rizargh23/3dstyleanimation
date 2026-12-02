@@ -11,8 +11,9 @@ import { SHOWCASE_CHARACTER_MAP } from './character-archetypes';
 export const CHARACTER_SHOWCASE_916: EpisodeStoryboard3D = {
   episodeId: 'showcase-character-reel-9x16',
   title: '3D Stylized Cel-Shaded Diorama Engine v3.0 Showcase',
-  seriesTitle: '3D STYLE ANIMATION',
-  tagline: 'Theme-Adaptive Cel-Shaded 3D Diorama Engine',
+  seriesTitle: 'BEFORE THE DAWN',
+  tagline: 'Mengungkap kisah di balik sejarah.',
+  watermarkLabel: 'BTD',
   pillar: 'documentary',
   format: 'standalone',
   theme: 'warm-documentary',

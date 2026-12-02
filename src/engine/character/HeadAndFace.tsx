@@ -16,22 +16,22 @@ import {
   type ResolvedFaceState,
 } from './FacialDecal';
 import { BeardMesh3D, HeadgearMesh } from './Headgear';
-import { RIG_DIMENSIONS } from './rigConfig';
+import { HEAD_PROPORTION_SCALE, RIG_DIMENSIONS } from './rigConfig';
 import type { SkinToneSpec } from './skinTones';
 
 let cachedSoftOvalHeadGeo: THREE.BufferGeometry | null = null;
 
 /**
- * Generates a cached Soft-Oval Tapered Head Geometry (width : height = 1 : 1.20):
+ * Generates a cached Balanced Soft-Oval Tapered Head Geometry (v3.3: 0.44 x 0.52 x 0.43, ratio 1 : 1.182):
  * - Gently tapers toward the chin while preserving stylized chunky cheeks
- * - Keeps the front face quasi-planar so Mode B 512x512 facial decals map cleanly
+ * - Keeps a wide quasi-planar front face so enlarged 512x512 facial decals map cleanly without clipping
  * - Recomputes smoothed vertex normals so the inverted-hull outline is crisp & unbroken
  */
 export function getSoftOvalHeadGeometry(): THREE.BufferGeometry {
   if (cachedSoftOvalHeadGeo) return cachedSoftOvalHeadGeo;
 
   const [w, h, d] = RIG_DIMENSIONS.headSize;
-  const geo = new RoundedBoxGeometry(w, h, d, 5, 0.145);
+  const geo = new RoundedBoxGeometry(w, h, d, 5, RIG_DIMENSIONS.headBevelRadius);
   const pos = geo.attributes.position;
   const halfH = h * 0.5;
 
@@ -42,22 +42,22 @@ export function getSoftOvalHeadGeometry(): THREE.BufferGeometry {
 
     const ny = y / halfH; // -1 (chin) .. +1 (crown)
 
-    // Soft chin tapering (y < 0 narrows gently to ~0.83x width & ~0.90x depth)
+    // Soft chin tapering (y < 0 narrows gently to ~0.85x width & ~0.92x depth)
     if (ny < 0) {
       const chinT = Math.min(1, -ny);
       const chinCurve = chinT * chinT;
-      x *= 1 - chinCurve * 0.17;
-      z *= 1 - chinCurve * 0.1;
+      x *= 1 - chinCurve * 0.15;
+      z *= 1 - chinCurve * 0.08;
     } else {
       // Subtle rounded crown taper at very top so silhouette reads soft-oval
-      const crownT = Math.max(0, (ny - 0.35) / 0.65);
+      const crownT = Math.max(0, (ny - 0.38) / 0.62);
       const crownCurve = crownT * crownT;
-      x *= 1 - crownCurve * 0.08;
-      z *= 1 - crownCurve * 0.06;
+      x *= 1 - crownCurve * 0.07;
+      z *= 1 - crownCurve * 0.055;
     }
 
-    // Keep front face planar around eye/mouth region for distortion-free decal
-    if (z > d * 0.42 && Math.abs(x) < w * 0.34 && ny > -0.65 && ny < 0.65) {
+    // Keep wide front face planar around eye/brow/mouth region for distortion-free enlarged decal
+    if (z > d * 0.4 && Math.abs(x) < w * 0.4 && ny > -0.7 && ny < 0.7) {
       z = Math.min(z, d * 0.495);
     }
 
@@ -122,38 +122,38 @@ export const HeadAndFace: React.FC<{
       <mesh geometry={headGeo} material={headMat} castShadow receiveShadow />
       <mesh geometry={headGeo} material={headOutlineMat} />
 
-      {/* Minimalist Stylized Ears synchronized with SkinToneSpec */}
+      {/* Minimalist Stylized Ears synchronized with SkinToneSpec & balanced head scale */}
       {!hideEars ? (
         <>
           <OutlinedRoundedBox
-            args={[0.075, 0.145, 0.085]}
-            radius={0.032}
+            args={RIG_DIMENSIONS.earSize}
+            radius={RIG_DIMENSIONS.earBevelRadius}
             color={skin.baseHex}
             shadowTintOverride={skin.shadowTint}
             shadowStrengthOverride={skin.shadowStrength}
             highlightClamp={skin.highlightClamp}
             position={[-RIG_DIMENSIONS.earOffsetX, RIG_DIMENSIONS.earOffsetY, RIG_DIMENSIONS.earOffsetZ]}
-            outlineThickness={0.011}
+            outlineThickness={0.01}
           />
           <OutlinedRoundedBox
-            args={[0.075, 0.145, 0.085]}
-            radius={0.032}
+            args={RIG_DIMENSIONS.earSize}
+            radius={RIG_DIMENSIONS.earBevelRadius}
             color={skin.baseHex}
             shadowTintOverride={skin.shadowTint}
             shadowStrengthOverride={skin.shadowStrength}
             highlightClamp={skin.highlightClamp}
             position={[RIG_DIMENSIONS.earOffsetX, RIG_DIMENSIONS.earOffsetY, RIG_DIMENSIONS.earOffsetZ]}
-            outlineThickness={0.011}
+            outlineThickness={0.01}
           />
         </>
       ) : null}
 
-      {/* Mode B (Facial): High-DPI 512x512 Lit Toon Decal + Sculpted 3D Beard */}
+      {/* Mode B (Facial): High-DPI 512x512 Lit Toon Decal + Proportionally Scaled 3D Beard */}
       {character.headMode === 'facial' && faceTexture ? (
         <>
           <mesh
             geometry={facialPlaneGeo}
-            position={[0, 0.015, RIG_DIMENSIONS.facialDecalOffsetZ]}
+            position={[0, RIG_DIMENSIONS.facialDecalOffsetY, RIG_DIMENSIONS.facialDecalOffsetZ]}
           >
             <meshToonMaterial
               map={faceTexture}
@@ -165,18 +165,22 @@ export const HeadAndFace: React.FC<{
               polygonOffsetFactor={-2}
             />
           </mesh>
-          <BeardMesh3D
-            beard={effectiveFacialSpec?.beard}
-            color={effectiveFacialSpec?.beardColor ?? effectiveFacialSpec?.eyebrowColor ?? '#2A201B'}
-          />
+          <group scale={HEAD_PROPORTION_SCALE}>
+            <BeardMesh3D
+              beard={effectiveFacialSpec?.beard}
+              color={effectiveFacialSpec?.beardColor ?? effectiveFacialSpec?.eyebrowColor ?? '#2A201B'}
+            />
+          </group>
         </>
       ) : null}
 
-      <HeadgearMesh
-        type={character.headgear}
-        color={character.headgearColor}
-        accentColor={character.headgearAccentColor}
-      />
+      <group scale={HEAD_PROPORTION_SCALE}>
+        <HeadgearMesh
+          type={character.headgear}
+          color={character.headgearColor}
+          accentColor={character.headgearAccentColor}
+        />
+      </group>
     </group>
   );
 };

@@ -1,5 +1,5 @@
 /**
- * Public Library Entrypoint for `3dstyleanimation` / `@before-the-dawn/engine-3d` (v3.1.0).
+ * Public Library Entrypoint for `3dstyleanimation` / `@before-the-dawn/engine-3d` (v3.3.0).
  * Import from this package in episode projects without copying engine source files.
  */
 export * from './engine';

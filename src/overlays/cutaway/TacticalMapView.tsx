@@ -1,6 +1,7 @@
 import type React from 'react';
 import { evolvePath } from '@remotion/paths';
 import { spring } from 'remotion';
+import { BTD_FONTS } from '../../engine/core/brandTokens';
 import type { Cutaway2DSpec } from '../../schema/storyboard';
 import type { CutawayColorScheme } from './Cutaway2D';
 import type { CutawayTimingState } from './cutawayTiming';
@@ -131,7 +132,8 @@ export const TacticalMapView: React.FC<{
               y={-4}
               textAnchor={alignLeft ? 'end' : 'start'}
               fill={colors.ink}
-              fontSize={36}
+              fontFamily={BTD_FONTS.display}
+              fontSize={34}
               fontWeight={700}
             >
               {pt.label}
@@ -142,7 +144,7 @@ export const TacticalMapView: React.FC<{
                 y={28}
                 textAnchor={alignLeft ? 'end' : 'start'}
                 fill={colors.mutedInk}
-                fontFamily="Segoe UI, Inter, sans-serif"
+                fontFamily={BTD_FONTS.body}
                 fontSize={22}
                 fontWeight={600}
               >

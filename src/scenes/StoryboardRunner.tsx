@@ -4,6 +4,12 @@ import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CharacterRig } from '../engine/character/CharacterRig';
 import {
+  BTD_COLORS,
+  BTD_FONTS,
+  BTD_WATERMARK_DEFAULTS,
+  normalizeBrandTag,
+} from '../engine/core/brandTokens';
+import {
   CameraDirector,
   type CameraFollowTarget,
   type CameraTransitionImpulse,
@@ -54,6 +60,7 @@ import {
 } from '../engine/vfx/StealthAndAeroVfx';
 import { Cutaway2D } from '../overlays/cutaway/Cutaway2D';
 import { EndCard } from '../overlays/EndCard';
+import { BrandFontsLoader } from '../overlays/layout/BrandFonts';
 import { FinishingLayer } from '../overlays/layout/FinishingLayer';
 import { useSafeArea } from '../overlays/layout/SafeArea';
 import { Subtitles } from '../overlays/Subtitles';
@@ -655,6 +662,7 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
   const localTimeSec = localFrame / fps;
   const localProgress = Math.min(1, localFrame / Math.max(1, activeEntry.durationInFrames - 1));
   const isEndCard = Boolean(activeScene.isEndCard);
+  const resolvedWatermark = normalizeBrandTag(episode.watermarkLabel);
 
   // Detect if the immediately following scene is an EndCard so subtitles fade out cleanly
   const nextEntry = scheduled[activeEntry.index + 1];
@@ -709,6 +717,7 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
 
   return (
     <AbsoluteFill style={{ backgroundColor: activeTheme.bgColor }}>
+      <BrandFontsLoader />
       <ThreeCanvas
         width={width}
         height={height}
@@ -783,10 +792,10 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
         disabled={Boolean(activeScene.cutaway2D)}
       />
 
-      {/* Optional Top HUD Watermark & Reconstruction Note (aspect-ratio safe) */}
+      {/* Global BTD Corner Brand Tag ("BTD") & Optional Reconstruction Note (Safe-Zone 9:16 & 16:9) */}
       {!isEndCard &&
       !activeScene.cutaway2D &&
-      (episode.watermarkLabel || episode.reconstructionNote) ? (
+      (resolvedWatermark || episode.reconstructionNote) ? (
         <div
           style={{
             position: 'absolute',
@@ -799,18 +808,41 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
             pointerEvents: 'none',
           }}
         >
-          {episode.watermarkLabel ? (
+          {resolvedWatermark ? (
             <div
               style={{
-                fontFamily: 'Georgia, "Times New Roman", serif',
-                fontSize: Math.round(22 * safe.scale),
-                fontWeight: 700,
-                letterSpacing: '0.2em',
-                color: 'rgba(248, 240, 224, 0.88)',
-                textShadow: '0 2px 10px rgba(0,0,0,0.75)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: Math.round(9 * safe.scale),
+                padding: `${Math.round(7 * safe.scale)}px ${Math.round(15 * safe.scale)}px`,
+                backgroundColor: BTD_WATERMARK_DEFAULTS.backdropColor,
+                border: `1.5px solid ${BTD_WATERMARK_DEFAULTS.borderColor}`,
+                borderRadius: Math.round(BTD_WATERMARK_DEFAULTS.borderRadiusPx * safe.scale),
+                opacity: BTD_WATERMARK_DEFAULTS.opacity,
+                boxShadow: '0 6px 18px rgba(7, 11, 20, 0.44)',
               }}
             >
-              {episode.watermarkLabel}
+              <span
+                style={{
+                  width: Math.round(9 * safe.scale),
+                  height: Math.round(9 * safe.scale),
+                  borderRadius: 999,
+                  backgroundColor: activeTheme.accentColor ?? BTD_WATERMARK_DEFAULTS.accentColor,
+                  flexShrink: 0,
+                }}
+              />
+              <span
+                style={{
+                  fontFamily: BTD_WATERMARK_DEFAULTS.fontFamily,
+                  fontSize: Math.round(BTD_WATERMARK_DEFAULTS.fontSizePx * safe.scale),
+                  fontWeight: BTD_WATERMARK_DEFAULTS.fontWeight,
+                  letterSpacing: '0.16em',
+                  color: BTD_WATERMARK_DEFAULTS.textColor,
+                  lineHeight: 1,
+                }}
+              >
+                {resolvedWatermark}
+              </span>
             </div>
           ) : (
             <div />
@@ -818,14 +850,15 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
           {episode.reconstructionNote ? (
             <div
               style={{
-                padding: '5px 14px',
-                backgroundColor: activeTheme.subtitleBackdropColor,
-                border: `1px solid ${activeTheme.accentColor}`,
-                borderRadius: 6,
-                fontFamily: 'Segoe UI, Inter, sans-serif',
-                fontSize: Math.round(16 * safe.scale),
+                padding: `${Math.round(6 * safe.scale)}px ${Math.round(14 * safe.scale)}px`,
+                backgroundColor: 'rgba(27, 39, 64, 0.84)',
+                border: '1.5px solid rgba(232, 168, 107, 0.45)',
+                borderRadius: Math.round(10 * safe.scale),
+                fontFamily: BTD_FONTS.body,
+                fontSize: Math.round(15 * safe.scale),
                 fontWeight: 600,
-                color: activeTheme.subtitleTextColor,
+                color: BTD_COLORS.softIceText,
+                boxShadow: '0 6px 16px rgba(7, 11, 20, 0.36)',
               }}
             >
               {episode.reconstructionNote}

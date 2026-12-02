@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { FacialExpression, FacialSpec, MouthShape } from '../../schema/rig';
 import { clamp, lerp } from '../core/prng';
-import { RIG_CADENCE, RIG_DIMENSIONS } from './rigConfig';
+import { HEAD_FACE_PRESET, RIG_CADENCE, RIG_DIMENSIONS } from './rigConfig';
 import type { SkinToneSpec } from './skinTones';
 
 export interface ResolvedFaceState {
@@ -25,14 +25,14 @@ interface MouthMetrics {
 }
 
 const MOUTH_SHAPES: Record<MouthShape, MouthMetrics> = {
-  neutral: { width: 19, height: 2, curve: 0, open: 0 },
-  tense: { width: 22, height: 2, curve: -0.15, open: 0 },
-  parted: { width: 14, height: 6.5, curve: -0.1, open: 0.55 },
-  worried: { width: 20, height: 2, curve: -0.65, open: 0 },
-  'soft-smile': { width: 22, height: 2, curve: 0.72, open: 0 },
-  'talk-a': { width: 18, height: 12.5, curve: 0.05, open: 1.0 },
-  'talk-o': { width: 12.5, height: 12, curve: 0, open: 0.95 },
-  'talk-e': { width: 22, height: 7.5, curve: 0.25, open: 0.72 },
+  neutral: { width: 26, height: 2.5, curve: 0, open: 0 },
+  tense: { width: 30, height: 2.5, curve: -0.18, open: 0 },
+  parted: { width: 20, height: 9.0, curve: -0.1, open: 0.55 },
+  worried: { width: 28, height: 2.5, curve: -0.68, open: 0 },
+  'soft-smile': { width: 30, height: 2.5, curve: 0.72, open: 0 },
+  'talk-a': { width: 25, height: 16.5, curve: 0.05, open: 1.0 },
+  'talk-o': { width: 17, height: 16.0, curve: 0, open: 0.95 },
+  'talk-e': { width: 30, height: 10.5, curve: 0.25, open: 0.72 },
 };
 
 function defaultMouthForExpression(expr: FacialExpression): MouthShape {
@@ -286,32 +286,33 @@ export function getCharacterFacialTexture(
   ctx.clearRect(0, 0, 512, 512);
   ctx.scale(2, 2);
 
+  const layout = HEAD_FACE_PRESET.facialLayout;
   const eyeColor = spec.eyeColor || '#1C1714';
   const browColor = spec.eyebrowColor || '#241B16';
-  const leftEyeX = 88;
-  const rightEyeX = 168;
-  const eyeY = 118;
+  const leftEyeX = layout.leftEyeX;
+  const rightEyeX = layout.rightEyeX;
+  const eyeY = layout.eyeY;
 
   // Subtle under-brow socket depth calibrated to skin tone
   ctx.fillStyle = skin.eyeSocketShade;
   ctx.beginPath();
-  ctx.ellipse(leftEyeX, eyeY + 1, 23, 15, 0, 0, Math.PI * 2);
-  ctx.ellipse(rightEyeX, eyeY + 1, 23, 15, 0, 0, Math.PI * 2);
+  ctx.ellipse(leftEyeX, eyeY + 1, layout.socketRx, layout.socketRy, 0, 0, Math.PI * 2);
+  ctx.ellipse(rightEyeX, eyeY + 1, layout.socketRx, layout.socketRy, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // --- 1. EYES WITH SEPARATE UPPER/LOWER EYELIDS & SACCADE PUPILS ---
   const drawEye = (cx: number, isLeft: boolean) => {
-    const rx = 12.5;
-    const ry = 13.5;
+    const rx = layout.eyeRx;
+    const ry = layout.eyeRy;
 
     if (state.upperEyelid > 0.86) {
       // Closed blink arc
       ctx.strokeStyle = eyeColor;
-      ctx.lineWidth = 5.5;
+      ctx.lineWidth = 6.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(cx - rx - 2, eyeY + 2);
-      ctx.quadraticCurveTo(cx, eyeY + 8, cx + rx + 2, eyeY + 2);
+      ctx.moveTo(cx - rx - 2, eyeY + 3);
+      ctx.quadraticCurveTo(cx, eyeY + 11, cx + rx + 2, eyeY + 3);
       ctx.stroke();
       return;
     }
@@ -319,9 +320,9 @@ export function getCharacterFacialTexture(
     ctx.save();
     // Clip visible eye opening between upperEyelid & lowerEyelid
     const topClipY = eyeY - ry + state.upperEyelid * (ry * 1.65);
-    const botClipY = eyeY + ry - state.lowerEyelid * (ry * 0.95);
+    const botClipY = eyeY + ry - state.lowerEyelid * (ry * 0.92);
     ctx.beginPath();
-    ctx.rect(cx - rx - 4, topClipY, (rx + 4) * 2, Math.max(2, botClipY - topClipY));
+    ctx.rect(cx - rx - 5, topClipY, (rx + 5) * 2, Math.max(2.5, botClipY - topClipY));
     ctx.clip();
 
     // Crisp sclera (essential for readability on medium-to-dark skin tones)
@@ -330,38 +331,44 @@ export function getCharacterFacialTexture(
     ctx.ellipse(cx, eyeY, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Iris + pupil shifted by gaze saccade
-    const px = cx + state.gazeX * 5.2;
-    const py = eyeY + state.gazeY * 3.5;
+    // Iris + pupil shifted by gaze saccade (clamped cleanly inside sclera)
+    const px = cx + state.gazeX * layout.gazeTravelX;
+    const py = eyeY + state.gazeY * layout.gazeTravelY;
     ctx.fillStyle = eyeColor;
     ctx.beginPath();
-    ctx.ellipse(px, py, 7.6, 8.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, py, layout.irisRx, layout.irisRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Crisp documentary catchlight
-    ctx.fillStyle = 'rgba(255, 253, 246, 0.9)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
     ctx.beginPath();
-    ctx.arc(px + 2.6, py - 3.2, 2.5, 0, Math.PI * 2);
+    ctx.arc(
+      px + layout.catchlightOffsetX,
+      py + layout.catchlightOffsetY,
+      layout.catchlightRadius,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
     ctx.restore();
 
     // Upper eyelid crease line (tilts subtly with inner/outer brow tension)
-    const tilt = (state.innerBrowLift - state.outerBrowLift) * 2.2 * (isLeft ? 1 : -1);
+    const tilt = (state.innerBrowLift - state.outerBrowLift) * 2.8 * (isLeft ? 1 : -1);
     ctx.strokeStyle = eyeColor;
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 5.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - rx - 2, topClipY + 1 - tilt * 0.5);
-    ctx.quadraticCurveTo(cx, topClipY - 2, cx + rx + 2, topClipY + 1 + tilt * 0.5);
+    ctx.moveTo(cx - rx - 2.5, topClipY + 1.5 - tilt * 0.5);
+    ctx.quadraticCurveTo(cx, topClipY - 2.5, cx + rx + 2.5, topClipY + 1.5 + tilt * 0.5);
     ctx.stroke();
 
     // Lower eyelid squint line (warm smile / intense focus)
     if (state.lowerEyelid > 0.16) {
       ctx.strokeStyle = skin.noseLineColor;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.6;
       ctx.beginPath();
       ctx.moveTo(cx - rx, botClipY);
-      ctx.quadraticCurveTo(cx, botClipY - state.lowerEyelid * 4, cx + rx, botClipY);
+      ctx.quadraticCurveTo(cx, botClipY - state.lowerEyelid * 5, cx + rx, botClipY);
       ctx.stroke();
     }
   };
@@ -371,76 +378,77 @@ export function getCharacterFacialTexture(
 
   // --- 2. TWO-SEGMENT EYEBROWS (Inner + Outer Brow Articulation) ---
   ctx.strokeStyle = browColor;
-  ctx.lineWidth = state.innerBrowLift < -0.4 ? 8.5 : 7.2;
+  ctx.lineWidth =
+    state.innerBrowLift < -0.4 ? layout.browFurrowLineWidth : layout.browLineWidth;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  const baseBrowY = 89;
-  const innerY = baseBrowY - state.innerBrowLift * 12;
-  const outerY = baseBrowY - state.outerBrowLift * 11;
-  const midY = (innerY + outerY) * 0.5 - 4.5 - Math.max(0, state.innerBrowLift) * 2;
+  const baseBrowY = layout.browBaseY;
+  const innerY = baseBrowY - state.innerBrowLift * layout.browInnerLiftAmp;
+  const outerY = baseBrowY - state.outerBrowLift * layout.browOuterLiftAmp;
+  const midY = (innerY + outerY) * 0.5 - 5.5 - Math.max(0, state.innerBrowLift) * 2.5;
 
   // Left 2-segment brow (outer -> arch mid -> inner)
   ctx.beginPath();
-  ctx.moveTo(64, outerY);
-  ctx.lineTo(86, midY);
-  ctx.lineTo(111, innerY);
+  ctx.moveTo(layout.browLeftOuterX, outerY);
+  ctx.lineTo(layout.browLeftMidX, midY);
+  ctx.lineTo(layout.browLeftInnerX, innerY);
   // Right 2-segment brow (inner -> arch mid -> outer)
-  ctx.moveTo(145, innerY);
-  ctx.lineTo(170, midY);
-  ctx.lineTo(192, outerY);
+  ctx.moveTo(layout.browRightInnerX, innerY);
+  ctx.lineTo(layout.browRightMidX, midY);
+  ctx.lineTo(layout.browRightOuterX, outerY);
   ctx.stroke();
 
   // --- 3. CALIBRATED NOSE BRIDGE ---
   ctx.strokeStyle = skin.noseLineColor;
-  ctx.lineWidth = 3.8;
+  ctx.lineWidth = layout.noseLineWidth;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(128, 121);
-  ctx.lineTo(123, 148);
-  ctx.lineTo(133, 150);
+  ctx.moveTo(128, layout.noseTopY);
+  ctx.lineTo(layout.noseTipX, layout.noseTipY);
+  ctx.lineTo(layout.noseBaseX, layout.noseBaseY);
   ctx.stroke();
 
   // --- 4. AGE / FURROW LINES ---
   if (spec.ageLines || state.innerBrowLift < -0.45 || state.innerBrowLift > 0.45) {
     ctx.strokeStyle = skin.ageLineColor;
-    ctx.lineWidth = 2.8;
+    ctx.lineWidth = 3.2;
     if (spec.ageLines) {
       ctx.beginPath();
-      ctx.moveTo(86, 65);
-      ctx.lineTo(170, 65);
-      ctx.moveTo(96, 73);
-      ctx.lineTo(160, 73);
+      ctx.moveTo(72, layout.foreheadLineTopY);
+      ctx.lineTo(184, layout.foreheadLineTopY);
+      ctx.moveTo(86, layout.foreheadLineBotY);
+      ctx.lineTo(170, layout.foreheadLineBotY);
       ctx.stroke();
     }
     if (state.innerBrowLift < -0.42) {
       ctx.beginPath();
-      ctx.moveTo(122, 88);
-      ctx.lineTo(122, 102);
-      ctx.moveTo(134, 88);
-      ctx.lineTo(134, 102);
+      ctx.moveTo(121, layout.glabellaTopY);
+      ctx.lineTo(121, layout.glabellaBotY);
+      ctx.moveTo(135, layout.glabellaTopY);
+      ctx.lineTo(135, layout.glabellaBotY);
       ctx.stroke();
     }
   }
 
   // --- 5. SMOOTH-MORPHED MOUTH ---
-  const mouthY = 186;
+  const mouthY = layout.mouthY;
   ctx.strokeStyle = skin.lipStrokeColor;
   ctx.fillStyle = skin.lipFillColor;
-  ctx.lineWidth = 5;
+  ctx.lineWidth = layout.mouthLineWidth;
   ctx.lineCap = 'round';
 
   if (state.mouthOpen > 0.18) {
     const rw = state.mouthWidth;
-    const rh = Math.max(3, state.mouthHeight * state.mouthOpen);
+    const rh = Math.max(4, state.mouthHeight * state.mouthOpen);
     ctx.beginPath();
     ctx.ellipse(128, mouthY, rw, rh, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else {
     const halfW = state.mouthWidth;
-    const ctrlY = mouthY + state.mouthCurve * 13;
-    const endY = mouthY - state.mouthCurve * 3.5;
+    const ctrlY = mouthY + state.mouthCurve * layout.mouthCurveAmp;
+    const endY = mouthY - state.mouthCurve * layout.mouthEndAmp;
     ctx.beginPath();
     ctx.moveTo(128 - halfW, endY);
     ctx.quadraticCurveTo(128, ctrlY, 128 + halfW, endY);
@@ -452,17 +460,17 @@ export function getCharacterFacialTexture(
     ctx.fillStyle = spec.beardColor || browColor;
     ctx.beginPath();
     if (spec.mustache === 'full') {
-      ctx.moveTo(86, 177);
-      ctx.quadraticCurveTo(128, 154, 170, 177);
-      ctx.quadraticCurveTo(128, 188, 86, 177);
+      ctx.moveTo(74, 186);
+      ctx.quadraticCurveTo(128, 158, 182, 186);
+      ctx.quadraticCurveTo(128, 198, 74, 186);
     } else if (spec.mustache === 'handlebar') {
-      ctx.moveTo(78, 174);
-      ctx.quadraticCurveTo(104, 160, 128, 168);
-      ctx.quadraticCurveTo(152, 160, 178, 174);
-      ctx.quadraticCurveTo(154, 184, 128, 178);
-      ctx.quadraticCurveTo(102, 184, 78, 174);
+      ctx.moveTo(64, 183);
+      ctx.quadraticCurveTo(96, 166, 128, 174);
+      ctx.quadraticCurveTo(160, 166, 192, 183);
+      ctx.quadraticCurveTo(162, 194, 128, 186);
+      ctx.quadraticCurveTo(94, 194, 64, 183);
     } else {
-      ctx.roundRect(108, 165, 40, 10, 4);
+      ctx.roundRect(100, 172, 56, 13, 5);
     }
     ctx.fill();
   }
@@ -470,31 +478,34 @@ export function getCharacterFacialTexture(
   // --- 7. GLASSES ---
   if (spec.glasses && spec.glasses !== 'none') {
     ctx.strokeStyle = '#2B241E';
-    ctx.lineWidth = 4.8;
+    ctx.lineWidth = layout.glassesStrokeWidth;
     if (spec.glasses === 'round-wire') {
+      const r = layout.glassesRoundRadius;
       ctx.fillStyle = 'rgba(235, 245, 255, 0.14)';
       ctx.beginPath();
-      ctx.arc(leftEyeX, eyeY, 27, 0, Math.PI * 2);
+      ctx.arc(leftEyeX, eyeY, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(rightEyeX, eyeY, 27, 0, Math.PI * 2);
+      ctx.arc(rightEyeX, eyeY, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(leftEyeX + 27, eyeY - 2);
-      ctx.lineTo(rightEyeX - 27, eyeY - 2);
+      ctx.moveTo(leftEyeX + r, eyeY - 2);
+      ctx.lineTo(rightEyeX - r, eyeY - 2);
       ctx.stroke();
     } else if (spec.glasses === 'rectangular') {
+      const hw = layout.glassesRectHalfW;
+      const hh = layout.glassesRectHalfH;
       ctx.fillStyle = 'rgba(235, 245, 255, 0.14)';
       ctx.beginPath();
-      ctx.roundRect(leftEyeX - 28, eyeY - 19, 56, 38, 6);
-      ctx.roundRect(rightEyeX - 28, eyeY - 19, 56, 38, 6);
+      ctx.roundRect(leftEyeX - hw, eyeY - hh, hw * 2, hh * 2, 8);
+      ctx.roundRect(rightEyeX - hw, eyeY - hh, hw * 2, hh * 2, 8);
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(leftEyeX + 28, eyeY - 2);
-      ctx.lineTo(rightEyeX - 28, eyeY - 2);
+      ctx.moveTo(leftEyeX + hw, eyeY - 2);
+      ctx.lineTo(rightEyeX - hw, eyeY - 2);
       ctx.stroke();
     }
   }

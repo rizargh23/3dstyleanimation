@@ -6,6 +6,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [3.3.0] — 2026-12-02
+
+**Balanced Head-Face Proportions, Official BTD Fajr Sky Brand System, Poppins/Inter Auto-Loader & Global Project Defaults** — locks the official visual brand guideline (`design/BeforeTheDawn-Brand-Identity.figcraft`), balanced character head-to-face proportions, and compact `"BTD"` UI tag as global engine defaults for all current and future projects.
+
+### Changed & Added
+- **Balanced Soft-Oval Head & Expressive Face Preset (`src/engine/character/rigConfig.ts`, `HeadAndFace.tsx`, `FacialDecal.ts`, `Headgear.tsx`):**
+  - Exported global `HEAD_FACE_PRESET` (`btd-balanced-v3.3`) and `HEAD_PROPORTION_SCALE` (`[0.88, 0.8667, 0.8958]`).
+  - Reduced head geometry from `[0.50, 0.60, 0.48]` (bevel `0.145`) to `[0.44, 0.52, 0.43]` (bevel `0.11`, `headOffsetY: 0.33`, proportional ears `[0.068, 0.128, 0.076]`) so head height sits cleanly below torso height (`0.58`).
+  - Enlarged & widened facial feature layout on `[0.40, 0.45]` planar front decal: inter-eye spacing `80px -> 104px`, eye radii `12.5×13.5 -> 17.5×19.0`, iris `7.6×8.8 -> 10.8×12.2`, wider 2-segment brows (`browBaseY: 89 -> 78`), fuller nose bridge, enlarged mouth/lip-sync shapes (`mouthY: 186 -> 196`, neutral half-width `19 -> 26`, `talk-a` `18×12.5 -> 25×16.5`), and re-aligned mustaches, glasses, and 3D beards with zero clipping across close-up, medium, and wide shots.
+- **Centralized Brand Design Tokens & Guaranteed Font Loading (`src/engine/core/brandTokens.ts`, `src/overlays/layout/BrandFonts.tsx`):**
+  - Centralized `BTD_COLORS` (Fajr Sky Palette: `#131B2E`, `#1B2740`, `#2E4369`, `#0E1525`, `#E8A86B`, `#D9856C`, `#A85B2A`, `#F6F3EE`, `#F4F6FA`, `#9BB0CE`, `#1A2338`, `#4A5A78`), `BTD_FONTS` (**Poppins** + **Inter**), `BTD_SUBTITLE_DEFAULTS`, `BTD_WATERMARK_DEFAULTS`, and `normalizeBrandTag()`.
+  - Added Remotion `delayRender`-safe `BrandFontsLoader` / `useBrandFonts()` so **Poppins** and **Inter** load deterministically before frame 0 renders (eliminating fallback to Arial/Segoe UI).
+- **Flagship `fajr-dawn` Theme & Harmonized Overlays (`themes.ts`, `Subtitles.tsx`, `EndCard.tsx`, `Cutaway2D.tsx`, `SafeArea.tsx`, `Callout3D.tsx`, `SpecCardView.tsx`, `StoryboardRunner.tsx`):**
+  - Added `'fajr-dawn'` as `DEFAULT_THEME_ID` and synchronized all 11 theme presets to Fajr Sky subtitle, accent, and cutaway tokens.
+  - Upgraded `Subtitles.tsx` to the official Clean Dark Pill style (`Poppins Bold 54px @ 1080w`, `#0E1525` @ 88%, `16px` radius, `#F4F6FA` text + `#E8A86B` highlight, `Y = 1240–1420px` safe zone).
+  - Upgraded `EndCard.tsx` to the Option D Split-Horizon lockup + Fajr Sky palette + `BTD` badge, and upgraded all 2D cutaways (`TacticalMapView`, `TimelineView`, `SourceArchiveView`, `SpecCardView`, `Callout3D`) to Morning Mist / Fajr Twilight + Poppins/Inter.
+  - Standardized UI corner watermark to `"BTD"` (`X = 48px, Y = 240px @ 9:16`), automatically normalizing legacy `"BeforeTheDawn"` / `"@BeforeTheDawn"` labels to `"BTD"`.
+- **Next-Project Defaults & Starter Template (`src/schema/builders.ts`, `src/storyboards/episode-template.ts`):**
+  - Added `createEpisodeStoryboard()` builder and canonical `BTD_EPISODE_TEMPLATE_916` starter so every new episode automatically inherits `fajr-dawn`, `"BTD"` watermark, Poppins/Inter fonts, and balanced v3.3 character proportions.
+
+### Verification
+- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 Biome errors across 101 files, 38/38 unit tests passing**.
+
+---
+
 ## [3.2.0] — 2026-12-01
 
 **Hard-Surface, Vehicle & Technology History Module** — expands the engine beyond character-driven historical dioramas into **Aviation & Aerospace**, **Gadgets/Computing/Micro-Tech**, **Maritime & Naval Tech**, and **Military & Industrial Tech**, unified under the exact same chromatic cel-shaded + crisp outline visual DNA with 100% backward compatibility.

@@ -1,10 +1,11 @@
 import type React from 'react';
+import { BTD_FONTS } from '../../engine/core/brandTokens';
 import type { Cutaway2DSpec } from '../../schema/storyboard';
 import type { SafeAreaMetrics } from '../layout/SafeArea';
 import type { CutawayColorScheme } from './Cutaway2D';
 
 /**
- * Responsive Primary-Source Archival Quotation Card (Theme-Adaptive).
+ * Responsive Primary-Source Archival Quotation Card (Theme-Adaptive — BTD Poppins + Inter).
  */
 export const SourceArchiveView: React.FC<{
   spec: Cutaway2DSpec;
@@ -19,29 +20,32 @@ export const SourceArchiveView: React.FC<{
       style={{
         position: 'absolute',
         top: isLandscape ? Math.round(310 * safe.scale) : Math.round(520 * safe.scale),
-        left: isLandscape ? Math.round(180 * safe.scale) : Math.round(96 * safe.scale),
+        left: isLandscape ? Math.round(180 * safe.scale) : Math.round(88 * safe.scale),
         right: isLandscape ? Math.round(180 * safe.scale) : Math.round(112 * safe.scale),
-        padding: `${Math.round(44 * safe.scale)}px ${Math.round(42 * safe.scale)}px`,
+        padding: `${Math.round(42 * safe.scale)}px ${Math.round(40 * safe.scale)}px`,
         backgroundColor: colors.cardBg,
-        borderTop: `4px solid ${colors.borderOuter}`,
-        borderBottom: `4px solid ${colors.borderOuter}`,
+        border: `1.5px solid ${colors.isDark ? colors.accent : colors.borderOuter}`,
+        borderLeft: `6px solid ${colors.accent}`,
+        borderRadius: Math.round(16 * safe.scale),
         opacity: enter,
         transform: `translateY(${(1 - enter) * 20}px)`,
       }}
     >
       <div
         style={{
-          fontSize: Math.round(78 * safe.scale),
+          fontFamily: BTD_FONTS.display,
+          fontSize: Math.round(74 * safe.scale),
           lineHeight: 0.6,
           color: colors.accent,
-          opacity: 0.72,
+          opacity: 0.78,
         }}
       >
         “
       </div>
       <div
         style={{
-          fontSize: Math.round(38 * safe.scale),
+          fontFamily: BTD_FONTS.display,
+          fontSize: Math.round(34 * safe.scale),
           fontStyle: 'italic',
           lineHeight: 1.48,
           color: colors.ink,
@@ -53,11 +57,11 @@ export const SourceArchiveView: React.FC<{
       {spec.archiveSource ? (
         <div
           style={{
-            marginTop: Math.round(34 * safe.scale),
-            fontFamily: 'Segoe UI, Inter, sans-serif',
-            fontSize: Math.round(24 * safe.scale),
-            fontWeight: 700,
-            letterSpacing: '0.08em',
+            marginTop: Math.round(32 * safe.scale),
+            fontFamily: BTD_FONTS.body,
+            fontSize: Math.round(22 * safe.scale),
+            fontWeight: 600,
+            letterSpacing: '0.06em',
             color: colors.mutedInk,
             textTransform: 'uppercase',
           }}

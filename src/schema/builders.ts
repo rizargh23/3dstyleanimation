@@ -1,7 +1,15 @@
+import {
+  BTD_BRAND_TAG,
+  BTD_SERIES_TITLE,
+  BTD_TAGLINE,
+  normalizeBrandTag,
+} from '../engine/core/brandTokens';
+import { DEFAULT_THEME_ID } from '../engine/core/themes';
 import type {
   CameraKeyframe3D,
   Cutaway2DSpec,
   CutawayRevealStyle,
+  EpisodeStoryboard3D,
   LightingPresetId,
   SceneStage3D,
   SceneTransitionType,
@@ -67,6 +75,7 @@ export interface CompactSceneInput {
 }
 
 const THEME_DEFAULT_LIGHTING: Record<ThemePresetId, LightingPresetId> = {
+  'fajr-dawn': 'dusk-battlefield',
   'daylight-clean': 'desert-daylight',
   'warm-documentary': 'desert-daylight',
   'golden-hour': 'dusk-battlefield',
@@ -78,6 +87,42 @@ const THEME_DEFAULT_LIGHTING: Record<ThemePresetId, LightingPresetId> = {
   'hangar-tarmac': 'dusk-battlefield',
   'open-ocean': 'dusk-battlefield',
 };
+
+export type CompactEpisodeInput = Omit<
+  EpisodeStoryboard3D,
+  'seriesTitle' | 'tagline' | 'watermarkLabel' | 'theme' | 'shadowQuality' | 'fps' | 'width' | 'height'
+> & {
+  seriesTitle?: string;
+  tagline?: string;
+  watermarkLabel?: string;
+  theme?: ThemePresetId;
+  shadowQuality?: EpisodeStoryboard3D['shadowQuality'];
+  fps?: number;
+  width?: number;
+  height?: number;
+};
+
+/**
+ * Default BTD Project Storyboard Builder (v3.3).
+ * Automatically applies all locked global brand defaults for every new project without manual setup:
+ * - Fajr Sky default theme (`fajr-dawn`)
+ * - Compact corner brand tag `"BTD"` (normalized via `normalizeBrandTag()`)
+ * - Official split-horizon series title & tagline
+ * - Standard 9:16 vertical short-form canvas (`1080x1920`, `30 fps`, `standard` shadow budget)
+ */
+export function createEpisodeStoryboard(input: CompactEpisodeInput): EpisodeStoryboard3D {
+  return {
+    ...input,
+    seriesTitle: input.seriesTitle ?? BTD_SERIES_TITLE,
+    tagline: input.tagline ?? BTD_TAGLINE,
+    watermarkLabel: normalizeBrandTag(input.watermarkLabel ?? BTD_BRAND_TAG),
+    theme: input.theme ?? DEFAULT_THEME_ID,
+    shadowQuality: input.shadowQuality ?? 'standard',
+    fps: input.fps ?? 30,
+    width: input.width ?? 1080,
+    height: input.height ?? 1920,
+  };
+}
 
 /**
  * Token-efficient v3.2 3D Scene Builder.

@@ -1,10 +1,11 @@
 /**
- * Theme-Adaptive Color Grading, Lighting & Finishing Schema (v3.2)
- * Supports 6 historical documentary themes + 4 hard-surface / tech history environment themes:
- * `high-altitude-sky`, `studio-blueprint`, `hangar-tarmac`, and `open-ocean`.
+ * Theme-Adaptive Color Grading, Lighting & Finishing Schema (v3.3)
+ * Supports the flagship `fajr-dawn` BTD brand theme + 6 historical documentary themes
+ * + 4 hard-surface / tech history environment themes.
  */
 
 export type ThemePresetId =
+  | 'fajr-dawn'
   | 'daylight-clean'
   | 'warm-documentary'
   | 'golden-hour'
@@ -64,9 +65,11 @@ export interface ThemePaletteSpec {
   shaderRimIntensity: number;
   shaderRimPower: number;
   outlineColor: string;
-  // Editorial Overlays & Cutaway Accents
+  // Editorial Overlays & Cutaway Accents (synced to BTD Fajr Sky Brand Tokens)
   accentColor: string;
+  secondaryAccentColor?: string;
   subtitleTextColor: string;
+  subtitleHighlightColor?: string;
   subtitleBackdropColor: string;
   cutawayStyle: CutawayVisualTheme;
   cutawayPaperColor: string;

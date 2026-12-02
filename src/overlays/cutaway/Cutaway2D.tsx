@@ -1,7 +1,9 @@
 import type React from 'react';
 import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { BTD_COLORS, BTD_FONTS } from '../../engine/core/brandTokens';
 import type { Cutaway2DSpec, CutawayRevealStyle } from '../../schema/storyboard';
 import type { ThemePaletteSpec } from '../../schema/theme';
+import { useBrandFonts } from '../layout/BrandFonts';
 import { useSafeArea } from '../layout/SafeArea';
 import { SpecCardView } from '../tech/SpecCardView';
 import { computeCutawayTiming } from './cutawayTiming';
@@ -31,71 +33,73 @@ export interface CutawayColorScheme {
 
 export function resolveCutawayColors(theme?: ThemePaletteSpec): CutawayColorScheme {
   const style = theme?.cutawayStyle ?? 'parchment';
-  const accent = theme?.accentColor ?? '#C98532';
+  const darkAccent = theme?.accentColor ?? BTD_COLORS.fajrApricot;
 
   if (style === 'blueprint') {
+    // Fajr Twilight Mode (Official Brand Guidelines Page 5 — Dark Tactical / Spec Cutaway)
     return {
       isDark: true,
-      paper: theme?.cutawayPaperColor ?? '#132231',
-      ink: theme?.cutawayInkColor ?? '#DCEBF5',
-      mutedInk: 'rgba(186, 214, 232, 0.78)',
-      accent,
-      secondaryAccent: '#4FB3E8',
-      gridStroke: 'rgba(116, 186, 228, 0.14)',
-      borderOuter: 'rgba(126, 198, 238, 0.58)',
-      borderInner: 'rgba(232, 106, 58, 0.48)',
-      headerBg: 'rgba(9, 17, 25, 0.92)',
-      headerTitle: '#F2F8FC',
-      headerSubtitle: 'rgba(198, 222, 238, 0.84)',
-      cardBg: 'rgba(28, 52, 74, 0.45)',
-      cardHighlightBg: 'rgba(232, 106, 58, 0.18)',
-      hillFill: '#24415A',
-      waterFill: '#0C1A26',
-      markerHalo: '#132231',
+      paper: theme?.cutawayPaperColor ?? BTD_COLORS.deepFajrIndigo,
+      ink: theme?.cutawayInkColor ?? BTD_COLORS.cloudWhite,
+      mutedInk: BTD_COLORS.mistySkySlate,
+      accent: darkAccent,
+      secondaryAccent: theme?.secondaryAccentColor ?? BTD_COLORS.sunriseBlush,
+      gridStroke: 'rgba(155, 176, 206, 0.12)',
+      borderOuter: BTD_COLORS.fajrHorizonBlue,
+      borderInner: 'rgba(232, 168, 107, 0.42)',
+      headerBg: BTD_COLORS.twilightSlate,
+      headerTitle: BTD_COLORS.cloudWhite,
+      headerSubtitle: BTD_COLORS.mistySkySlate,
+      cardBg: BTD_COLORS.twilightSlate,
+      cardHighlightBg: 'rgba(232, 168, 107, 0.15)',
+      hillFill: '#243554',
+      waterFill: '#0E1525',
+      markerHalo: BTD_COLORS.deepFajrIndigo,
     };
   }
 
   if (style === 'clean-editorial') {
+    // Morning Mist Editorial Mode (Official Brand Guidelines Page 5 — Light AA Verified)
     return {
       isDark: false,
-      paper: theme?.cutawayPaperColor ?? '#F2F5F8',
-      ink: theme?.cutawayInkColor ?? '#1D2733',
-      mutedInk: '#4A5969',
-      accent,
-      secondaryAccent: '#C94B38',
-      gridStroke: 'rgba(30, 44, 62, 0.08)',
-      borderOuter: '#273545',
-      borderInner: 'rgba(43, 121, 184, 0.42)',
-      headerBg: 'rgba(20, 28, 38, 0.92)',
-      headerTitle: '#F7F9FB',
-      headerSubtitle: 'rgba(226, 234, 242, 0.84)',
-      cardBg: 'rgba(28, 42, 58, 0.06)',
-      cardHighlightBg: 'rgba(43, 121, 184, 0.12)',
-      hillFill: '#C5D0DA',
-      waterFill: '#3B6482',
-      markerHalo: '#F4F7FA',
+      paper: theme?.cutawayPaperColor ?? BTD_COLORS.morningMist,
+      ink: theme?.cutawayInkColor ?? BTD_COLORS.twilightInk,
+      mutedInk: BTD_COLORS.duskSlate,
+      accent: BTD_COLORS.warmTerracotta,
+      secondaryAccent: BTD_COLORS.sunriseBlush,
+      gridStroke: 'rgba(26, 35, 56, 0.08)',
+      borderOuter: BTD_COLORS.twilightInk,
+      borderInner: 'rgba(168, 91, 42, 0.42)',
+      headerBg: BTD_COLORS.twilightInk,
+      headerTitle: BTD_COLORS.cloudWhite,
+      headerSubtitle: BTD_COLORS.mistySkySlate,
+      cardBg: 'rgba(26, 35, 56, 0.05)',
+      cardHighlightBg: 'rgba(168, 91, 42, 0.11)',
+      hillFill: '#D4CFC5',
+      waterFill: '#2E4369',
+      markerHalo: BTD_COLORS.morningMist,
     };
   }
 
-  // Default archival parchment
+  // Archival Morning Mist Mode (Official Brand Guidelines Page 5 — Archival Map / Timeline Light)
   return {
     isDark: false,
-    paper: theme?.cutawayPaperColor ?? '#E9DCC0',
-    ink: theme?.cutawayInkColor ?? '#22160F',
-    mutedInk: '#5A3E29',
-    accent,
-    secondaryAccent: '#A53524',
-    gridStroke: 'rgba(78, 52, 30, 0.1)',
-    borderOuter: '#3B2718',
-    borderInner: 'rgba(165, 114, 48, 0.55)',
-    headerBg: 'rgba(24, 18, 15, 0.9)',
-    headerTitle: '#FBF3E0',
-    headerSubtitle: 'rgba(251, 243, 224, 0.82)',
-    cardBg: 'rgba(44, 29, 20, 0.08)',
-    cardHighlightBg: 'rgba(165, 53, 36, 0.14)',
-    hillFill: '#B79465',
-    waterFill: '#35556B',
-    markerHalo: '#F5EAD2',
+    paper: theme?.cutawayPaperColor ?? BTD_COLORS.morningMist,
+    ink: theme?.cutawayInkColor ?? BTD_COLORS.twilightInk,
+    mutedInk: BTD_COLORS.duskSlate,
+    accent: BTD_COLORS.warmTerracotta,
+    secondaryAccent: BTD_COLORS.warmTerracottaBar,
+    gridStroke: 'rgba(26, 35, 56, 0.09)',
+    borderOuter: BTD_COLORS.twilightInk,
+    borderInner: 'rgba(196, 122, 66, 0.48)',
+    headerBg: BTD_COLORS.twilightInk,
+    headerTitle: BTD_COLORS.cloudWhite,
+    headerSubtitle: BTD_COLORS.mistySkySlate,
+    cardBg: 'rgba(26, 35, 56, 0.06)',
+    cardHighlightBg: 'rgba(168, 91, 42, 0.12)',
+    hillFill: '#D6CAB8',
+    waterFill: '#2E4369',
+    markerHalo: BTD_COLORS.morningMist,
   };
 }
 
@@ -110,6 +114,7 @@ export const Cutaway2D: React.FC<{
   theme?: ThemePaletteSpec;
   revealStyle?: CutawayRevealStyle;
 }> = ({ spec, durationInFrames, theme, revealStyle }) => {
+  useBrandFonts();
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const safe = useSafeArea();
@@ -152,9 +157,7 @@ export const Cutaway2D: React.FC<{
         opacity: isFloatingBackdrop ? enter * timing.exitOpacity : timing.exitOpacity,
         clipPath: revealClipPath,
         transform: revealTransform,
-        fontFamily: colors.isDark
-          ? 'Segoe UI, Inter, sans-serif'
-          : 'Georgia, "Times New Roman", serif',
+        fontFamily: BTD_FONTS.display,
       }}
     >
       <svg
@@ -239,7 +242,7 @@ export const Cutaway2D: React.FC<{
         <rect x={0} y={0} width={width} height={height} fill="url(#cutawayVignette)" />
       </svg>
 
-      {/* Responsive Documentary Header Card */}
+      {/* Responsive Documentary Header Card (Rounded 14px + Cel-Shaded Bridge Border) */}
       <div
         style={{
           position: 'absolute',
@@ -248,38 +251,43 @@ export const Cutaway2D: React.FC<{
           right: safe.cutawayHeaderSide,
           padding: `${Math.round(22 * safe.scale)}px ${Math.round(28 * safe.scale)}px`,
           backgroundColor: colors.headerBg,
-          borderLeft: `6px solid ${colors.accent}`,
-          boxShadow: '0 12px 30px rgba(0,0,0,0.32)',
+          border: `1.5px solid ${colors.isDark ? colors.accent : colors.borderOuter}`,
+          borderLeft: `6px solid ${colors.isDark ? colors.accent : BTD_COLORS.fajrApricot}`,
+          borderRadius: Math.round(14 * safe.scale),
+          boxShadow: '0 12px 30px rgba(10, 14, 24, 0.34)',
         }}
       >
         <div
           style={{
-            fontFamily: 'Segoe UI, Inter, sans-serif',
-            fontSize: Math.round(20 * safe.scale),
+            fontFamily: BTD_FONTS.display,
+            fontSize: Math.round(19 * safe.scale),
             fontWeight: 700,
-            letterSpacing: '0.18em',
+            letterSpacing: '0.16em',
             textTransform: 'uppercase',
-            color: colors.accent,
+            color: BTD_COLORS.fajrApricot,
           }}
         >
           {spec.eraLabel}
         </div>
         <div
           style={{
-            fontSize: Math.round(42 * safe.scale),
+            fontFamily: BTD_FONTS.display,
+            fontSize: Math.round(38 * safe.scale),
             fontWeight: 700,
             color: colors.headerTitle,
             marginTop: 6,
+            lineHeight: 1.18,
           }}
         >
           {spec.title}
         </div>
         <div
           style={{
-            fontFamily: 'Segoe UI, Inter, sans-serif',
-            fontSize: Math.round(22 * safe.scale),
+            fontFamily: BTD_FONTS.body,
+            fontSize: Math.round(21 * safe.scale),
             color: colors.headerSubtitle,
-            marginTop: 4,
+            marginTop: 6,
+            lineHeight: 1.4,
           }}
         >
           {spec.subtitle}
@@ -298,7 +306,7 @@ export const Cutaway2D: React.FC<{
         <SpecCardView spec={spec} timing={timing} fps={fps} safe={safe} colors={colors} />
       ) : null}
 
-      {/* Archival Footnote */}
+      {/* Archival Footnote (Inter SemiBold — Mandatory Source Anchor) */}
       <div
         style={{
           position: 'absolute',
@@ -309,9 +317,10 @@ export const Cutaway2D: React.FC<{
               ? Math.round(120 * safe.scale)
               : safe.cutawayHeaderSide,
           textAlign: 'center',
-          fontFamily: 'Segoe UI, Inter, sans-serif',
-          fontSize: Math.round(20 * safe.scale),
-          fontStyle: 'italic',
+          fontFamily: BTD_FONTS.body,
+          fontSize: Math.round(19 * safe.scale),
+          fontWeight: 600,
+          letterSpacing: '0.03em',
           color: colors.mutedInk,
         }}
       >

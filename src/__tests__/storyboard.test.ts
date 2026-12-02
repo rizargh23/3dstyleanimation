@@ -4,9 +4,10 @@ import {
   CHARACTER_SHOWCASE_16X9,
   CHARACTER_SHOWCASE_916,
 } from '../storyboards/character-showcase';
+import { BTD_EPISODE_TEMPLATE_916 } from '../storyboards/episode-template';
 
 describe('storyboard schema validation & duration scheduling', () => {
-  it('validates built-in 9:16 and 16:9 showcase storyboards with zero errors', () => {
+  it('validates built-in 9:16, 16:9 showcase, and canonical BTD episode template with zero errors', () => {
     const res916 = validateStoryboard(CHARACTER_SHOWCASE_916);
     expect(res916.valid).toBe(true);
     expect(res916.issues.filter((i) => i.level === 'error')).toHaveLength(0);
@@ -15,6 +16,12 @@ describe('storyboard schema validation & duration scheduling', () => {
     const res169 = validateStoryboard(CHARACTER_SHOWCASE_16X9);
     expect(res169.valid).toBe(true);
     expect(computeEpisodeDurationInFrames(CHARACTER_SHOWCASE_16X9)).toBe(510);
+
+    const resTemplate = validateStoryboard(BTD_EPISODE_TEMPLATE_916);
+    expect(resTemplate.valid).toBe(true);
+    expect(resTemplate.issues.filter((i) => i.level === 'error')).toHaveLength(0);
+    expect(BTD_EPISODE_TEMPLATE_916.watermarkLabel).toBe('BTD');
+    expect(BTD_EPISODE_TEMPLATE_916.theme).toBe('fajr-dawn');
   });
 
   it('rejects facial characters in islamic-history episodes (Dual-Policy guardrail)', () => {

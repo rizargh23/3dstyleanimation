@@ -1,4 +1,4 @@
-# 3D Style Animation — Stylized Cel-Shaded Diorama & Tech History Engine (v3.2)
+# 3D Style Animation — Stylized Cel-Shaded Diorama & Tech History Engine (v3.3)
 
 A modular, theme-adaptive, **100% deterministic 3D Stylized Cel-Shaded Diorama & Hard-Surface Technology History Engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)**, tailored for both **9:16 vertical short-form** (`1080×1920`, TikTok / Instagram Reels / YouTube Shorts) and **16:9 widescreen documentaries** (`1920×1080`, 10–15 min YouTube essays) from a single data-driven engine.
 
@@ -80,22 +80,33 @@ npm run render:showcase:16x9
 
 ---
 
-## Key Engine Features (v3.2.0)
+## Key Engine Features (v3.3.0)
 
 > See full release notes in [`CHANGELOG.md`](CHANGELOG.md).
 
-### 0. Hard-Surface, Vehicle & Technology History Module (NEW in v3.2.0)
+### Brand Defaults, Balanced Head-Face Proportions & Next-Project Standard (NEW in v3.3.0)
+- **Balanced Soft-Oval Head & Expressive Face Preset (`HEAD_FACE_PRESET` in `src/engine/character/rigConfig.ts`):** Locked globally across all characters (`headSize: [0.44, 0.52, 0.43]`, ratio `1 : 1.182`, proportional ears, `HEAD_PROPORTION_SCALE` auto-fitting all 14 headgear styles & 3D beards with zero clipping, and enlarged well-spaced facial layout on `[0.40, 0.45]` decal: inter-eye `104px`, eyes `17.5×19.0`, wider 2-segment brows, expressive mouth/lip-sync).
+- **Centralized Brand Design Tokens (`src/engine/core/brandTokens.ts`):** Derived from the official brand guideline (`design/BeforeTheDawn-Brand-Identity.figcraft`):
+  - **Fajr Sky Palette (WCAG AA/AAA verified):** Deep Fajr Indigo `#131B2E`, Twilight Slate `#1B2740`, Fajr Horizon Blue `#2E4369`, Fajr Apricot `#E8A86B`, Sunrise Blush `#D9856C`, Warm Terracotta `#A85B2A`, Morning Mist `#F6F3EE`, Cloud White `#F4F6FA`, Misty Sky Slate `#9BB0CE`, Twilight Ink `#1A2338`.
+  - **Flagship Default Theme (`fajr-dawn`):** 11 total calibrated themes (`fajr-dawn` + 6 historical + 4 tech) all synchronized to Fajr Sky UI/subtitle/cutaway tokens.
+  - **Guaranteed Typography (`BrandFontsLoader`):** Remotion `delayRender`-safe loader for **Poppins** (Display / Logo / Subtitles) and **Inter** (Body / Citations) with zero silent fallback to Arial/Segoe UI.
+  - **Clean Dark Pill 9:16 Subtitles (`Subtitles.tsx`):** Poppins Bold `54px @ 1080w`, `#0E1525` @ 88% backdrop, `16px` radius, `#F4F6FA` text + `#E8A86B` active keyword highlight inside `Y = 1240–1420px` safe zone.
+  - **Compact UI Brand Tag (`"BTD"`):** Locked as default corner watermark (`X = 48px, Y = 240px @ 9:16`) via `BTD_BRAND_TAG` and `normalizeBrandTag()` (automatically normalizing legacy `"BeforeTheDawn"` / `"@BeforeTheDawn"` UI tags to `"BTD"`).
+  - **Zero-Setup New Project Defaults (`createEpisodeStoryboard()` & `src/storyboards/episode-template.ts`):** Every new project automatically inherits `fajr-dawn`, `"BTD"` watermark, Poppins/Inter auto-loading, and balanced v3.3 character proportions.
+
+### 0. Hard-Surface, Vehicle & Technology History Module (v3.2.0)
 - **Dual-Pipeline Hard-Surface Shading (`src/engine/hard-surface/`):** Procedural parametric geometry (`HardSurfaceMesh` + `EdgesGeometry` crease lines + `panel-lines`/`circuit-pcb` textures) AND Remotion-safe **GLB/GLTF Auto-Toon Material Injector** (`GltfToonAsset` + `injectAutoToonMaterials`) that auto-converts external `.glb` models into unified cel-shading + outlines while exposing `namedNodes` for animation.
 - **7 Parametric Aviation Blueprints (`src/engine/vehicles/aviation/`):** `f22` (F-22 Raptor), `f35` (F-35 Lightning II + STOVL lift-fan/swivel nozzle), `j20` (Chengdu J-20 active canards & ventral strakes), `su57` (Sukhoi Su-57 blended body & LEVCON), `b2` (Northrop B-2 Spirit tailless W-sawtooth flying-wing, dorsal intakes, over-wing exhaust troughs, wingtip split drag rudders, dual rotary bomb bays), `b777` (Boeing 777 twin massive turbofans, 6-wheel bogies, raked/folding tips), and `a380` (Airbus A380 full double-deck, 4 engines, wingtip fences).
 - **Gadgets, Exploded View & Real-Time Cutaway (`src/engine/tech/`):** `ExplodedViewPart` (`explodeFactor: 0 → 1`), real-time Three.js `CutawayClipGroup` cross-section planes (`gl={{ localClippingEnabled: true }}`), dynamic OLED CanvasTexture screen, PCB circuit pulses, `turbofan-engine`, `microchip-pcb`, `satellite`, `FlightPathController` (auto-banking 3D spline + formation flying), and `ScaleComparisonRig` (exact real-world meter ruler stage).
 - **Maritime & Ground Tech (`src/engine/vehicles/{maritime,ground}/`):** Procedural cel-shaded `StylizedOceanSurface` + V-shaped bow wake, `destroyer`, `aircraft-carrier`, `nuclear-submarine`, `mbt-tank` (360° turret + recoil), `sam-launcher`, `radar-station`, and `uav-drone`.
 - **Tech VFX, 3D-Anchored Callouts & Tech Camera Modes (`src/engine/vfx/`, `src/overlays/tech/`):** `afterburner`, `contrails`, `mach-cone`, `radar-pulse` / `stealth-deflect`, `airflow` streamlines, `flares`, `muzzle-flash`, `Callout3DOverlay` (millimeter-accurate 3D→2D leader lines docked cleanly in 9:16 Safe Zone), `spec-card` 2D comparison cutaway, 4 new tech environments (`high-altitude-sky`, `studio-blueprint`, `hangar-tarmac`, `open-ocean`), and 5 new camera modes (`chase-cam`, `wingman-cam`, `high-speed-flyby`, `macro-orbit`, `blueprint-ortho-transition`).
 
-### 1. 10 Theme-Adaptive Color Grading & Lighting Presets (`src/engine/core/themes.ts`)
-Select a visual tone declaratively via `episode.theme` or per-scene `scene.theme` — never locked to dark/night moods:
+### 1. 11 Theme-Adaptive Color Grading & Lighting Presets (`src/engine/core/themes.ts`)
+Select a visual tone declaratively via `episode.theme` or per-scene `scene.theme` (default: `fajr-dawn`) — never locked to dark/night moods:
 
 | Theme Preset | Atmosphere & Sky | Lighting & Shadow Ramp | Cutaway Style |
 | :--- | :--- | :--- | :--- |
+| `fajr-dawn` *(Default)* | Deep Fajr Indigo `#131B2E` → Sunrise Blush horizon | Warm Fajr Apricot rim + Twilight shadows | `blueprint` (Fajr Twilight) |
 | `daylight-clean` | Crisp sky blue + bright horizon | Clean neutral daylight + cool slate shadow | `clean-editorial` |
 | `warm-documentary` | Warm desert-cream gradient | Golden-cream key + soft umber shadow | `parchment` |
 | `golden-hour` | Deep twilight zenith + amber horizon | Low warm sun + plum-slate shadow | `parchment` |
@@ -103,8 +114,8 @@ Select a visual tone declaratively via `episode.theme` or per-scene `scene.theme
 | `editorial-pastel` | Soft airy daylight studio | High-key soft fill + muted lavender-slate shadow | `clean-editorial` |
 | `moody-crisis` | Night teal-slate + warm amber rim | Practical volumetric cones + deep teal shadow | `blueprint` |
 
-### 2. Soft-Oval Head, 9 Calibrated Skin Tones & Dual-Policy Rig (`src/engine/character/`)
-- **Soft-Oval Tapered Head (`HeadAndFace.tsx`):** Smoothly tapered chin (`1 : 1.20` ratio), rounded crown, minimalist ears synchronized to skin tone, and averaged vertex normals for clean unbroken cel outlines.
+### 2. Balanced Soft-Oval Head, 9 Calibrated Skin Tones & Dual-Policy Rig (`src/engine/character/`)
+- **Balanced Soft-Oval Head-Face Preset v3.3 (`rigConfig.ts`, `HeadAndFace.tsx`):** Compact tapered head (`0.44 × 0.52 × 0.43`, ratio `1 : 1.182`), proportional ears synchronized to skin tone, `HEAD_PROPORTION_SCALE` auto-scaling all headgear & 3D beards cleanly, and averaged vertex normals for unbroken cel outlines.
 - **9 Curated Stylized Skin Tones (`skinTones.ts`):** `porcelain`, `fair-cool`, `fair-warm`, `light-olive`, `medium-tan`, `golden-brown`, `warm-brown`, `deep-brown`, `rich-ebony` (+ `'custom'` hex override), calibrated with GLSL highlight clamping (zero washed-out white faces) and warm chromatic shadow ramps.
 - **Dual-Policy Head Modes:**
   - `headMode: 'faceless'` — 100% blank stylized 3D head for religious/culturally restricted storytelling (validated at runtime by `validateStoryboard()`).

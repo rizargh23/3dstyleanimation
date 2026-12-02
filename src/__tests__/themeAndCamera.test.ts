@@ -9,6 +9,7 @@ import type { CameraKeyframe3D } from '../schema/storyboard';
 import type { ThemePresetId } from '../schema/theme';
 
 const ALL_THEME_IDS: ThemePresetId[] = [
+  'fajr-dawn',
   'daylight-clean',
   'warm-documentary',
   'golden-hour',
@@ -41,7 +42,8 @@ describe('v3.0 theme presets, skin tones, facial state, and camera director', ()
       expect(theme.finishing.vignetteOpacity).toBeLessThanOrEqual(0.5);
     }
 
-    // Legacy LightingPresetId fallback preserves backward compatibility
+    // Legacy LightingPresetId fallback preserves backward compatibility; bare default uses fajr-dawn
+    expect(resolveThemeSpec().id).toBe('fajr-dawn');
     expect(resolveThemeSpec(undefined, 'desert-daylight').id).toBe('warm-documentary');
     expect(resolveThemeSpec(undefined, 'night-moonlight').id).toBe('moody-crisis');
     expect(resolveThemeSpec('editorial-pastel', 'night-moonlight').id).toBe('editorial-pastel');

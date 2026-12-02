@@ -1,5 +1,6 @@
 import type React from 'react';
 import { spring } from 'remotion';
+import { BTD_FONTS } from '../../engine/core/brandTokens';
 import type { Cutaway2DSpec } from '../../schema/storyboard';
 import type { CutawayColorScheme } from '../cutaway/Cutaway2D';
 import type { CutawayTimingState } from '../cutaway/cutawayTiming';
@@ -46,8 +47,9 @@ export const SpecCardView: React.FC<{
             style={{
               padding: `${Math.round(20 * safe.scale)}px ${Math.round(24 * safe.scale)}px`,
               backgroundColor: card.highlight ? colors.cardHighlightBg : colors.cardBg,
+              border: `1.5px solid ${card.highlight ? colors.accent : colors.borderOuter}`,
               borderLeft: `5px solid ${card.highlight ? colors.accent : colors.borderOuter}`,
-              borderRadius: 8,
+              borderRadius: Math.round(14 * safe.scale),
               opacity: pop,
               transform: `translateY(${((1 - pop) * 20).toFixed(1)}px)`,
             }}
@@ -55,9 +57,9 @@ export const SpecCardView: React.FC<{
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <div
                 style={{
-                  fontFamily: 'Segoe UI, Inter, sans-serif',
-                  fontSize: Math.round(30 * safe.scale),
-                  fontWeight: 800,
+                  fontFamily: BTD_FONTS.display,
+                  fontSize: Math.round(28 * safe.scale),
+                  fontWeight: 700,
                   color: colors.ink,
                 }}
               >
@@ -66,9 +68,9 @@ export const SpecCardView: React.FC<{
               {card.tag ? (
                 <div
                   style={{
-                    fontFamily: 'Segoe UI, Inter, sans-serif',
-                    fontSize: Math.round(17 * safe.scale),
-                    fontWeight: 800,
+                    fontFamily: BTD_FONTS.display,
+                    fontSize: Math.round(16 * safe.scale),
+                    fontWeight: 700,
                     letterSpacing: '0.12em',
                     color: colors.accent,
                     textTransform: 'uppercase',
@@ -93,13 +95,13 @@ export const SpecCardView: React.FC<{
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
-                      fontFamily: 'Segoe UI, Inter, sans-serif',
+                      fontFamily: BTD_FONTS.body,
                       fontSize: Math.round(20 * safe.scale),
                       color: colors.mutedInk,
                     }}
                   >
                     <span>{m.label}</span>
-                    <span style={{ fontWeight: 800, color: colors.ink }}>{m.value}</span>
+                    <span style={{ fontWeight: 700, color: colors.ink }}>{m.value}</span>
                   </div>
                   {m.barRatio !== undefined ? (
                     <div

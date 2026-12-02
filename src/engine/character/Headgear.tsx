@@ -25,10 +25,10 @@ export const BeardMesh3D: React.FC<{
   if (beard === 'trimmed') {
     return (
       <OutlinedRoundedBox
-        args={[0.45, 0.22, 0.19]}
+        args={[0.45, 0.21, 0.19]}
         radius={0.065}
         color={color}
-        position={[0, -0.25, 0.16]}
+        position={[0, -0.265, 0.16]}
         outlineThickness={0.013}
       />
     );
@@ -36,17 +36,17 @@ export const BeardMesh3D: React.FC<{
   return (
     <group>
       <OutlinedRoundedBox
-        args={[0.47, 0.34, 0.2]}
+        args={[0.47, 0.3, 0.2]}
         radius={0.085}
         color={color}
-        position={[0, -0.3, 0.17]}
+        position={[0, -0.32, 0.17]}
         outlineThickness={0.013}
       />
       <OutlinedRoundedBox
         args={[0.34, 0.18, 0.15]}
         radius={0.065}
         color={color}
-        position={[0, -0.46, 0.16]}
+        position={[0, -0.47, 0.16]}
         outlineThickness={0.012}
       />
     </group>

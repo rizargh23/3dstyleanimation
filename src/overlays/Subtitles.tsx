@@ -1,15 +1,23 @@
 import type React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import {
+  BTD_COLORS,
+  BTD_SUBTITLE_DEFAULTS,
+} from '../engine/core/brandTokens';
 import type { SubtitleChunkSpec } from '../schema/storyboard';
 import type { ThemePaletteSpec } from '../schema/theme';
+import { useBrandFonts } from './layout/BrandFonts';
 import { useSafeArea } from './layout/SafeArea';
 
 export type SubtitleChunk = SubtitleChunkSpec;
 
 /**
- * Aspect-Ratio Agnostic Editorial Dynamic Subtitles (v3.0).
- * Theme-adaptive accent & soft gradient legibility band (works on both daylight-clean and moody-crisis),
- * plus automatic clean fade-out prior to EndCard so text never overlaps closing typography.
+ * Aspect-Ratio Agnostic Editorial Dynamic Subtitles (v3.3 — Official BTD Brand Spec).
+ * Implements `BeforeTheDawn-Brand-Identity.figcraft` Page 4:
+ * - Primary Typeface: Poppins Bold (700), 54px @ 1080w (2–4 words per chunk)
+ * - Clean Dark Pill backdrop: Deep Fajr Indigo `#0E1525` @ 88% opacity, 16px border radius
+ * - Cloud White `#F4F6FA` text + Fajr Apricot `#E8A86B` active keyword highlight (>14:1 contrast)
+ * - Safe-zone Y = 1240..1420px on 9:16 + automatic clean fade-out prior to EndCard
  */
 export const Subtitles: React.FC<{
   chunks: SubtitleChunk[];
@@ -19,6 +27,7 @@ export const Subtitles: React.FC<{
   /** Remaining frames until an upcoming EndCard (triggers smooth fade-out in final 0.28s) */
   fadeOutRemainingFrames?: number;
 }> = ({ chunks, defaultBadge, sceneTimeSec, theme, fadeOutRemainingFrames }) => {
+  useBrandFonts();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const safe = useSafeArea();
@@ -46,22 +55,23 @@ export const Subtitles: React.FC<{
 
   const badge = active.badge ?? defaultBadge;
   const words = active.text.split(' ');
-  const stroke = Math.max(2, Math.round(3 * safe.scale));
-  const accentColor = theme?.accentColor ?? '#F5C469';
-  const textColor = theme?.subtitleTextColor ?? '#FFFDF7';
-  const backdropColor = theme?.subtitleBackdropColor ?? 'rgba(16, 14, 14, 0.78)';
+  const s = safe.scale;
+  const accentColor = theme?.subtitleHighlightColor ?? theme?.accentColor ?? BTD_SUBTITLE_DEFAULTS.highlightColor;
+  const textColor = theme?.subtitleTextColor ?? BTD_SUBTITLE_DEFAULTS.textColor;
+  const backdropColor = theme?.subtitleBackdropColor ?? BTD_SUBTITLE_DEFAULTS.backdropColor;
 
   return (
     <>
-      {/* Subtle lower editorial legibility gradient band (adapts to bright & dark themes) */}
+      {/* Subtle lower editorial legibility scrim (keeps high contrast across bright desert & dark scenes) */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           right: 0,
           bottom: 0,
-          height: safe.orientation === 'portrait' ? '30%' : '26%',
-          background: `linear-gradient(to top, ${backdropColor} 0%, rgba(0, 0, 0, 0) 100%)`,
+          height: safe.orientation === 'portrait' ? '34%' : '26%',
+          background:
+            'linear-gradient(to top, rgba(14, 21, 37, 0.56) 0%, rgba(14, 21, 37, 0) 100%)',
           opacity: 0.72 * endFade,
           pointerEvents: 'none',
         }}
@@ -77,42 +87,61 @@ export const Subtitles: React.FC<{
           flexDirection: 'column',
           alignItems: 'center',
           pointerEvents: 'none',
-          transform: `translateY(${(1 - pop) * 8 * safe.scale}px) scale(${0.97 + pop * 0.03})`,
+          transform: `translateY(${(1 - pop) * 8 * s}px) scale(${0.97 + pop * 0.03})`,
           opacity: Math.min(1, 0.55 + pop * 0.45) * endFade,
         }}
       >
         {badge ? (
           <div
             style={{
-              marginBottom: Math.round(14 * safe.scale),
-              padding: `${Math.round(7 * safe.scale)}px ${Math.round(20 * safe.scale)}px`,
-              backgroundColor: backdropColor,
-              border: `2px solid ${accentColor}`,
-              borderRadius: 8,
-              fontFamily: 'Segoe UI, Inter, sans-serif',
+              marginBottom: Math.round(14 * s),
+              padding: `${Math.round(7 * s)}px ${Math.round(18 * s)}px`,
+              backgroundColor: BTD_SUBTITLE_DEFAULTS.badgeBgColor,
+              border: `1.5px solid ${accentColor}`,
+              borderRadius: Math.round(BTD_SUBTITLE_DEFAULTS.badgeRadiusPx * s),
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: Math.round(10 * s),
+              fontFamily: BTD_SUBTITLE_DEFAULTS.badgeFontFamily,
               fontSize: safe.badgeFontSize,
-              fontWeight: 800,
-              letterSpacing: '0.16em',
+              fontWeight: 700,
+              letterSpacing: '0.13em',
               textTransform: 'uppercase',
-              color: '#F8E3B5',
-              boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
+              color: BTD_SUBTITLE_DEFAULTS.badgeTextColor,
+              boxShadow: '0 8px 20px rgba(7, 11, 20, 0.48)',
             }}
           >
-            {badge}
+            <span
+              style={{
+                width: Math.round(8 * s),
+                height: Math.round(8 * s),
+                borderRadius: 999,
+                backgroundColor: accentColor,
+                flexShrink: 0,
+              }}
+            />
+            <span>{badge}</span>
           </div>
         ) : null}
 
+        {/* Style A — Clean Dark Pill (Fajr Indigo #0E1525 @ 88%, 16px radius, Poppins Bold) */}
         <div
           style={{
+            display: 'inline-block',
+            maxWidth: '100%',
+            padding: `${Math.round(16 * s)}px ${Math.round(28 * s)}px`,
+            backgroundColor: backdropColor,
+            border: `1.5px solid ${BTD_SUBTITLE_DEFAULTS.borderColor}`,
+            borderRadius: Math.round(BTD_SUBTITLE_DEFAULTS.borderRadiusPx * s),
+            boxShadow: '0 12px 30px rgba(7, 11, 20, 0.56)',
             textAlign: 'center',
-            fontFamily: '"Arial Black", "Segoe UI", Inter, sans-serif',
+            fontFamily: BTD_SUBTITLE_DEFAULTS.fontFamily,
             fontSize: safe.subtitleFontSize,
-            fontWeight: 900,
-            lineHeight: 1.18,
-            letterSpacing: '0.02em',
+            fontWeight: BTD_SUBTITLE_DEFAULTS.fontWeight,
+            lineHeight: 1.2,
+            letterSpacing: '0.015em',
             textTransform: 'uppercase',
             color: textColor,
-            textShadow: `-${stroke}px -${stroke}px 0 #140F0D, ${stroke}px -${stroke}px 0 #140F0D, -${stroke}px ${stroke}px 0 #140F0D, ${stroke}px ${stroke}px 0 #140F0D, 0 8px 22px rgba(0,0,0,0.82)`,
           }}
         >
           {words.map((w, idx) => {
@@ -124,7 +153,10 @@ export const Subtitles: React.FC<{
               <span
                 key={`${w}-${idx}`}
                 style={{
-                  color: isHighlight ? '#F8CB69' : textColor,
+                  color: isHighlight ? accentColor : textColor,
+                  textShadow: isHighlight
+                    ? '0 2px 10px rgba(232, 168, 107, 0.24)'
+                    : '0 2px 8px rgba(14, 21, 37, 0.45)',
                 }}
               >
                 {w}
@@ -137,3 +169,5 @@ export const Subtitles: React.FC<{
     </>
   );
 };
+
+export { BTD_COLORS };

@@ -25,8 +25,11 @@ describe('FPS-independent cutawayTiming & multi-aspect SafeArea', () => {
   it('computes safe-area presets accurately for 9:16 portrait, 16:9 landscape, and 1:1 square', () => {
     const portrait = computeSafeArea(1080, 1920);
     expect(portrait.orientation).toBe('portrait');
-    expect(portrait.subtitleBottom).toBe(355);
+    expect(portrait.subtitleBottom).toBe(500);
+    expect(portrait.subtitleFontSize).toBe(54);
     expect(portrait.subtitleRight).toBe(132);
+    expect(portrait.hudTop).toBe(240);
+    expect(portrait.hudSide).toBe(48);
 
     const landscape = computeSafeArea(1920, 1080);
     expect(landscape.orientation).toBe('landscape');
@@ -39,6 +42,6 @@ describe('FPS-independent cutawayTiming & multi-aspect SafeArea', () => {
     // 4K vertical scales linearly by 2x
     const vertical4k = computeSafeArea(2160, 3840);
     expect(vertical4k.scale).toBe(2);
-    expect(vertical4k.subtitleBottom).toBe(710);
+    expect(vertical4k.subtitleBottom).toBe(1000);
   });
 });
