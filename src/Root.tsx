@@ -17,10 +17,15 @@ import {
   CHARACTER_SHOWCASE_16X9,
   CHARACTER_SHOWCASE_916,
 } from './storyboards/character-showcase';
+import { BTD_EPISODE_TEMPLATE_916 } from './storyboards/episode-template';
 import {
   PROTOTYPE_AVIATION_TECH_916,
   PROTOTYPE_GADGET_MECH_916,
 } from './storyboards/tech-prototypes';
+
+const EpisodeTemplate916Composition: React.FC = () => (
+  <StoryboardRunner episode={BTD_EPISODE_TEMPLATE_916} />
+);
 
 const Showcase916Composition: React.FC = () => (
   <StoryboardRunner episode={CHARACTER_SHOWCASE_916} />
@@ -33,6 +38,14 @@ const Showcase16x9Composition: React.FC = () => (
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="EpisodeTemplate916"
+        component={EpisodeTemplate916Composition}
+        durationInFrames={computeEpisodeDurationInFrames(BTD_EPISODE_TEMPLATE_916)}
+        fps={BTD_EPISODE_TEMPLATE_916.fps}
+        width={BTD_EPISODE_TEMPLATE_916.width}
+        height={BTD_EPISODE_TEMPLATE_916.height}
+      />
       <Composition
         id="CharacterShowcase916"
         component={Showcase916Composition}

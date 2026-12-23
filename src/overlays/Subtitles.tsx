@@ -240,6 +240,12 @@ export const Subtitles: React.FC<{
         <div
           style={{
             maxWidth: '100%',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            alignItems: 'baseline',
+            columnGap: Math.round(18 * s),
+            rowGap: Math.round(6 * s),
             textAlign: 'center',
             fontFamily: BTD_SUBTITLE_DEFAULTS.fontFamily,
             fontSize: Math.round(safe.subtitleFontSize * 1.06),
@@ -260,7 +266,6 @@ export const Subtitles: React.FC<{
                 key={`${w}-${idx}`}
                 style={{
                   display: 'inline-block',
-                  marginLeft: idx === 0 ? 0 : Math.round(10 * s),
                   color: isKey ? highlightColor : textColor,
                   transform: isCurrent
                     ? `scale(${BTD_SUBTITLE_DEFAULTS.activeWordScale})`
