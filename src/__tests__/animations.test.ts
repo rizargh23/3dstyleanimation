@@ -25,10 +25,15 @@ const ALL_ACTIONS: CharacterActionType[] = [
   'formationMarch',
   'operateValve',
   'inspectPanel',
+  'sitIdle',
+  'sitWrite',
+  'readDocument',
+  'handOverProp',
+  'somberPause',
 ];
 
-describe('deterministic character animations engine (v3.0)', () => {
-  it('computes finite, deterministic poses for all 15 action primitives including hipShiftX & eyeLead', () => {
+describe('deterministic character animations engine (v3.4)', () => {
+  it('computes finite, deterministic poses for all 20 action primitives including hipShiftX & eyeLead', () => {
     for (const action of ALL_ACTIONS) {
       const poseA = computeCharacterPose(action, 1.75, 0.3);
       const poseB = computeCharacterPose(action, 1.75, 0.3);

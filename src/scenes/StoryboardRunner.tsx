@@ -33,6 +33,7 @@ import { ArticulatedCamel } from '../engine/mounts/ArticulatedCamel';
 import { ArticulatedHorse } from '../engine/mounts/ArticulatedHorse';
 import { ArabianTent } from '../engine/props/ArabianTent';
 import { CampfireProp } from '../engine/props/CampfireProp';
+import { DiegeticDocumentProp } from '../engine/props/DiegeticDocumentProp';
 import {
   ControlPanelProp,
   PracticalLampProp,
@@ -219,6 +220,26 @@ const DeclarativePropRenderer: React.FC<{ prop: StagePropSpec; timeSec: number }
           coneRadius={prop.coneRadius}
         />
       );
+    case 'diegetic-document':
+      return (
+        <DiegeticDocumentProp
+          position={prop.position}
+          rotation={prop.rotation}
+          scale={prop.scale}
+          variant={prop.variant}
+          title={prop.title}
+          lines={prop.lines}
+          footnote={prop.footnote}
+          paperColor={prop.paperColor}
+          inkColor={prop.inkColor}
+          accentColor={prop.accentColor}
+          timeSec={timeSec}
+          revealStartSec={prop.revealStartSec}
+          revealEndSec={prop.revealEndSec}
+          revealProgress={prop.revealProgress}
+          showSeal={prop.showSeal}
+        />
+      );
     default:
       return null;
   }
@@ -361,13 +382,30 @@ const DeclarativeTechVfxRenderer: React.FC<{
   return <group rotation={vfx.rotation}>{content}</group>;
 };
 
+function resolveSpeakingWindowsForPlacement(
+  placement: CharacterPlacement,
+  subtitleChunks: StoryboardScene3D['subtitleChunks']
+): Array<[number, number]> | undefined {
+  if (placement.speakingWindows && placement.speakingWindows.length > 0) {
+    return placement.speakingWindows;
+  }
+  if (placement.speakingOverride !== undefined) {
+    return undefined;
+  }
+  const linked = subtitleChunks
+    .filter((c) => c.speakerCharacterId === placement.characterId)
+    .map((c): [number, number] => [c.startSec, c.endSec]);
+  return linked.length > 0 ? linked : undefined;
+}
+
 const DeclarativeMountRenderer: React.FC<{
   mount: StageMountSpec;
   rider?: CharacterPlacement;
   episode: EpisodeStoryboard3D;
+  subtitleChunks: StoryboardScene3D['subtitleChunks'];
   progress: number;
   timeSec: number;
-}> = ({ mount, rider, episode, progress, timeSec }) => {
+}> = ({ mount, rider, episode, subtitleChunks, progress, timeSec }) => {
   const { pos } = resolveMotionPos(
     mount.startPosition,
     mount.endPosition,
@@ -389,7 +427,9 @@ const DeclarativeMountRenderer: React.FC<{
         leftProp={rider.leftProp}
         lookAtTarget={rider.lookAtTarget}
         expressionOverride={rider.expressionOverride}
+        expressionCues={rider.expressionCues}
         speakingOverride={rider.speakingOverride}
+        speakingWindows={resolveSpeakingWindowsForPlacement(rider, subtitleChunks)}
         showContactShadow={false}
       />
     ) : null;
@@ -430,11 +470,14 @@ const StoryboardScene3DContent: React.FC<{
   durationInFrames: number;
   transitionImpulse?: CameraTransitionImpulse;
   renderSceneExtra?: StoryboardRunnerProps['renderSceneExtra'];
-}> = ({ episode, scene, durationInFrames, transitionImpulse, renderSceneExtra }) => {
-  const frame = useCurrentFrame(); // Local frame inside <Sequence layout="none">
+  /** v3.4 Optional freeze mode to hold the final 3D frame behind a blurred EndCard */
+  freezeAtEnd?: boolean;
+}> = ({ episode, scene, durationInFrames, transitionImpulse, renderSceneExtra, freezeAtEnd }) => {
+  const rawFrame = useCurrentFrame(); // Local frame inside <Sequence layout="none">
   const { fps } = useVideoConfig();
+  const frame = freezeAtEnd ? Math.max(0, durationInFrames - 1) : rawFrame;
   const timeSec = frame / fps;
-  const progress = Math.min(1, frame / Math.max(1, durationInFrames - 1));
+  const progress = freezeAtEnd ? 1 : Math.min(1, frame / Math.max(1, durationInFrames - 1));
 
   const stage = scene.stage;
   const terrain = stage?.terrain ?? { kind: 'desert-camp' };
@@ -529,6 +572,7 @@ const StoryboardScene3DContent: React.FC<{
           mount={mount}
           rider={mountedByMountId.get(mount.mountId)}
           episode={episode}
+          subtitleChunks={scene.subtitleChunks}
           progress={progress}
           timeSec={timeSec}
         />
@@ -564,7 +608,9 @@ const StoryboardScene3DContent: React.FC<{
             rightProp={placement.rightProp}
             leftProp={placement.leftProp}
             expressionOverride={placement.expressionOverride}
+            expressionCues={placement.expressionCues}
             speakingOverride={placement.speakingOverride}
+            speakingWindows={resolveSpeakingWindowsForPlacement(placement, scene.subtitleChunks)}
           />
         );
       })}
@@ -727,22 +773,42 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
       >
         {scheduled
           .filter((item) => !item.scene.cutaway2D)
-          .map((item) => (
-            <Sequence
-              key={item.scene.sceneId}
-              from={item.startFrame}
-              durationInFrames={item.durationInFrames}
-              layout="none"
-            >
-              <StoryboardScene3DContent
-                episode={episode}
-                scene={item.scene}
+          .map((item) => {
+            // v3.4 Frozen Blurred Last-Frame Backdrop for EndCard scenes
+            let renderScene = item.scene;
+            let renderDuration = item.durationInFrames;
+            let freezeAtEnd = false;
+
+            if (item.scene.isEndCard && item.scene.holdLastSceneBackdrop) {
+              for (let i = item.index - 1; i >= 0; i--) {
+                const candidate = scheduled[i];
+                if (!candidate.scene.cutaway2D && !candidate.scene.isEndCard) {
+                  renderScene = candidate.scene;
+                  renderDuration = candidate.durationInFrames;
+                  freezeAtEnd = true;
+                  break;
+                }
+              }
+            }
+
+            return (
+              <Sequence
+                key={item.scene.sceneId}
+                from={item.startFrame}
                 durationInFrames={item.durationInFrames}
-                transitionImpulse={transitionImpulse}
-                renderSceneExtra={renderSceneExtra}
-              />
-            </Sequence>
-          ))}
+                layout="none"
+              >
+                <StoryboardScene3DContent
+                  episode={episode}
+                  scene={renderScene}
+                  durationInFrames={renderDuration}
+                  transitionImpulse={freezeAtEnd ? undefined : transitionImpulse}
+                  renderSceneExtra={renderSceneExtra}
+                  freezeAtEnd={freezeAtEnd}
+                />
+              </Sequence>
+            );
+          })}
       </ThreeCanvas>
 
       {/* Hybrid 2D Cutaway Inserts (Theme-Adaptive: Map, Timeline, Archive & Spec-Card) */}
@@ -882,6 +948,7 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
             defaultBadge={activeScene.subtitleBadge}
             sceneTimeSec={localTimeSec}
             theme={activeTheme}
+            style={episode.subtitleStyle}
             fadeOutRemainingFrames={fadeOutRemainingFrames}
           />
         </Sequence>

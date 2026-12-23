@@ -6,6 +6,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [3.4.0] — 2026-12-23
+
+**Option 1 Clean No-Box Subtitles, Mid-Scene Facial Cues & 20 Actions, Diegetic 3D Document Reveal, OTS/Insert POV Cameras, Crease Lines, Interior Room Kit & Frozen Blurred EndCard** — expands expressive documentary storytelling and short-form vertical pacing with 100% deterministic `useCurrentFrame()` execution and full backward compatibility.
+
+### Added & Changed
+- **Option 1 Clean No-Box Stroke & Soft Shadow Subtitles (`src/overlays/Subtitles.tsx`, `src/engine/core/brandTokens.ts`, `src/schema/theme.ts`):**
+  - Made `'cinematic-stroke'` the new default `subtitleStyle` (zero heavy pill box; Poppins ExtraBold with crisp `#0E1525` stroke + soft deep shadow, Fajr Apricot `#E8A86B` keyword highlight, deterministic active-word cadence via `computeActiveWordIndex()`, and compact per-speaker badge with optional `badgeAccentColor`).
+  - Added selectable `SubtitleStyleId` presets (`'cinematic-stroke'`, `'subdued-karaoke'`, `'editorial-serif'`, `'inline-marker'`, `'clean-pill'`) and `speakerCharacterId` auto lip-sync linking on `SubtitleChunkSpec`.
+- **Packet A — Mid-Scene Acting, Asymmetric Brows & 5 New Documentary Actions (`FacialDecal.ts`, `CharacterRig.tsx`, `animations.ts`, `rig.ts`):**
+  - Added `expressionCues` (smooth deterministic mid-scene facial transitions, strictly `facial` headMode only — validated in `validateStoryboard()`), `speakingWindows` (`isSpeakingAtTime()`), and independent asymmetric eyebrows (`browAsymmetry` + left/right overrides).
+  - Added 5 new deterministic action primitives (20 total): `sitIdle`, `sitWrite`, `readDocument`, `handOverProp`, and `somberPause`.
+- **Packet B — OTS/Insert POV Camera Builders, Diegetic Document Reveal & Frozen EndCard Backdrop (`builders.ts`, `DiegeticDocumentProp.tsx`, `StoryboardRunner.tsx`, `EndCard.tsx`):**
+  - Added declarative `createOtsCamera()` and `createInsertPovCamera()` helpers for rapid 2–4s shot-reverse-shot dialogue and artifact close-ups.
+  - Added `DiegeticDocumentProp` (`kind: 'diegetic-document'`) with pooled `CanvasTexture` and deterministic progressive ink-reveal (`computeDocumentRevealProgress()`).
+  - Added `holdLastSceneBackdrop` (enabled by default in `createEndCardScene()` when no custom stage is supplied) so `EndCard` blurs the frozen final frame of the preceding 3D scene.
+- **Packet C — Optional Crease Lines, Interior Room Kit & 2 Interior Themes (`materials.tsx`, `InteriorRoomKit.tsx`, `SetDressing.tsx`, `themes.ts`):**
+  - Added cached `EdgesGeometry` crease line props (`creaseThresholdDeg`, `creaseOpacity`, `creaseColor`) to `OutlinedRoundedBox`.
+  - Added `InteriorRoomKit` (`stage.setDressing.interiorRoom`: wainscoting walls, time-of-day window + `VolumetricLightCone` light shaft, study desk/chair/candle, archive bookshelf) and 2 new interior themes (`'warm-study-afternoon'`, `'candlelit-interior-night'`, 13 themes total).
+
+### Verification
+- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 Biome errors across 104 files, 44/44 unit tests passing**.
+
+---
+
 ## [3.3.0] — 2026-12-02
 
 **Balanced Head-Face Proportions, Official BTD Fajr Sky Brand System, Poppins/Inter Auto-Loader & Global Project Defaults** — locks the official visual brand guideline (`design/BeforeTheDawn-Brand-Identity.figcraft`), balanced character head-to-face proportions, and compact `"BTD"` UI tag as global engine defaults for all current and future projects.

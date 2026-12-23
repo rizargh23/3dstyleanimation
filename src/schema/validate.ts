@@ -164,6 +164,23 @@ export function validateStoryboard(
           message: `mountedOnId "${pl.mountedOnId}" does not match any mount in scene.stage.mounts.`,
         });
       }
+      const charRef = episode.characters[pl.characterId];
+      if (charRef && charRef.headMode === 'faceless' && pl.expressionCues?.length) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.placements[${pIdx}].expressionCues`,
+          message: `Character "${pl.characterId}" uses headMode="faceless" and must not define expressionCues.`,
+        });
+      }
+      for (const [wIdx, win] of (pl.speakingWindows ?? []).entries()) {
+        if (win[1] <= win[0]) {
+          issues.push({
+            level: 'error',
+            path: `${prefix}.placements[${pIdx}].speakingWindows[${wIdx}]`,
+            message: `speakingWindow end (${win[1]}) must be greater than start (${win[0]}).`,
+          });
+        }
+      }
     });
 
     // Check v3.2 techEntities, flightPaths, techVfx, and callouts3D
@@ -253,6 +270,13 @@ export function validateStoryboard(
           level: 'warning',
           path: `${prefix}.subtitleChunks[${cIdx}]`,
           message: `Subtitle chunk ends (${chunk.endSec}s) past scene duration (${scene.durationSeconds}s).`,
+        });
+      }
+      if (chunk.speakerCharacterId && !episode.characters[chunk.speakerCharacterId]) {
+        issues.push({
+          level: 'warning',
+          path: `${prefix}.subtitleChunks[${cIdx}].speakerCharacterId`,
+          message: `speakerCharacterId "${chunk.speakerCharacterId}" does not match any declared character.`,
         });
       }
       prevEnd = chunk.endSec;

@@ -2,6 +2,7 @@ import type { EasingKind } from '../engine/core/prng';
 import type {
   CharacterActionType,
   CharacterReference3D,
+  ExpressionCue,
   FacialExpression,
   MountKind,
   PropType,
@@ -14,7 +15,7 @@ import type {
   TechEnvironmentOptions,
   TechVfxEvent,
 } from './tech';
-import type { ThemePresetId } from './theme';
+import type { SubtitleStyleId, ThemePresetId } from './theme';
 
 export * from './rig';
 export * from './tech';
@@ -100,7 +101,11 @@ export interface CharacterPlacement {
   leftProp?: PropType;
   lookAtTarget?: [number, number, number];
   expressionOverride?: FacialExpression;
+  /** v3.4 Mid-scene deterministic expression transitions (facial headMode only) */
+  expressionCues?: ExpressionCue[];
   speakingOverride?: boolean;
+  /** v3.4 Explicit [startSec, endSec] windows when the character's mouth animates */
+  speakingWindows?: Array<[number, number]>;
   mountedOnId?: string;
 }
 
@@ -158,7 +163,44 @@ export type StagePropSpec =
       color?: string;
       coneLength?: number;
       coneRadius?: number;
+    }
+  | {
+      kind: 'diegetic-document';
+      position: [number, number, number];
+      rotation?: [number, number, number];
+      scale?: number;
+      variant?: 'manuscript' | 'treaty' | 'map-sheet' | 'blueprint' | 'letter';
+      title?: string;
+      lines?: string[];
+      footnote?: string;
+      paperColor?: string;
+      inkColor?: string;
+      accentColor?: string;
+      /** Scene-relative second when progressive ink-reveal starts (default 0.25s) */
+      revealStartSec?: number;
+      /** Scene-relative second when progressive ink-reveal completes (default 2.4s) */
+      revealEndSec?: number;
+      /** Optional static progress override (0..1) */
+      revealProgress?: number;
+      showSeal?: boolean;
     };
+
+export interface InteriorRoomSpec {
+  position?: [number, number, number];
+  width?: number;
+  depth?: number;
+  height?: number;
+  wallColor?: string;
+  floorColor?: string;
+  trimColor?: string;
+  timeOfDay?: 'afternoon' | 'night' | 'fajr';
+  withWindow?: boolean;
+  windowSide?: 'left' | 'back' | 'right';
+  withWindowLightShaft?: boolean;
+  withDesk?: boolean;
+  deskPosition?: [number, number, number];
+  withBookshelf?: boolean;
+}
 
 export interface StageSetDressingSpec {
   /** Background modular wall panels (concrete/brick seams, vents, conduits, fusebox) */
@@ -192,6 +234,8 @@ export interface StageSetDressingSpec {
     z?: number;
     color?: string;
   };
+  /** v3.4 Modular Interior Documentary Room (walls, time-of-day window, light shaft, desk, bookshelf) */
+  interiorRoom?: InteriorRoomSpec;
 }
 
 export interface StageMountSpec {
@@ -314,6 +358,10 @@ export interface SubtitleChunkSpec {
   startSec: number;
   endSec: number;
   badge?: string;
+  /** v3.4 Optional per-speaker/category badge accent hex (harmonized with Fajr Sky palette) */
+  badgeAccentColor?: string;
+  /** v3.4 Optional characterId link to auto-sync mouth lip-sync windows when speakingWindows is omitted */
+  speakerCharacterId?: string;
 }
 
 export interface StoryboardScene3D {
@@ -344,6 +392,8 @@ export interface StoryboardScene3D {
   subtitleChunks: SubtitleChunkSpec[];
 
   isEndCard?: boolean;
+  /** v3.4 Holds the final frame of the preceding 3D scene behind EndCard's blur backdrop */
+  holdLastSceneBackdrop?: boolean;
   stage?: SceneStage3D;
   placements: CharacterPlacement[];
   /** v3.2 Hard-Surface, Vehicle & Technology History declarative entities */
@@ -367,6 +417,8 @@ export interface EpisodeStoryboard3D {
   reconstructionNote?: string;
   /** Default Theme Color Script for the entire episode (overridable per scene) */
   theme?: ThemePresetId;
+  /** v3.4 Subtitle visual preset (defaults to 'cinematic-stroke' — Clean No-Box Stroke & Soft Shadow) */
+  subtitleStyle?: SubtitleStyleId;
   /** Shadow map budget: 'standard' (1024px, optimal for 10–15 min) or 'high' (2048px) */
   shadowQuality?: 'standard' | 'high';
   pillar: ContentPillar;

@@ -1,6 +1,7 @@
 import {
   BTD_BRAND_TAG,
   BTD_SERIES_TITLE,
+  BTD_SUBTITLE_DEFAULTS,
   BTD_TAGLINE,
   normalizeBrandTag,
 } from '../engine/core/brandTokens';
@@ -47,6 +48,150 @@ export function createCamera(input: CameraInput): CameraKeyframe3D {
   };
 }
 
+export interface OtsCameraOptions {
+  /** Which shoulder of the listener to frame over ('left' | 'right', default 'right') */
+  side?: 'left' | 'right';
+  /** Eye-level height offset above character root Y (default 1.56) */
+  eyeHeight?: number;
+  /** Subtle dolly push-in distance toward speaker across the scene (default 0.32) */
+  pushIn?: number;
+  /** Distance behind listener shoulder (default 1.15) */
+  behindListener?: number;
+  /** Lateral shoulder offset (default 0.56) */
+  shoulderOffset?: number;
+  fov?: number;
+  handheldIntensity?: number;
+  framingOffset?: [number, number];
+}
+
+/**
+ * v3.4 Declarative Over-The-Shoulder (OTS) Dialogue Camera Builder.
+ * Automatically frames the listener's shoulder in the foreground facing the speaker,
+ * with subtle documentary push-in and portrait-safe 9:16 compensation.
+ */
+export function createOtsCamera(
+  speakerPos: [number, number, number],
+  listenerPos: [number, number, number],
+  options: OtsCameraOptions = {}
+): CameraKeyframe3D {
+  const {
+    side = 'right',
+    eyeHeight = 1.56,
+    pushIn = 0.32,
+    behindListener = 1.15,
+    shoulderOffset = 0.56,
+    fov = 40,
+    handheldIntensity = 0.06,
+    framingOffset = [0, -0.14],
+  } = options;
+
+  const dx = speakerPos[0] - listenerPos[0];
+  const dz = speakerPos[2] - listenerPos[2];
+  const dist = Math.max(0.001, Math.hypot(dx, dz));
+  const fx = dx / dist;
+  const fz = dz / dist;
+  // Right perpendicular vector relative to listener -> speaker direction
+  const rx = -fz;
+  const rz = fx;
+  const sideSign = side === 'right' ? 1 : -1;
+
+  const startX = listenerPos[0] - fx * behindListener + rx * shoulderOffset * sideSign;
+  const startY = listenerPos[1] + eyeHeight + 0.04;
+  const startZ = listenerPos[2] - fz * behindListener + rz * shoulderOffset * sideSign;
+
+  const endX = startX + fx * pushIn;
+  const endY = startY - 0.02;
+  const endZ = startZ + fz * pushIn;
+
+  const lookY = speakerPos[1] + eyeHeight - 0.06;
+
+  return createCamera({
+    shotType: 'ots',
+    shotScale: 'ots',
+    startPosition: [startX, startY, startZ],
+    endPosition: [endX, endY, endZ],
+    startLookAt: [speakerPos[0], lookY, speakerPos[2]],
+    endLookAt: [speakerPos[0], lookY, speakerPos[2]],
+    fov,
+    handheldIntensity,
+    framingOffset,
+    occlusionGuard: false, // OTS intentionally frames close behind listener shoulder
+  });
+}
+
+export interface InsertPovCameraOptions {
+  /** Preset camera angle relative to the inspected prop/document */
+  angle?: 'top-down' | 'angled-front' | 'over-desk';
+  /** Distance from target (default 1.35) */
+  distance?: number;
+  /** Subtle push-in zoom toward target across the insert shot (default 0.18) */
+  pushIn?: number;
+  /** Optional world yaw rotation in radians for angled-front / over-desk (default 0) */
+  yaw?: number;
+  fov?: number;
+  handheldIntensity?: number;
+}
+
+/**
+ * v3.4 Declarative POV / Object Insert Close-Up Camera Builder (1.5–2.5s prop reveals).
+ * Ideal for diegetic documents, handwritten letters, maps on tables, and held artifacts.
+ */
+export function createInsertPovCamera(
+  targetPos: [number, number, number],
+  options: InsertPovCameraOptions = {}
+): CameraKeyframe3D {
+  const {
+    angle = 'top-down',
+    distance = 1.35,
+    pushIn = 0.18,
+    yaw = 0,
+    fov = 38,
+    handheldIntensity = 0.04,
+  } = options;
+
+  const sinY = Math.sin(yaw);
+  const cosY = Math.cos(yaw);
+
+  let offsetX = 0;
+  let offsetY = distance;
+  let offsetZ = 0.16;
+
+  if (angle === 'angled-front') {
+    offsetX = sinY * distance * 0.82;
+    offsetY = distance * 0.56;
+    offsetZ = cosY * distance * 0.82;
+  } else if (angle === 'over-desk') {
+    offsetX = sinY * distance * 0.52;
+    offsetY = distance * 0.85;
+    offsetZ = cosY * distance * 0.52;
+  }
+
+  const startPos: [number, number, number] = [
+    targetPos[0] + offsetX,
+    targetPos[1] + offsetY,
+    targetPos[2] + offsetZ,
+  ];
+  const shrink = Math.max(0.45, (distance - pushIn) / Math.max(0.1, distance));
+  const endPos: [number, number, number] = [
+    targetPos[0] + offsetX * shrink,
+    targetPos[1] + offsetY * shrink,
+    targetPos[2] + offsetZ * shrink,
+  ];
+
+  return createCamera({
+    shotType: 'close-up',
+    shotScale: 'closeup',
+    startPosition: startPos,
+    endPosition: endPos,
+    startLookAt: targetPos,
+    endLookAt: targetPos,
+    fov,
+    handheldIntensity,
+    framingOffset: [0, -0.05],
+    occlusionGuard: false,
+  });
+}
+
 export interface CompactSceneInput {
   sceneId: string;
   durationSeconds: number;
@@ -82,6 +227,8 @@ const THEME_DEFAULT_LIGHTING: Record<ThemePresetId, LightingPresetId> = {
   'historical-archive': 'flashback-glow',
   'editorial-pastel': 'desert-daylight',
   'moody-crisis': 'night-moonlight',
+  'warm-study-afternoon': 'desert-daylight',
+  'candlelit-interior-night': 'torchlight-campfire',
   'high-altitude-sky': 'desert-daylight',
   'studio-blueprint': 'night-moonlight',
   'hangar-tarmac': 'dusk-battlefield',
@@ -117,6 +264,7 @@ export function createEpisodeStoryboard(input: CompactEpisodeInput): EpisodeStor
     tagline: input.tagline ?? BTD_TAGLINE,
     watermarkLabel: normalizeBrandTag(input.watermarkLabel ?? BTD_BRAND_TAG),
     theme: input.theme ?? DEFAULT_THEME_ID,
+    subtitleStyle: input.subtitleStyle ?? BTD_SUBTITLE_DEFAULTS.defaultStyle,
     shadowQuality: input.shadowQuality ?? 'standard',
     fps: input.fps ?? 30,
     width: input.width ?? 1080,
@@ -302,17 +450,21 @@ export interface CompactEndCardInput {
   narration: string;
   theme?: ThemePresetId;
   lightingPreset?: LightingPresetId;
-  camera: CameraInput;
+  camera?: CameraInput;
   stage?: SceneStage3D;
+  /** v3.4 Freezes the last frame of the preceding 3D scene behind EndCard's blur glass (default true when stage is omitted) */
+  holdLastSceneBackdrop?: boolean;
   customData?: Record<string, unknown>;
 }
 
 /**
- * Token-efficient v3.2 End Card Scene Builder (recommended 5–8 seconds).
+ * Token-efficient v3.4 End Card Scene Builder (recommended 5–8 seconds).
+ * Automatically enables frozen last-scene 3D blur backdrop when no custom stage is supplied.
  */
 export function createEndCardScene(input: CompactEndCardInput): StoryboardScene3D {
   const lightingPreset =
     input.lightingPreset ?? (input.theme ? THEME_DEFAULT_LIGHTING[input.theme] : 'dusk-battlefield');
+  const holdLastSceneBackdrop = input.holdLastSceneBackdrop ?? !input.stage;
   return {
     sceneId: input.sceneId,
     narration: input.narration,
@@ -330,6 +482,10 @@ export function createEndCardScene(input: CompactEndCardInput): StoryboardScene3
       shotType: 'orbit',
       shotScale: 'wide',
       occlusionGuard: false,
+      startPosition: [0, 2.0, 5.2],
+      endPosition: [0.6, 2.1, 5.4],
+      startLookAt: [0, 1.4, 0],
+      endLookAt: [0, 1.4, 0],
       ...input.camera,
     }),
     characterAnimations: [],
@@ -339,6 +495,7 @@ export function createEndCardScene(input: CompactEndCardInput): StoryboardScene3
     isHook0to3s: false,
     cutRhythmSeconds: input.durationSeconds,
     isEndCard: true,
+    holdLastSceneBackdrop,
     subtitleChunks: [],
     stage: input.stage,
     placements: [],

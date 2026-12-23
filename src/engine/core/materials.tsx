@@ -98,11 +98,45 @@ export function getToonGradientMap(): THREE.DataTexture {
 export const OUTLINE_DARK_COLOR = '#1D1714';
 
 const roundedBoxCache = new Map<string, RoundedBoxGeometry>();
+const roundedBoxEdgesCache = new Map<string, THREE.EdgesGeometry>();
 const cylinderCache = new Map<string, THREE.CylinderGeometry>();
 let cachedUnitPlaneGeo: THREE.PlaneGeometry | null = null;
 const contactShadowMatCache = new Map<string, THREE.MeshBasicMaterial>();
 const outlineMaterialCache = new Map<string, THREE.ShaderMaterial>();
+const creaseLineMatCache = new Map<string, THREE.LineBasicMaterial>();
 const stylizedToonCache = new Map<string, THREE.MeshToonMaterial>();
+
+export function getCachedRoundedBoxEdgesGeometry(
+  w: number,
+  h: number,
+  d: number,
+  smoothness: number,
+  radius: number,
+  thresholdDeg: number
+): THREE.EdgesGeometry {
+  const key = `${w.toFixed(3)}_${h.toFixed(3)}_${d.toFixed(3)}_${smoothness}_${radius.toFixed(3)}_${thresholdDeg.toFixed(1)}`;
+  let edges = roundedBoxEdgesCache.get(key);
+  if (!edges) {
+    const baseGeo = getCachedRoundedBoxGeometry(w, h, d, smoothness, radius);
+    edges = new THREE.EdgesGeometry(baseGeo, thresholdDeg);
+    roundedBoxEdgesCache.set(key, edges);
+  }
+  return edges;
+}
+
+function getCachedCreaseLineMaterial(color: string, opacity: number): THREE.LineBasicMaterial {
+  const key = `${color}_${opacity.toFixed(2)}`;
+  let mat = creaseLineMatCache.get(key);
+  if (!mat) {
+    mat = new THREE.LineBasicMaterial({
+      color,
+      transparent: opacity < 0.99,
+      opacity,
+    });
+    creaseLineMatCache.set(key, mat);
+  }
+  return mat;
+}
 
 export function getCachedRoundedBoxGeometry(
   w: number,
@@ -167,6 +201,8 @@ function getCachedContactShadowMaterial(opacity: number): THREE.MeshBasicMateria
 export function disposeEngineCaches(): void {
   for (const g of roundedBoxCache.values()) g.dispose();
   roundedBoxCache.clear();
+  for (const e of roundedBoxEdgesCache.values()) e.dispose();
+  roundedBoxEdgesCache.clear();
   for (const g of cylinderCache.values()) g.dispose();
   cylinderCache.clear();
   if (cachedUnitPlaneGeo) {
@@ -177,6 +213,8 @@ export function disposeEngineCaches(): void {
   contactShadowMatCache.clear();
   for (const m of outlineMaterialCache.values()) m.dispose();
   outlineMaterialCache.clear();
+  for (const m of creaseLineMatCache.values()) m.dispose();
+  creaseLineMatCache.clear();
   for (const m of stylizedToonCache.values()) m.dispose();
   stylizedToonCache.clear();
 }
@@ -410,6 +448,12 @@ export interface OutlinedRoundedBoxProps {
   shadowStrengthOverride?: number;
   highlightClamp?: number;
   rimIntensityScale?: number;
+  /** v3.4 Optional crisp internal crease lines via EdgesGeometry (0 = disabled, e.g. 28–38 for props/furniture) */
+  creaseThresholdDeg?: number;
+  /** Opacity of optional internal crease lines (default 0.28 for subtle illustrated depth) */
+  creaseOpacity?: number;
+  /** Optional color override for crease lines (defaults to outlineColor) */
+  creaseColor?: string;
 }
 
 export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
@@ -432,6 +476,9 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
   shadowStrengthOverride,
   highlightClamp,
   rimIntensityScale,
+  creaseThresholdDeg = 0,
+  creaseOpacity = 0.28,
+  creaseColor,
 }) => {
   const [w, h, d] = args;
   const clampedRadius = Math.min(radius, Math.min(w, h, d) * 0.45);
@@ -488,6 +535,29 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
     [effectiveThickness, effectiveOutlineColor, mood.fogColor, mood.fogNear, mood.fogFar]
   );
 
+  const edgesGeo = useMemo(
+    () =>
+      creaseThresholdDeg > 0
+        ? getCachedRoundedBoxEdgesGeometry(
+            w,
+            h,
+            d,
+            smoothness,
+            clampedRadius,
+            creaseThresholdDeg
+          )
+        : null,
+    [w, h, d, smoothness, clampedRadius, creaseThresholdDeg]
+  );
+
+  const creaseMat = useMemo(
+    () =>
+      edgesGeo
+        ? getCachedCreaseLineMaterial(creaseColor ?? effectiveOutlineColor, creaseOpacity)
+        : null,
+    [edgesGeo, creaseColor, effectiveOutlineColor, creaseOpacity]
+  );
+
   return (
     <group position={position} rotation={rotation}>
       <mesh
@@ -497,6 +567,7 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
         receiveShadow={receiveShadow}
       />
       {outlineMat ? <mesh geometry={mainGeo} material={outlineMat} /> : null}
+      {edgesGeo && creaseMat ? <lineSegments geometry={edgesGeo} material={creaseMat} /> : null}
     </group>
   );
 };

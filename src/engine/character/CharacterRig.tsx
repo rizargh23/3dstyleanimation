@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type {
   CharacterActionType,
   CharacterReference3D,
+  ExpressionCue,
   FacialExpression,
   FacialSpec,
   PropType,
@@ -37,7 +38,11 @@ export interface CharacterRigProps {
   rightProp?: PropType;
   leftProp?: PropType;
   expressionOverride?: FacialExpression;
+  /** v3.4 Mid-scene deterministic expression transitions (facial headMode only) */
+  expressionCues?: ExpressionCue[];
   speakingOverride?: boolean;
+  /** v3.4 Explicit [startSec, endSec] windows when the character's mouth animates */
+  speakingWindows?: Array<[number, number]>;
   showContactShadow?: boolean;
 }
 
@@ -63,7 +68,9 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
   rightProp,
   leftProp,
   expressionOverride,
+  expressionCues,
   speakingOverride,
+  speakingWindows,
   showContactShadow = true,
 }) => {
   const autoPhase = useMemo(() => phaseFromId(character.characterId), [character.characterId]);
@@ -119,7 +126,11 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
           timeSec,
           effectivePhase,
           pose.eyeLeadYaw,
-          pose.eyeLeadPitch
+          pose.eyeLeadPitch,
+          {
+            expressionCues,
+            speakingWindows,
+          }
         )
       : undefined;
 

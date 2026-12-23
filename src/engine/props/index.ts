@@ -4,3 +4,4 @@ export * from './StandingTorch';
 export * from './WeaponAndSupplyCluster';
 export * from './StagePedestal';
 export * from './DocumentaryProps';
+export * from './DiegeticDocumentProp';

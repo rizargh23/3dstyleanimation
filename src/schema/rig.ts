@@ -32,7 +32,13 @@ export type CharacterActionType =
   | 'rideMount'
   | 'formationMarch'
   | 'operateValve'
-  | 'inspectPanel';
+  | 'inspectPanel'
+  // v3.4 Intimate Documentary & Storytelling Actions:
+  | 'sitIdle'
+  | 'sitWrite'
+  | 'readDocument'
+  | 'handOverProp'
+  | 'somberPause';
 
 export type HeadgearType =
   | 'turban-arabian'
@@ -91,6 +97,18 @@ export type MouthShape =
 
 export type MountKind = 'horse' | 'camel';
 
+export interface ExpressionCue {
+  /** Local scene time in seconds when this expression begins */
+  atSec: number;
+  expression: FacialExpression;
+  /** Optional smooth transition duration in seconds (default 0.25s) */
+  transitionSec?: number;
+  /** Optional asymmetric brow tilt (-1..1; positive raises right brow, negative raises left brow) */
+  browAsymmetry?: number;
+  /** Optional mouth shape override for this cue */
+  mouthShape?: MouthShape;
+}
+
 export interface FacialSpec {
   eyebrowColor: string;
   eyeColor: string;
@@ -104,6 +122,12 @@ export interface FacialSpec {
   lowerEyelid?: number; // 0 .. 1 (squint / focused / tired)
   innerBrowLift?: number; // -1 (furrowed) .. 1 (raised)
   outerBrowLift?: number; // -1 (drooped) .. 1 (raised)
+  /** v3.4 Asymmetric brow offset (-1..1) for skeptical / questioning documentary expressions */
+  browAsymmetry?: number;
+  leftInnerBrowLift?: number;
+  leftOuterBrowLift?: number;
+  rightInnerBrowLift?: number;
+  rightOuterBrowLift?: number;
   mouthShape?: MouthShape;
   /** Enables natural pupil saccades leading head turns */
   eyeSaccadeEnabled?: boolean;

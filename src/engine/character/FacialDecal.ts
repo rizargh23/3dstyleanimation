@@ -1,14 +1,24 @@
 import * as THREE from 'three';
-import type { FacialExpression, FacialSpec, MouthShape } from '../../schema/rig';
-import { clamp, lerp } from '../core/prng';
+import type {
+  ExpressionCue,
+  FacialExpression,
+  FacialSpec,
+  MouthShape,
+} from '../../schema/rig';
+import { clamp, lerp, smoothstep } from '../core/prng';
 import { HEAD_FACE_PRESET, RIG_CADENCE, RIG_DIMENSIONS } from './rigConfig';
 import type { SkinToneSpec } from './skinTones';
 
 export interface ResolvedFaceState {
   upperEyelid: number; // 0 (open) .. 1 (closed)
   lowerEyelid: number; // 0 .. 1 (squint / smile / focused)
-  innerBrowLift: number; // -1 .. 1
-  outerBrowLift: number; // -1 .. 1
+  innerBrowLift: number; // -1 .. 1 (average / symmetric baseline)
+  outerBrowLift: number; // -1 .. 1 (average / symmetric baseline)
+  /** v3.4 Independent left/right brow lifts for asymmetric questioning/skeptical expressions */
+  leftInnerBrowLift: number;
+  leftOuterBrowLift: number;
+  rightInnerBrowLift: number;
+  rightOuterBrowLift: number;
   gazeX: number; // -1 .. 1 (left/right pupil saccade)
   gazeY: number; // -1 .. 1 (down/up pupil saccade)
   mouthWidth: number;
@@ -54,91 +64,139 @@ function defaultMouthForExpression(expr: FacialExpression): MouthShape {
   }
 }
 
+interface ExpressionBaseMetrics {
+  upperEyelid: number;
+  lowerEyelid: number;
+  innerBrowLift: number;
+  outerBrowLift: number;
+}
+
+function metricsForExpression(expr: FacialExpression): ExpressionBaseMetrics {
+  switch (expr) {
+    case 'calm':
+      return { upperEyelid: 0.12, lowerEyelid: 0.0, innerBrowLift: 0.15, outerBrowLift: 0.1 };
+    case 'warm-smile':
+      return { upperEyelid: 0.14, lowerEyelid: 0.42, innerBrowLift: 0.22, outerBrowLift: 0.18 };
+    case 'relieved':
+      return { upperEyelid: 0.28, lowerEyelid: 0.24, innerBrowLift: 0.25, outerBrowLift: -0.05 };
+    case 'serious':
+      return { upperEyelid: 0.18, lowerEyelid: 0.0, innerBrowLift: -0.15, outerBrowLift: -0.05 };
+    case 'focused':
+      return { upperEyelid: 0.28, lowerEyelid: 0.22, innerBrowLift: -0.42, outerBrowLift: -0.1 };
+    case 'stern':
+      return { upperEyelid: 0.34, lowerEyelid: 0.16, innerBrowLift: -0.78, outerBrowLift: 0.2 };
+    case 'determined':
+      return { upperEyelid: 0.26, lowerEyelid: 0.24, innerBrowLift: -0.64, outerBrowLift: 0.14 };
+    case 'concerned':
+      return { upperEyelid: 0.12, lowerEyelid: 0.0, innerBrowLift: 0.55, outerBrowLift: -0.45 };
+    case 'somber':
+      return { upperEyelid: 0.42, lowerEyelid: 0.0, innerBrowLift: 0.32, outerBrowLift: -0.5 };
+    case 'surprised':
+      return { upperEyelid: 0.0, lowerEyelid: 0.0, innerBrowLift: 0.85, outerBrowLift: 0.78 };
+  }
+}
+
 /**
- * Pure deterministic facial state resolver supporting:
+ * Pure deterministic helper checking whether a character's mouth should animate at `timeSec`.
+ */
+export function isSpeakingAtTime(
+  speakingFlag: boolean | undefined,
+  speakingWindows: Array<[number, number]> | undefined,
+  timeSec: number
+): boolean {
+  if (speakingWindows && speakingWindows.length > 0) {
+    return speakingWindows.some(([start, end]) => timeSec >= start && timeSec < end);
+  }
+  return Boolean(speakingFlag);
+}
+
+/**
+ * Pure deterministic facial state resolver (v3.4) supporting:
+ * - Mid-scene `expressionCues` with smooth deterministic transitions (`transitionSec`)
+ * - Asymmetric eyebrows (`browAsymmetry` & per-side overrides) for skeptical/inquisitive beats
+ * - Windowed lip-sync (`speakingWindows`) so mouths pause naturally between sentences
  * - Smooth natural blink envelope (upperEyelid 0 -> 1 -> 0 over 0.16s)
- * - Separate upper & lower eyelids (squint on warm-smile/focused, weary on somber)
- * - 2-segment eyebrows (inner & outer brow lift)
- * - Eye saccades leading head turns (`eyeLeadYaw` / `eyeLeadPitch`)
- * - Smooth 3–4 frame interpolated talking mouth shapes (`talk-a`, `talk-o`, `talk-e`)
+ * - Separate upper & lower eyelids, 2-segment eyebrows, eye saccades & smooth talking morphs
  */
 export function resolveFacialState(
   spec: FacialSpec,
   timeSec: number,
   phaseOffset: number,
   eyeLeadYaw = 0,
-  eyeLeadPitch = 0
+  eyeLeadPitch = 0,
+  options?: {
+    expressionCues?: ExpressionCue[];
+    speakingWindows?: Array<[number, number]>;
+  }
 ): ResolvedFaceState {
-  const expr: FacialExpression = spec.expression ?? 'serious';
+  const baseExpr: FacialExpression = spec.expression ?? 'serious';
+  let { upperEyelid, lowerEyelid, innerBrowLift, outerBrowLift } = metricsForExpression(baseExpr);
+  let browAsymmetry = spec.browAsymmetry ?? 0;
+  let activeMouthMetrics = MOUTH_SHAPES[spec.mouthShape ?? defaultMouthForExpression(baseExpr)];
 
-  let upperEyelid = 0.08;
-  let lowerEyelid = 0.0;
-  let innerBrowLift = 0.0;
-  let outerBrowLift = 0.0;
+  // v3.4 Deterministic mid-scene expressionCues interpolation
+  const cues = options?.expressionCues;
+  if (cues && cues.length > 0) {
+    const sorted = [...cues].sort((a, b) => a.atSec - b.atSec);
+    let prevExpr: FacialExpression = baseExpr;
+    let prevAsym = spec.browAsymmetry ?? 0;
+    let prevMouth: MouthMetrics = activeMouthMetrics;
 
-  switch (expr) {
-    case 'calm':
-      upperEyelid = 0.12;
-      innerBrowLift = 0.15;
-      outerBrowLift = 0.1;
-      break;
-    case 'warm-smile':
-      upperEyelid = 0.14;
-      lowerEyelid = 0.42; // happy cheek squint
-      innerBrowLift = 0.22;
-      outerBrowLift = 0.18;
-      break;
-    case 'relieved':
-      upperEyelid = 0.28;
-      lowerEyelid = 0.24;
-      innerBrowLift = 0.25;
-      outerBrowLift = -0.05;
-      break;
-    case 'serious':
-      upperEyelid = 0.18;
-      innerBrowLift = -0.15;
-      outerBrowLift = -0.05;
-      break;
-    case 'focused':
-      upperEyelid = 0.28;
-      lowerEyelid = 0.22;
-      innerBrowLift = -0.42;
-      outerBrowLift = -0.1;
-      break;
-    case 'stern':
-      upperEyelid = 0.34;
-      lowerEyelid = 0.16;
-      innerBrowLift = -0.78;
-      outerBrowLift = 0.2;
-      break;
-    case 'determined':
-      upperEyelid = 0.26;
-      lowerEyelid = 0.24;
-      innerBrowLift = -0.64;
-      outerBrowLift = 0.14;
-      break;
-    case 'concerned':
-      upperEyelid = 0.12;
-      innerBrowLift = 0.55;
-      outerBrowLift = -0.45;
-      break;
-    case 'somber':
-      upperEyelid = 0.42;
-      innerBrowLift = 0.32;
-      outerBrowLift = -0.5;
-      break;
-    case 'surprised':
-      upperEyelid = 0.0;
-      lowerEyelid = 0.0;
-      innerBrowLift = 0.85;
-      outerBrowLift = 0.78;
-      break;
+    for (const cue of sorted) {
+      if (timeSec < cue.atSec) break;
+      const targetMetrics = metricsForExpression(cue.expression);
+      const targetAsym = cue.browAsymmetry ?? 0;
+      const targetMouth = MOUTH_SHAPES[cue.mouthShape ?? defaultMouthForExpression(cue.expression)];
+      const dur = Math.max(0.001, cue.transitionSec ?? 0.25);
+      const w = smoothstep(clamp((timeSec - cue.atSec) / dur, 0, 1));
+
+      const prevMetrics = metricsForExpression(prevExpr);
+      upperEyelid = lerp(prevMetrics.upperEyelid, targetMetrics.upperEyelid, w);
+      lowerEyelid = lerp(prevMetrics.lowerEyelid, targetMetrics.lowerEyelid, w);
+      innerBrowLift = lerp(prevMetrics.innerBrowLift, targetMetrics.innerBrowLift, w);
+      outerBrowLift = lerp(prevMetrics.outerBrowLift, targetMetrics.outerBrowLift, w);
+      browAsymmetry = lerp(prevAsym, targetAsym, w);
+      activeMouthMetrics = {
+        width: lerp(prevMouth.width, targetMouth.width, w),
+        height: lerp(prevMouth.height, targetMouth.height, w),
+        curve: lerp(prevMouth.curve, targetMouth.curve, w),
+        open: lerp(prevMouth.open, targetMouth.open, w),
+      };
+
+      if (w >= 1) {
+        prevExpr = cue.expression;
+        prevAsym = targetAsym;
+        prevMouth = targetMouth;
+      }
+    }
   }
 
   if (spec.upperEyelid !== undefined) upperEyelid = clamp(spec.upperEyelid, 0, 1);
   if (spec.lowerEyelid !== undefined) lowerEyelid = clamp(spec.lowerEyelid, 0, 1);
   if (spec.innerBrowLift !== undefined) innerBrowLift = clamp(spec.innerBrowLift, -1, 1);
   if (spec.outerBrowLift !== undefined) outerBrowLift = clamp(spec.outerBrowLift, -1, 1);
+
+  const clampedAsym = clamp(browAsymmetry, -1, 1);
+  const leftInnerBrowLift = clamp(
+    spec.leftInnerBrowLift ?? innerBrowLift - clampedAsym * 0.26,
+    -1,
+    1
+  );
+  const leftOuterBrowLift = clamp(
+    spec.leftOuterBrowLift ?? outerBrowLift - clampedAsym * 0.34,
+    -1,
+    1
+  );
+  const rightInnerBrowLift = clamp(
+    spec.rightInnerBrowLift ?? innerBrowLift + clampedAsym * 0.26,
+    -1,
+    1
+  );
+  const rightOuterBrowLift = clamp(
+    spec.rightOuterBrowLift ?? outerBrowLift + clampedAsym * 0.42,
+    -1,
+    1
+  );
 
   // Smooth bell-shaped deterministic blink (0 -> 1 -> 0 over ~5 frames at 30fps)
   if (spec.blinkEnabled ?? true) {
@@ -160,11 +218,11 @@ export function resolveFacialState(
     gazeY = clamp(-eyeLeadPitch * 1.1, -0.55, 0.55);
   }
 
-  // Smooth mouth morphing (3–4 frame blended vocal shapes when speaking)
-  const baseMouthKey = spec.mouthShape ?? defaultMouthForExpression(expr);
-  let m = MOUTH_SHAPES[baseMouthKey];
+  // Smooth mouth morphing (3–4 frame blended vocal shapes when speaking inside active windows)
+  let m = activeMouthMetrics;
+  const speakingNow = isSpeakingAtTime(spec.speaking, options?.speakingWindows, timeSec);
 
-  if (spec.speaking) {
+  if (speakingNow) {
     const talkCycle = (timeSec + phaseOffset) * 5.2;
     const seq: MouthShape[] = ['parted', 'talk-a', 'talk-e', 'talk-o', 'parted', 'talk-e'];
     const idxFloat = ((talkCycle % seq.length) + seq.length) % seq.length;
@@ -185,8 +243,12 @@ export function resolveFacialState(
   return {
     upperEyelid,
     lowerEyelid,
-    innerBrowLift,
-    outerBrowLift,
+    innerBrowLift: (leftInnerBrowLift + rightInnerBrowLift) * 0.5,
+    outerBrowLift: (leftOuterBrowLift + rightOuterBrowLift) * 0.5,
+    leftInnerBrowLift,
+    leftOuterBrowLift,
+    rightInnerBrowLift,
+    rightOuterBrowLift,
     gazeX,
     gazeY,
     mouthWidth: m.width,
@@ -254,8 +316,10 @@ export function getCharacterFacialTexture(
     spec.ageLines ? '1' : '0',
     q(state.upperEyelid),
     q(state.lowerEyelid),
-    q(state.innerBrowLift),
-    q(state.outerBrowLift),
+    q(state.leftInnerBrowLift),
+    q(state.leftOuterBrowLift),
+    q(state.rightInnerBrowLift),
+    q(state.rightOuterBrowLift),
     q(state.gazeX),
     q(state.gazeY),
     q(state.mouthWidth),
@@ -376,7 +440,7 @@ export function getCharacterFacialTexture(
   drawEye(leftEyeX, true);
   drawEye(rightEyeX, false);
 
-  // --- 2. TWO-SEGMENT EYEBROWS (Inner + Outer Brow Articulation) ---
+  // --- 2. TWO-SEGMENT ASYMMETRIC-CAPABLE EYEBROWS (Inner + Outer Left/Right Articulation) ---
   ctx.strokeStyle = browColor;
   ctx.lineWidth =
     state.innerBrowLift < -0.4 ? layout.browFurrowLineWidth : layout.browLineWidth;
@@ -384,19 +448,25 @@ export function getCharacterFacialTexture(
   ctx.lineJoin = 'round';
 
   const baseBrowY = layout.browBaseY;
-  const innerY = baseBrowY - state.innerBrowLift * layout.browInnerLiftAmp;
-  const outerY = baseBrowY - state.outerBrowLift * layout.browOuterLiftAmp;
-  const midY = (innerY + outerY) * 0.5 - 5.5 - Math.max(0, state.innerBrowLift) * 2.5;
+  const leftInnerY = baseBrowY - state.leftInnerBrowLift * layout.browInnerLiftAmp;
+  const leftOuterY = baseBrowY - state.leftOuterBrowLift * layout.browOuterLiftAmp;
+  const leftMidY =
+    (leftInnerY + leftOuterY) * 0.5 - 5.5 - Math.max(0, state.leftInnerBrowLift) * 2.5;
+
+  const rightInnerY = baseBrowY - state.rightInnerBrowLift * layout.browInnerLiftAmp;
+  const rightOuterY = baseBrowY - state.rightOuterBrowLift * layout.browOuterLiftAmp;
+  const rightMidY =
+    (rightInnerY + rightOuterY) * 0.5 - 5.5 - Math.max(0, state.rightInnerBrowLift) * 2.5;
 
   // Left 2-segment brow (outer -> arch mid -> inner)
   ctx.beginPath();
-  ctx.moveTo(layout.browLeftOuterX, outerY);
-  ctx.lineTo(layout.browLeftMidX, midY);
-  ctx.lineTo(layout.browLeftInnerX, innerY);
+  ctx.moveTo(layout.browLeftOuterX, leftOuterY);
+  ctx.lineTo(layout.browLeftMidX, leftMidY);
+  ctx.lineTo(layout.browLeftInnerX, leftInnerY);
   // Right 2-segment brow (inner -> arch mid -> outer)
-  ctx.moveTo(layout.browRightInnerX, innerY);
-  ctx.lineTo(layout.browRightMidX, midY);
-  ctx.lineTo(layout.browRightOuterX, outerY);
+  ctx.moveTo(layout.browRightInnerX, rightInnerY);
+  ctx.lineTo(layout.browRightMidX, rightMidY);
+  ctx.lineTo(layout.browRightOuterX, rightOuterY);
   ctx.stroke();
 
   // --- 3. CALIBRATED NOSE BRIDGE ---

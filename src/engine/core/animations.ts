@@ -393,6 +393,125 @@ export function computeCharacterPose(
       };
     }
 
+    // === v3.4 Intimate Documentary & Storytelling Actions ===
+    case 'sitIdle': {
+      const breath = Math.sin(t * 1.85);
+      const listenYaw = Math.sin(t * 0.72) * 0.12;
+      const eyeYaw = Math.sin(tEye * 0.72) * 0.12;
+      return {
+        ...base,
+        rootOffsetY: -0.34 + breath * 0.008,
+        torsoPitch: 0.05 + breath * 0.012,
+        torsoYaw: Math.sin(tTorso * 0.72) * 0.05,
+        headPitch: 0.04 + Math.sin(t * 1.1) * 0.03,
+        headYaw: listenYaw,
+        eyeLeadYaw: (eyeYaw - listenYaw) * 2.4,
+        leftHip: -1.42,
+        leftHipZ: -0.08,
+        leftKnee: 1.44,
+        rightHip: -1.42,
+        rightHipZ: 0.08,
+        rightKnee: 1.44,
+        leftShoulder: [-0.36, 0.14, 0.16],
+        leftElbow: -0.72,
+        rightShoulder: [-0.36, -0.14, -0.16],
+        rightElbow: -0.72,
+        cloakSway: 0.04,
+        cloakLowerSway: 0.08,
+      };
+    }
+
+    case 'sitWrite': {
+      // Seated at desk/table writing a letter, manuscript, or treaty with subtle pen cadence
+      const stroke = Math.sin(tArm * 5.6);
+      const lineSweep = Math.sin(t * 1.35);
+      const lineSweepEye = Math.sin(tEye * 1.35);
+      return {
+        ...base,
+        rootOffsetY: -0.34 + microBreath * 0.6,
+        torsoPitch: 0.22 + Math.sin(tTorso * 1.35) * 0.02,
+        torsoYaw: -0.06 + lineSweep * 0.04,
+        headPitch: 0.34 + Math.sin(t * 1.8) * 0.025,
+        headYaw: -0.04 + lineSweep * 0.11,
+        eyeLeadYaw: (lineSweepEye - lineSweep) * 2.2,
+        eyeLeadPitch: 0.22,
+        leftHip: -1.42,
+        leftHipZ: -0.08,
+        leftKnee: 1.44,
+        rightHip: -1.42,
+        rightHipZ: 0.08,
+        rightKnee: 1.44,
+        // Left hand steadying paper on desk
+        leftShoulder: [-0.74, 0.24, 0.16],
+        leftElbow: -0.78,
+        // Right hand writing across the page
+        rightShoulder: [-0.78 + stroke * 0.045, -0.18 + lineSweep * 0.12, -0.16],
+        rightElbow: -0.86 + stroke * 0.08,
+        cloakSway: 0.06,
+        cloakLowerSway: 0.1,
+      };
+    }
+
+    case 'readDocument': {
+      // Holding and reading a scroll, letter, or archival sheet with eye scan across lines
+      const lineScan = Math.sin(t * 1.65);
+      const lineScanEye = Math.sin(tEye * 1.65);
+      return {
+        ...base,
+        rootOffsetY: microBreath,
+        torsoPitch: 0.09,
+        torsoYaw: Math.sin(tTorso * 0.8) * 0.04,
+        headPitch: 0.32 + Math.sin(t * 1.1) * 0.03,
+        headYaw: lineScan * 0.13,
+        eyeLeadYaw: (lineScanEye - lineScan) * 2.5,
+        eyeLeadPitch: 0.24,
+        leftShoulder: [-0.72, 0.28, 0.18],
+        leftElbow: -0.96,
+        rightShoulder: [-0.72, -0.28, -0.18],
+        rightElbow: -0.96,
+      };
+    }
+
+    case 'handOverProp': {
+      // Smooth deterministic offer/receive gesture reaching forward toward another character
+      const offer = analyticSpring(clamp(timeSec / 0.65, 0, 1));
+      const settle = Math.sin(t * 1.9) * 0.025;
+      return {
+        ...base,
+        rootOffsetY: microBreath - offer * 0.015,
+        torsoPitch: 0.05 + offer * 0.12,
+        torsoYaw: -offer * 0.06,
+        headPitch: 0.04 + offer * 0.06,
+        headYaw: offer * 0.05,
+        leftShoulder: [-0.25 - offer * 0.56, 0.2 * offer, 0.18],
+        leftElbow: -0.35 - offer * 0.26,
+        rightShoulder: [-0.3 - offer * 0.64 + settle, -0.16 * offer, -0.18],
+        rightElbow: -0.35 - offer * 0.22,
+      };
+    }
+
+    case 'somberPause': {
+      // Restrained emotional beat: slow look-away & downward settle (effective for both faceless & facial)
+      const turnProgress = smoothstep(clamp(timeSec / 0.85, 0, 1));
+      const eyeProgress = smoothstep(clamp((timeSec + 0.14) / 0.85, 0, 1));
+      const breath = Math.sin(t * 1.45);
+      return {
+        ...base,
+        rootOffsetY: breath * 0.008 - turnProgress * 0.012,
+        torsoPitch: 0.03 + turnProgress * 0.07,
+        torsoYaw: turnProgress * 0.12,
+        headPitch: 0.05 + turnProgress * 0.2,
+        headYaw: turnProgress * 0.44,
+        headRoll: turnProgress * 0.06,
+        eyeLeadYaw: (eyeProgress - turnProgress) * 1.8 + turnProgress * 0.25,
+        eyeLeadPitch: turnProgress * 0.18,
+        leftShoulder: [0.04 + turnProgress * 0.06, 0, 0.14],
+        leftElbow: -0.24,
+        rightShoulder: [0.04 + turnProgress * 0.06, 0, -0.14],
+        rightElbow: -0.24,
+      };
+    }
+
     default:
       return base;
   }

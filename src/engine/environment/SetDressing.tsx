@@ -8,6 +8,7 @@ import {
   OutlinedRoundedBox,
   useLightingMood,
 } from '../core/materials';
+import { InteriorRoomKit } from './InteriorRoomKit';
 
 let cachedFlatFloorGeo: THREE.PlaneGeometry | null = null;
 function getFlatFloorGeo(): THREE.PlaneGeometry {
@@ -72,9 +73,13 @@ export const StageSetDressing: React.FC<{
   const grating = spec.floorGrating;
   const water = spec.waterSurface;
   const fg = spec.foregroundPipes;
+  const interior = spec.interiorRoom;
 
   return (
     <group>
+      {/* v3.4 MODULAR INTERIOR DOCUMENTARY ROOM */}
+      {interior ? <InteriorRoomKit spec={interior} /> : null}
+
       {/* LAYER 1 — BACKGROUND MODULAR ARCHITECTURAL WALL */}
       {wall ? (
         <group position={wall.position}>

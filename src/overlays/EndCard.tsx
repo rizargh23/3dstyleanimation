@@ -47,8 +47,8 @@ export const EndCard: React.FC<{
   return (
     <AbsoluteFill
       style={{
-        background: `radial-gradient(ellipse at 50% 62%, rgba(232, 168, 107, ${(0.16 * fade).toFixed(3)}) 0%, rgba(19, 27, 46, ${(0.92 * fade).toFixed(3)}) 58%, rgba(14, 21, 37, ${(0.96 * fade).toFixed(3)}) 100%)`,
-        backdropFilter: `blur(${8 * fade}px)`,
+        background: `radial-gradient(ellipse at 50% 62%, rgba(232, 168, 107, ${(0.18 * fade).toFixed(3)}) 0%, rgba(19, 27, 46, ${(0.76 * fade).toFixed(3)}) 58%, rgba(14, 21, 37, ${(0.88 * fade).toFixed(3)}) 100%)`,
+        backdropFilter: `blur(${10 * fade}px)`,
         alignItems: 'center',
         justifyContent: 'center',
         padding: `0 ${safe.endCardPaddingX}px`,

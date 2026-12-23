@@ -1,7 +1,7 @@
 /**
- * Theme-Adaptive Color Grading, Lighting & Finishing Schema (v3.3)
+ * Theme-Adaptive Color Grading, Lighting & Finishing Schema (v3.4)
  * Supports the flagship `fajr-dawn` BTD brand theme + 6 historical documentary themes
- * + 4 hard-surface / tech history environment themes.
+ * + 2 interior storytelling themes + 4 hard-surface / tech history environment themes.
  */
 
 export type ThemePresetId =
@@ -12,11 +12,21 @@ export type ThemePresetId =
   | 'historical-archive'
   | 'editorial-pastel'
   | 'moody-crisis'
+  // v3.4 Interior Storytelling Themes:
+  | 'warm-study-afternoon'
+  | 'candlelit-interior-night'
   // v3.2 Technology, Aerospace & Maritime History Themes:
   | 'high-altitude-sky'
   | 'studio-blueprint'
   | 'hangar-tarmac'
   | 'open-ocean';
+
+export type SubtitleStyleId =
+  | 'cinematic-stroke'
+  | 'subdued-karaoke'
+  | 'editorial-serif'
+  | 'inline-marker'
+  | 'clean-pill';
 
 export type OutlineLayer = 'hero' | 'prop' | 'environment' | 'none';
 

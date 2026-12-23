@@ -58,24 +58,38 @@ export const BTD_FONTS = {
 } as const;
 
 export const BTD_SUBTITLE_DEFAULTS = {
+  /** v3.4 Default: Option 1 Clean No-Box Stroke & Soft Shadow */
+  defaultStyle: 'cinematic-stroke' as const,
   fontFamily: BTD_FONTS.subtitle,
   badgeFontFamily: BTD_FONTS.display,
-  fontWeight: 700,
-  /** 52–58px spec @ 1080x1920 */
+  editorialFontFamily: 'Georgia, "Times New Roman", "Palatino Linotype", serif',
+  fontWeight: 800,
+  /** 52–58px spec @ 1080x1920 (scaled 1.06x = 57px on Option 1 cinematic-stroke) */
   portraitFontSizePx: 54,
   landscapeFontSizePx: 48,
   squareFontSizePx: 46,
-  /** Safe vertical range Y = 1240..1420px on 1920px canvas -> bottom = 500px */
+  /** Safe vertical range Y = 1240..1420px on 9:16 canvas -> bottom = 500px */
   portraitBottomPx: 500,
   textColor: BTD_COLORS.cloudWhite,
   highlightColor: BTD_COLORS.fajrApricot,
+  strokeColor: BTD_COLORS.subtitleScrimHex,
+  strokeWidthPx: 4.5,
+  activeWordScale: 1.05,
+  /** Harmonious Fajr Sky per-speaker accent tokens */
+  speakerAccents: {
+    primary: BTD_COLORS.fajrApricot,
+    secondary: BTD_COLORS.sunriseBlush,
+    source: BTD_COLORS.mistySkySlate,
+    warm: BTD_COLORS.moodDesertDaylight,
+  },
+  /** Retained for 'clean-pill' / 'inline-marker' presets */
   backdropColor: BTD_COLORS.subtitleScrimRgba,
   borderColor: 'rgba(232, 168, 107, 0.52)',
   borderRadiusPx: 16,
-  badgeBgColor: 'rgba(27, 39, 64, 0.92)',
+  badgeBgColor: BTD_COLORS.fajrApricot,
   badgeBorderColor: BTD_COLORS.fajrApricot,
-  badgeTextColor: BTD_COLORS.cloudWhite,
-  badgeRadiusPx: 12,
+  badgeTextColor: BTD_COLORS.deepFajrIndigo,
+  badgeRadiusPx: 8,
 } as const;
 
 export const BTD_WATERMARK_DEFAULTS = {
