@@ -11,9 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 **Option 1 Clean No-Box Subtitles, Mid-Scene Facial Cues & 20 Actions, Diegetic 3D Document Reveal, OTS/Insert POV Cameras, Crease Lines, Interior Room Kit & Frozen Blurred EndCard** — expands expressive documentary storytelling and short-form vertical pacing with 100% deterministic `useCurrentFrame()` execution and full backward compatibility.
 
 ### Added & Changed
-- **Option 1 Clean No-Box Stroke & Soft Shadow Subtitles (`src/overlays/Subtitles.tsx`, `src/engine/core/brandTokens.ts`, `src/schema/theme.ts`):**
-  - Made `'cinematic-stroke'` the new default `subtitleStyle` (zero heavy pill box; Poppins ExtraBold with crisp `#0E1525` stroke + soft deep shadow, Fajr Apricot `#E8A86B` keyword highlight, deterministic active-word cadence via `computeActiveWordIndex()`, and compact per-speaker badge with optional `badgeAccentColor`).
+- **Option 1 Uniform Single-Color Clean No-Box Stroke & Soft Shadow Subtitles (`src/overlays/Subtitles.tsx`, `src/engine/core/brandTokens.ts`, `src/schema/theme.ts`):**
+  - Made `'cinematic-stroke'` the new default `subtitleStyle` (zero heavy pill box; Poppins ExtraBold rendered in **one uniform `#F4F6FA` color** with crisp `#0E1525` stroke + soft deep shadow, no per-word color switching, deterministic active-word cadence via `computeActiveWordIndex()`, and compact BTD speaker badge).
   - Added selectable `SubtitleStyleId` presets (`'cinematic-stroke'`, `'subdued-karaoke'`, `'editorial-serif'`, `'inline-marker'`, `'clean-pill'`) and `speakerCharacterId` auto lip-sync linking on `SubtitleChunkSpec`.
+- **Anti-Blocking Camera Director Guard (`src/engine/core/CameraDirector.tsx`, `src/scenes/StoryboardRunner.tsx`):**
+  - Upgraded `occlusionGuard` with deterministic line-of-sight ray-to-capsule clearance (automatically sidesteps foreground blockers on non-OTS shots) and automatic `roomBounds` wall clamping for `InteriorRoomKit` scenes so walls or characters never block the lens on 9:16 pullback.
 - **Packet A — Mid-Scene Acting, Asymmetric Brows & 5 New Documentary Actions (`FacialDecal.ts`, `CharacterRig.tsx`, `animations.ts`, `rig.ts`):**
   - Added `expressionCues` (smooth deterministic mid-scene facial transitions, strictly `facial` headMode only — validated in `validateStoryboard()`), `speakingWindows` (`isSpeakingAtTime()`), and independent asymmetric eyebrows (`browAsymmetry` + left/right overrides).
   - Added 5 new deterministic action primitives (20 total): `sitIdle`, `sitWrite`, `readDocument`, `handOverProp`, and `somberPause`.
@@ -26,7 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Added `InteriorRoomKit` (`stage.setDressing.interiorRoom`: wainscoting walls, time-of-day window + `VolumetricLightCone` light shaft, study desk/chair/candle, archive bookshelf) and 2 new interior themes (`'warm-study-afternoon'`, `'candlelit-interior-night'`, 13 themes total).
 
 ### Verification
-- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 Biome errors across 104 files, 44/44 unit tests passing**.
+- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 Biome errors across 104 files, 45/45 unit tests passing**.
 
 ---
 

@@ -20,6 +20,14 @@ export interface CameraFollowTarget {
   right?: [number, number, number];
 }
 
+export interface CameraRoomBounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  maxY: number;
+}
+
 export interface CameraDirectorProps {
   keyframe: CameraKeyframe3D;
   progress: number; // 0..1 deterministic progress inside current scene
@@ -27,6 +35,8 @@ export interface CameraDirectorProps {
   timeSec?: number;
   /** Optional active character world positions for deterministic occlusion guard */
   characterPositions?: Array<[number, number, number]>;
+  /** v3.4 Optional interior room bounds to keep camera cleanly inside walls (prevents wall blocking) */
+  roomBounds?: CameraRoomBounds;
   /** Optional tracked techEntity transform for `chase-cam`, `wingman-cam`, `high-speed-flyby` */
   followTarget?: CameraFollowTarget;
   /** Optional transition impulse synced with whip-pan / zoom-match cuts */
@@ -62,6 +72,7 @@ export function computeCameraTransform(
   options?: {
     splinePoint?: [number, number, number] | null;
     characterPositions?: Array<[number, number, number]>;
+    roomBounds?: CameraRoomBounds;
     followTarget?: CameraFollowTarget;
     transitionImpulse?: CameraTransitionImpulse;
   }
@@ -197,9 +208,12 @@ export function computeCameraTransform(
     pz = lz + (pz - lz) * radialScale;
   }
 
-  // Deterministic Camera Occlusion Guard (keeps camera clear of placed character capsules)
+  // Deterministic Camera Occlusion Guard (v3.4 Anti-Blocking):
+  // 1) Keeps camera clear of placed character capsules (proximity guard)
+  // 2) Checks camera -> lookAt line-of-sight ray so foreground characters never block the subject (non-OTS)
+  // 3) Clamps camera cleanly inside optional interior room bounds so walls never block the lens
   if (keyframe.occlusionGuard && options?.characterPositions?.length) {
-    const minClearance = 0.82;
+    const minClearance = 0.88;
     for (const [cx, cy, cz] of options.characterPositions) {
       if (py >= cy - 0.2 && py <= cy + 2.35) {
         const dx = px - cx;
@@ -214,13 +228,54 @@ export function computeCameraTransform(
             dirZ = pz - lz;
           }
           const norm = Math.hypot(dirX, dirZ) || 1;
-          const push = minClearance - horizDist + 0.06;
+          const push = minClearance - horizDist + 0.08;
           px += (dirX / norm) * push;
           pz += (dirZ / norm) * push;
           py += 0.1;
         }
       }
     }
+
+    // Line-of-sight ray-to-capsule clearance (disabled for intentional OTS shoulder framing)
+    if (keyframe.shotType !== 'ots' && keyframe.shotScale !== 'ots') {
+      const segX = lx - px;
+      const segZ = lz - pz;
+      const segLenSq = segX * segX + segZ * segZ;
+      if (segLenSq > 0.25) {
+        const segLen = Math.sqrt(segLenSq);
+        const blockerRadius = 0.56;
+        for (const [cx, cy, cz] of options.characterPositions) {
+          if (py < cy - 0.15 || py > cy + 2.2) continue;
+          const t = ((cx - px) * segX + (cz - pz) * segZ) / segLenSq;
+          // Strictly between camera and subject (ignore the subject itself at t ~ 1)
+          if (t > 0.08 && t < 0.84) {
+            const closestX = px + segX * t;
+            const closestZ = pz + segZ * t;
+            const perpX = closestX - cx;
+            const perpZ = closestZ - cz;
+            const perpDist = Math.hypot(perpX, perpZ);
+            if (perpDist < blockerRadius) {
+              // Sidestep camera cleanly toward the unobstructed side + slight elevation
+              const rightX = -segZ / segLen;
+              const rightZ = segX / segLen;
+              const sideSign = perpX * rightX + perpZ * rightZ >= 0 ? 1 : -1;
+              const shift = blockerRadius - perpDist + 0.28;
+              px += rightX * sideSign * shift;
+              pz += rightZ * sideSign * shift;
+              py += 0.14;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Clamp inside interior room walls so 9:16 aspect pullback never clips behind walls
+  if (options?.roomBounds) {
+    const rb = options.roomBounds;
+    px = Math.max(rb.minX, Math.min(rb.maxX, px));
+    pz = Math.max(rb.minZ, Math.min(rb.maxZ, pz));
+    py = Math.min(rb.maxY, py);
   }
 
   // Deterministic subtle documentary handheld breathing / micro-drift
@@ -279,6 +334,7 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
   progress,
   timeSec = 0,
   characterPositions,
+  roomBounds,
   followTarget,
   transitionImpulse,
 }) => {
@@ -311,6 +367,7 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
   const { position, lookAt, fov } = computeCameraTransform(keyframe, progress, timeSec, aspect, {
     splinePoint,
     characterPositions,
+    roomBounds,
     followTarget,
     transitionImpulse,
   });

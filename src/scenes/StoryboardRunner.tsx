@@ -12,6 +12,7 @@ import {
 import {
   CameraDirector,
   type CameraFollowTarget,
+  type CameraRoomBounds,
   type CameraTransitionImpulse,
   computeCameraTransform,
 } from '../engine/core/CameraDirector';
@@ -519,6 +520,24 @@ const StoryboardScene3DContent: React.FC<{
     ? { position: followEnt.position, forward: followEnt.forward, right: followEnt.right }
     : undefined;
 
+  // Derive interior room camera bounds automatically when InteriorRoomKit is active (prevents wall blocking)
+  const interiorSpec = stage?.setDressing?.interiorRoom;
+  const roomBounds: CameraRoomBounds | undefined = interiorSpec
+    ? (() => {
+        const [rx, ry, rz] = interiorSpec.position ?? [0, 0, 0];
+        const halfW = (interiorSpec.width ?? 8.4) * 0.5 - 0.55;
+        const halfD = (interiorSpec.depth ?? 7.2) * 0.5 - 0.55;
+        const maxH = (interiorSpec.height ?? 4.2) - 0.45;
+        return {
+          minX: rx - halfW,
+          maxX: rx + halfW,
+          minZ: rz - halfD,
+          maxZ: rz + halfD + 1.8, // Front side of diorama room is open toward camera (+Z)
+          maxY: ry + maxH,
+        };
+      })()
+    : undefined;
+
   return (
     <LightingRig
       theme={scene.theme ?? episode.theme}
@@ -530,6 +549,7 @@ const StoryboardScene3DContent: React.FC<{
         progress={progress}
         timeSec={timeSec}
         characterPositions={characterPositions}
+        roomBounds={roomBounds}
         followTarget={followTarget}
         transitionImpulse={transitionImpulse}
       />

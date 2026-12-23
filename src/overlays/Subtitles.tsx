@@ -35,9 +35,10 @@ function isMatchingHighlightWord(word: string, highlightWord?: string): boolean 
 }
 
 /**
- * Aspect-Ratio Agnostic Editorial Dynamic Subtitles (v3.4 — Option 1 Clean No-Box Stroke Default).
- * - Default (`cinematic-stroke`): Zero heavy pill box; crisp dark stroke + soft deep shadow so 3D scenes stay 100% open,
- *   Fajr Apricot `#E8A86B` keyword highlight, deterministic active-word cadence, compact per-speaker badge (`badgeAccentColor`).
+ * Aspect-Ratio Agnostic Editorial Dynamic Subtitles (v3.4 — Option 1 Uniform Single-Color Clean No-Box Stroke Default).
+ * - Default (`cinematic-stroke`): Zero heavy pill box; ALL subtitle text rendered in ONE uniform color (`#F4F6FA`)
+ *   with crisp `#0E1525` dark stroke + soft deep shadow (no per-word color switching), deterministic active-word cadence,
+ *   and compact BTD speaker badge.
  * - Optional selectable styles: `'cinematic-stroke' | 'subdued-karaoke' | 'editorial-serif' | 'inline-marker' | 'clean-pill'`.
  * - Locked to 9:16 Safe Zone (`Y = 1240..1420px`) + automatic clean fade-out 0.28s before EndCard.
  */
@@ -233,7 +234,7 @@ export const Subtitles: React.FC<{
   };
 
   const renderCaptionBody = () => {
-    // OPTION 1 (v3.4 DEFAULT): Clean No-Box Stroke & Soft Shadow
+    // OPTION 1 (v3.4 DEFAULT): Uniform Single-Color Clean No-Box Stroke & Soft Shadow
     if (style === 'cinematic-stroke') {
       const strokePx = Math.max(2, Math.round(BTD_SUBTITLE_DEFAULTS.strokeWidthPx * s * 10) / 10);
       return (
@@ -253,20 +254,20 @@ export const Subtitles: React.FC<{
             lineHeight: 1.16,
             letterSpacing: '0.02em',
             textTransform: 'uppercase',
+            color: textColor,
             WebkitTextStroke: `${strokePx}px ${strokeColor}`,
             paintOrder: 'stroke fill',
             textShadow: `0 ${Math.round(4 * s)}px 0 ${strokeColor}, 0 ${Math.round(10 * s)}px ${Math.round(26 * s)}px rgba(10, 14, 24, 0.86), 0 0 ${Math.round(32 * s)}px rgba(10, 14, 24, 0.48)`,
           }}
         >
           {words.map((w, idx) => {
-            const isKey = isMatchingHighlightWord(w, active.highlightWord);
             const isCurrent = idx === activeWordIdx;
             return (
               <span
                 key={`${w}-${idx}`}
                 style={{
                   display: 'inline-block',
-                  color: isKey ? highlightColor : textColor,
+                  color: textColor,
                   transform: isCurrent
                     ? `scale(${BTD_SUBTITLE_DEFAULTS.activeWordScale})`
                     : 'scale(1)',

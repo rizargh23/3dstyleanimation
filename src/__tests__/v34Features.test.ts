@@ -3,6 +3,7 @@ import * as EngineLib from '../lib';
 import { isSpeakingAtTime, resolveFacialState } from '../engine/character/FacialDecal';
 import { computeCharacterPose } from '../engine/core/animations';
 import { BTD_SUBTITLE_DEFAULTS } from '../engine/core/brandTokens';
+import { computeCameraTransform } from '../engine/core/CameraDirector';
 import { THEME_PRESETS } from '../engine/core/themes';
 import { computeDocumentRevealProgress } from '../engine/props/DiegeticDocumentProp';
 import { computeActiveWordIndex } from '../overlays/Subtitles';
@@ -121,6 +122,33 @@ describe('Engine 3D v3.4 upgrade — Option 1 Subtitles + Packet A/B/C', () => {
     expect(computeDocumentRevealProgress(1.25, 0.25, 2.25)).toBeCloseTo(0.5, 4);
     expect(computeDocumentRevealProgress(3.0, 0.25, 2.25)).toBe(1);
     expect(computeDocumentRevealProgress(0.0, 0.25, 2.25, 0.75)).toBe(0.75);
+  });
+
+  it('Anti-Blocking Camera Guard: sidesteps foreground line-of-sight blockers and clamps inside interior roomBounds', () => {
+    const cam = {
+      shotType: 'medium' as const,
+      startPosition: [0, 1.6, 4.0] as [number, number, number],
+      endPosition: [0, 1.6, 4.0] as [number, number, number],
+      startLookAt: [0, 1.4, -1.0] as [number, number, number],
+      endLookAt: [0, 1.4, -1.0] as [number, number, number],
+      occlusionGuard: true,
+      autoAspectCompensate: true,
+    };
+
+    // Character standing directly on camera -> subject sightline at z=1.5
+    const unblocked = computeCameraTransform(cam, 0, 0, 16 / 9, {
+      characterPositions: [[0, 0, 1.5]],
+    });
+    expect(Math.abs(unblocked.position[0])).toBeGreaterThan(0.5);
+    expect(unblocked.position[1]).toBeGreaterThan(1.6);
+
+    // 9:16 portrait pullback must stay clamped within interior room walls
+    const clamped = computeCameraTransform(cam, 0, 0, 9 / 16, {
+      roomBounds: { minX: -3.5, maxX: 3.5, minZ: -3.0, maxZ: 4.5, maxY: 3.5 },
+    });
+    expect(clamped.position[2]).toBeLessThanOrEqual(4.5);
+    expect(clamped.position[0]).toBeGreaterThanOrEqual(-3.5);
+    expect(clamped.position[0]).toBeLessThanOrEqual(3.5);
   });
 
   it('Packet B/C: enables frozen last-scene EndCard backdrop by default and enforces Dual-Policy on expressionCues', () => {
