@@ -1,3 +1,5 @@
+export * from './animals';
+export * from './architecture';
 export * from './character';
 export * from './core';
 export * from './environment';

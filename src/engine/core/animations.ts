@@ -1,4 +1,4 @@
-import type { CharacterActionType } from '../../schema/rig';
+import type { ActionTrackClip, CharacterActionType } from '../../schema/rig';
 import { analyticSpring, clamp, lerp, noise1D, smoothstep } from './prng';
 
 export interface CharacterPose {
@@ -54,7 +54,7 @@ export function microVibration(timeSec: number, freq = 18, amp = 0.015): number 
  * - Overlapping action chain: eyes (+0.14s lead) -> head (t) -> torso (-0.08s) -> arms (-0.14s) -> cloak (-0.24s)
  * - Organic joint articulation: ankle heel-strike/toe-off, pelvis-to-chest counter-twist (`lowerTorsoYaw` vs `torsoYaw`),
  *   chest breathing (`shoulderLift`), and optional environmental `windStrength` response
- * - 26 documentary, expedition, military & historical action primitives
+ * - 31 documentary, expedition, military, vehicle & historical action primitives
  */
 export function computeCharacterPose(
   action: CharacterActionType,
@@ -838,6 +838,221 @@ export function computeCharacterPose(
       break;
     }
 
+    // === v4.0 Vehicle, Transition & Group Interaction Actions ===
+    case 'standUp': {
+      // Smooth analytical rise from seated crouch (rootOffsetY -0.34 -> 0, forward lean anticipation)
+      const u = clamp(timeSec / 0.72, 0, 1);
+      const rise = smoothstep(u);
+      const leanArc = Math.sin(u * Math.PI);
+      const breath = Math.sin(t * 1.95);
+      pose = {
+        ...base,
+        rootOffsetY: lerp(-0.34, breath * 0.011, rise) - leanArc * 0.035,
+        hipShiftX: leanArc * 0.014,
+        hipRoll: 0,
+        lowerTorsoYaw: 0,
+        shoulderLift: leanArc * 0.018 + breath * 0.008 * rise,
+        torsoPitch: lerp(0.06, 0.02, rise) + leanArc * 0.34,
+        torsoYaw: 0,
+        headPitch: lerp(0.06, 0, rise) - leanArc * 0.1,
+        headYaw: Math.sin(t * 0.9) * 0.05 * rise,
+        leftHip: lerp(-1.42, 0, rise),
+        leftHipZ: lerp(-0.08, 0, rise),
+        leftKnee: lerp(1.44, 0, rise),
+        leftAnkle: lerp(-0.02, 0, rise) - leanArc * 0.12,
+        rightHip: lerp(-1.42, 0, rise),
+        rightHipZ: lerp(0.08, 0, rise),
+        rightKnee: lerp(1.44, 0, rise),
+        rightAnkle: lerp(-0.02, 0, rise) - leanArc * 0.12,
+        leftShoulder: [
+          lerp(-0.36, 0.04, rise) + leanArc * 0.28,
+          lerp(0.14, 0, rise),
+          lerp(0.16, 0.15, rise),
+        ],
+        leftElbow: lerp(-0.72, -0.22, rise) - leanArc * 0.16,
+        rightShoulder: [
+          lerp(-0.36, 0.04, rise) + leanArc * 0.28,
+          lerp(-0.14, 0, rise),
+          lerp(-0.16, -0.15, rise),
+        ],
+        rightElbow: lerp(-0.72, -0.22, rise) - leanArc * 0.16,
+        cloakSway: lerp(0.04, 0.08, rise) + leanArc * 0.1,
+        cloakLowerSway: lerp(0.08, 0.1, rise) + leanArc * 0.14,
+      };
+      break;
+    }
+
+    case 'sitDown': {
+      // Inverse smooth transition standing -> seated with forward counterbalance lean
+      const u = clamp(timeSec / 0.75, 0, 1);
+      const sit = smoothstep(u);
+      const leanArc = Math.sin(u * Math.PI);
+      const breath = Math.sin(t * 1.85);
+      pose = {
+        ...base,
+        rootOffsetY: lerp(breath * 0.011, -0.34 + breath * 0.008, sit) - leanArc * 0.028,
+        hipShiftX: -leanArc * 0.012,
+        shoulderLift: leanArc * 0.012 + breath * 0.009 * sit,
+        torsoPitch: lerp(0.02, 0.05 + breath * 0.012, sit) + leanArc * 0.3,
+        headPitch: lerp(0, 0.04, sit) + leanArc * 0.08,
+        headYaw: Math.sin(t * 0.75) * 0.06,
+        leftHip: lerp(0, -1.42, sit),
+        leftHipZ: lerp(0, -0.08, sit),
+        leftKnee: lerp(0, 1.44, sit),
+        leftAnkle: lerp(0, -0.02, sit) - leanArc * 0.08,
+        rightHip: lerp(0, -1.42, sit),
+        rightHipZ: lerp(0, 0.08, sit),
+        rightKnee: lerp(0, 1.44, sit),
+        rightAnkle: lerp(0, -0.02, sit) - leanArc * 0.08,
+        leftShoulder: [
+          lerp(0.04, -0.36, sit) - leanArc * 0.24,
+          lerp(0, 0.14, sit),
+          lerp(0.15, 0.16, sit),
+        ],
+        leftElbow: lerp(-0.22, -0.72, sit) - leanArc * 0.12,
+        rightShoulder: [
+          lerp(0.04, -0.36, sit) - leanArc * 0.24,
+          lerp(0, -0.14, sit),
+          lerp(-0.15, -0.16, sit),
+        ],
+        rightElbow: lerp(-0.22, -0.72, sit) - leanArc * 0.12,
+        cloakSway: lerp(0.06, 0.04, sit) + leanArc * 0.06,
+        cloakLowerSway: lerp(0.09, 0.08, sit) + leanArc * 0.09,
+      };
+      break;
+    }
+
+    case 'enterVehicle': {
+      // Step-up & reach-in boarding arc (reach door -> high step-up -> duck inward -> settle)
+      const u = clamp(timeSec / 0.9, 0, 1);
+      const stepPhase = smoothstep(clamp(u / 0.52, 0, 1));
+      const settlePhase = smoothstep(clamp((u - 0.52) / 0.48, 0, 1));
+      const stepArc = Math.sin(clamp(u / 0.65, 0, 1) * Math.PI);
+      const duckArc = Math.sin(clamp((u - 0.25) / 0.6, 0, 1) * Math.PI);
+      pose = {
+        ...base,
+        rootOffsetY: lerp(stepArc * 0.14, -0.24, settlePhase) - duckArc * 0.04,
+        hipShiftX: stepArc * 0.06,
+        hipRoll: -stepArc * 0.06,
+        lowerTorsoYaw: lerp(0.18 * stepPhase, 0.05, settlePhase),
+        shoulderLift: duckArc * 0.02,
+        torsoPitch: 0.06 + duckArc * 0.36 + settlePhase * 0.04,
+        torsoYaw: lerp(0.24 * stepPhase, 0, settlePhase),
+        headPitch: duckArc * 0.28,
+        headYaw: lerp(0.16 * stepPhase, 0, settlePhase),
+        // Right leg lifts high over sill first, then both settle seated
+        leftHip: lerp(-0.18 * stepPhase, -1.28, settlePhase),
+        leftHipZ: lerp(-0.04, -0.08, settlePhase),
+        leftKnee: lerp(0.24 * stepPhase, 1.32, settlePhase),
+        leftAnkle: lerp(-0.06, -0.02, settlePhase),
+        rightHip: lerp(-0.78 * stepArc, -1.28, settlePhase),
+        rightHipZ: lerp(0.12 * stepArc, 0.08, settlePhase),
+        rightKnee: lerp(1.02 * stepArc, 1.32, settlePhase),
+        rightAnkle: lerp(-0.16 * stepArc, -0.02, settlePhase),
+        // Right hand reaches forward for grab-handle/frame; left steadies frame
+        leftShoulder: [
+          lerp(-0.42 * stepArc, -0.42, settlePhase),
+          0.16 * stepPhase,
+          0.18,
+        ],
+        leftElbow: lerp(-0.62, -0.78, settlePhase),
+        rightShoulder: [
+          lerp(-0.98 * stepArc, -0.42, settlePhase),
+          -0.14 * stepPhase,
+          -0.22,
+        ],
+        rightElbow: lerp(-0.55 - 0.2 * stepArc, -0.78, settlePhase),
+        cloakSway: 0.1 + stepArc * 0.14,
+        cloakLowerSway: 0.14 + stepArc * 0.18,
+      };
+      break;
+    }
+
+    case 'exitVehicle': {
+      // Step-down dismount with duck clearance and soft knee-absorb landing
+      const u = clamp(timeSec / 0.9, 0, 1);
+      const duckArc = Math.sin(clamp(u / 0.58, 0, 1) * Math.PI);
+      const standPhase = smoothstep(clamp((u - 0.3) / 0.55, 0, 1));
+      const absorb = Math.sin(clamp((u - 0.56) / 0.44, 0, 1) * Math.PI);
+      const swingOut = Math.sin(clamp((u - 0.12) / 0.48, 0, 1) * Math.PI);
+      pose = {
+        ...base,
+        rootOffsetY: lerp(-0.26, 0, standPhase) - absorb * 0.085,
+        hipShiftX: swingOut * 0.055,
+        hipRoll: swingOut * 0.05,
+        lowerTorsoYaw: lerp(0.14 * duckArc, 0, standPhase),
+        shoulderLift: duckArc * 0.015,
+        torsoPitch: lerp(0.12, 0.02, standPhase) + duckArc * 0.28 + absorb * 0.12,
+        torsoYaw: lerp(0.2 * duckArc, 0, standPhase),
+        headPitch: duckArc * 0.22 - absorb * 0.05,
+        headYaw: lerp(-0.14 * duckArc, 0, standPhase),
+        leftHip: lerp(-1.26, 0, standPhase) - absorb * 0.22,
+        leftHipZ: lerp(-0.08, 0, standPhase),
+        leftKnee: lerp(1.3, 0, standPhase) + absorb * 0.42,
+        leftAnkle: lerp(-0.02, 0, standPhase) - absorb * 0.14,
+        rightHip: lerp(-1.26, 0, standPhase) - swingOut * 0.24 - absorb * 0.22,
+        rightHipZ: lerp(0.08, 0, standPhase) + swingOut * 0.16,
+        rightKnee: lerp(1.3, 0, standPhase) + absorb * 0.42,
+        rightAnkle: lerp(-0.02, 0, standPhase) - absorb * 0.14,
+        leftShoulder: [
+          lerp(-0.46, 0.04, standPhase) - absorb * 0.12,
+          lerp(0.14, 0, standPhase),
+          0.2 + absorb * 0.08,
+        ],
+        leftElbow: lerp(-0.78, -0.22, standPhase) - absorb * 0.15,
+        rightShoulder: [
+          lerp(-0.84 * duckArc, 0.04, standPhase) - absorb * 0.12,
+          lerp(-0.12, 0, standPhase),
+          -0.2 - absorb * 0.08,
+        ],
+        rightElbow: lerp(-0.68, -0.22, standPhase) - absorb * 0.15,
+        cloakSway: 0.08 + absorb * 0.16,
+        cloakLowerSway: 0.1 + absorb * 0.22,
+      };
+      break;
+    }
+
+    case 'groupInteract': {
+      // Natural subtle listening, nodding, responsive lean & calm hand gestures
+      const breath = Math.sin(t * 1.9);
+      const nod = Math.sin(t * 2.35) * 0.5 + 0.5;
+      const nodWindow = smoothstep(clamp(Math.sin(t * 0.65) * 1.8, 0, 1));
+      const listenYaw = Math.sin(t * 0.78) * 0.18 + Math.sin(t * 1.62) * 0.05;
+      const eyeSweep = Math.sin(tEye * 0.78) * 0.18 + Math.sin(tEye * 1.62) * 0.05;
+      const lean = Math.sin(tTorso * 0.72) * 0.04;
+      const gestureBeat = Math.max(0, Math.sin(tArm * 1.35));
+      const counterBeat = Math.max(0, Math.sin(tArm * 1.35 + 2.1));
+      pose = {
+        ...base,
+        rootOffsetY: breath * 0.011,
+        hipShiftX: Math.sin(t * 0.58) * 0.02,
+        hipRoll: Math.sin(t * 0.58) * 0.022,
+        lowerTorsoYaw: Math.sin(t * 0.58) * 0.04,
+        shoulderLift: breath * 0.01 + gestureBeat * 0.006,
+        torsoPitch: 0.035 + lean,
+        torsoYaw: Math.sin(tTorso * 0.78) * 0.12,
+        headPitch: 0.02 + nod * 0.09 * nodWindow,
+        headYaw: listenYaw,
+        headRoll: Math.sin(t * 1.05) * 0.048,
+        eyeLeadYaw: (eyeSweep - listenYaw) * 2.5,
+        leftShoulder: [
+          -0.22 - counterBeat * 0.22 + Math.sin(tArm * 2.1) * 0.06,
+          0.12 + counterBeat * 0.08,
+          0.18,
+        ],
+        leftElbow: -0.44 - counterBeat * 0.28,
+        rightShoulder: [
+          -0.26 - gestureBeat * 0.28 + Math.cos(tArm * 2.1) * 0.06,
+          -0.12 - gestureBeat * 0.08,
+          -0.18,
+        ],
+        rightElbow: -0.46 - gestureBeat * 0.3,
+        leftAnkle: -Math.sin(t * 0.58) * 0.015,
+        rightAnkle: Math.sin(t * 0.58) * 0.015,
+      };
+      break;
+    }
+
     default:
       pose = base;
       break;
@@ -975,4 +1190,64 @@ export function computeLookAtAngles(
     headYaw: clampedYaw * 0.72,
     headPitch: clampedPitch,
   };
+}
+
+/**
+ * Evaluates a timeline of ActionTrackClips deterministically at `timeSec` (v4.0):
+ * - Selects the active clip covering `timeSec` (falling back to `fallbackAction`)
+ * - Smoothly cross-fades from the previous clip (or fallback) over `blendInSec` (default 0.28s)
+ * - Layers optional `upperBodyAction` cleanly on top of the active/previous pose
+ */
+export function evaluateActionTrack(
+  clips: ActionTrackClip[] | undefined,
+  fallbackAction: CharacterActionType,
+  timeSec: number,
+  phaseOffset = 0,
+  windStrength = 0
+): CharacterPose {
+  if (!clips || clips.length === 0) {
+    return computeCharacterPose(fallbackAction, timeSec, phaseOffset, windStrength);
+  }
+
+  const sorted = [...clips].sort((a, b) => a.startSec - b.startSec);
+  let activeIdx = -1;
+  for (let i = 0; i < sorted.length; i++) {
+    const clip = sorted[i];
+    if (timeSec >= clip.startSec && timeSec < clip.endSec) {
+      activeIdx = i;
+      break;
+    }
+  }
+
+  if (activeIdx === -1) {
+    return computeCharacterPose(fallbackAction, timeSec, phaseOffset, windStrength);
+  }
+
+  const active = sorted[activeIdx];
+  const localT = Math.max(0, timeSec - active.startSec);
+  let activePose = computeCharacterPose(active.action, localT, phaseOffset, windStrength);
+  if (active.upperBodyAction) {
+    const upper = computeCharacterPose(active.upperBodyAction, localT, phaseOffset, windStrength);
+    activePose = layerPoses(activePose, upper);
+  }
+
+  const blendIn = active.blendInSec ?? 0.28;
+  if (blendIn > 0.001 && localT < blendIn) {
+    const prevClip = activeIdx > 0 ? sorted[activeIdx - 1] : undefined;
+    const prevAction = prevClip ? prevClip.action : fallbackAction;
+    const prevLocalT = prevClip ? Math.max(0, timeSec - prevClip.startSec) : timeSec;
+    let prevPose = computeCharacterPose(prevAction, prevLocalT, phaseOffset, windStrength);
+    if (prevClip?.upperBodyAction) {
+      const prevUpper = computeCharacterPose(
+        prevClip.upperBodyAction,
+        prevLocalT,
+        phaseOffset,
+        windStrength
+      );
+      prevPose = layerPoses(prevPose, prevUpper);
+    }
+    return blendPoses(prevPose, activePose, localT / blendIn);
+  }
+
+  return activePose;
 }
