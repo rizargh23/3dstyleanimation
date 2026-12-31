@@ -1,4 +1,7 @@
+export * from './animals';
 export * from './builders';
+export * from './historical';
+export * from './quality';
 export * from './rig';
 export * from './storyboard';
 export * from './tech';

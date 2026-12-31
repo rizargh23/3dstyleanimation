@@ -4,6 +4,7 @@ import type {
   FacialExpression,
   FacialSpec,
   MouthShape,
+  VisemeCue,
 } from '../../schema/rig';
 import { clamp, lerp, smoothstep } from '../core/prng';
 import { HEAD_FACE_PRESET, RIG_CADENCE, RIG_DIMENSIONS } from './rigConfig';
@@ -127,6 +128,7 @@ export function resolveFacialState(
   options?: {
     expressionCues?: ExpressionCue[];
     speakingWindows?: Array<[number, number]>;
+    visemeCues?: VisemeCue[];
   }
 ): ResolvedFaceState {
   const baseExpr: FacialExpression = spec.expression ?? 'serious';
@@ -218,26 +220,57 @@ export function resolveFacialState(
     gazeY = clamp(-eyeLeadPitch * 1.1, -0.55, 0.55);
   }
 
-  // Smooth mouth morphing (3–4 frame blended vocal shapes when speaking inside active windows)
+  // Smooth mouth morphing: explicit visemeCues take priority over procedural speaking loop
   let m = activeMouthMetrics;
-  const speakingNow = isSpeakingAtTime(spec.speaking, options?.speakingWindows, timeSec);
+  const activeViseme = options?.visemeCues?.find(
+    (cue) => timeSec >= cue.atSec && timeSec < cue.endSec
+  );
 
-  if (speakingNow) {
-    const talkCycle = (timeSec + phaseOffset) * 5.2;
-    const seq: MouthShape[] = ['parted', 'talk-a', 'talk-e', 'talk-o', 'parted', 'talk-e'];
-    const idxFloat = ((talkCycle % seq.length) + seq.length) % seq.length;
-    const i0 = Math.floor(idxFloat);
-    const i1 = (i0 + 1) % seq.length;
-    const frac = idxFloat - i0;
-    const smoothFrac = frac * frac * (3 - 2 * frac);
-    const m0 = MOUTH_SHAPES[seq[i0]];
-    const m1 = MOUTH_SHAPES[seq[i1]];
+  if (activeViseme) {
+    const target = MOUTH_SHAPES[activeViseme.viseme];
+    const targetOpen =
+      activeViseme.viseme === 'talk-a'
+        ? 0.82
+        : activeViseme.viseme === 'talk-o'
+          ? 0.74
+          : activeViseme.viseme === 'talk-e'
+            ? 0.58
+            : activeViseme.viseme === 'parted'
+              ? 0.22
+              : 0;
+    const cueDur = Math.max(0.001, activeViseme.endSec - activeViseme.atSec);
+    const fadeDur = Math.min(0.055, cueDur * 0.25);
+    const inBlend =
+      fadeDur > 0.001 ? smoothstep(clamp((timeSec - activeViseme.atSec) / fadeDur, 0, 1)) : 1;
+    const outBlend =
+      fadeDur > 0.001 ? smoothstep(clamp((activeViseme.endSec - timeSec) / fadeDur, 0, 1)) : 1;
+    const openEnv = Math.min(inBlend, outBlend);
     m = {
-      width: lerp(m0.width, m1.width, smoothFrac),
-      height: lerp(m0.height, m1.height, smoothFrac),
-      curve: lerp(m0.curve, m1.curve, smoothFrac),
-      open: lerp(m0.open, m1.open, smoothFrac),
+      width: lerp(activeMouthMetrics.width, target.width, inBlend),
+      height: lerp(activeMouthMetrics.height, target.height, inBlend),
+      curve: lerp(activeMouthMetrics.curve, target.curve, inBlend),
+      open: lerp(activeMouthMetrics.open, targetOpen, openEnv),
     };
+  } else {
+    const speakingNow = isSpeakingAtTime(spec.speaking, options?.speakingWindows, timeSec);
+
+    if (speakingNow) {
+      const talkCycle = (timeSec + phaseOffset) * 5.2;
+      const seq: MouthShape[] = ['parted', 'talk-a', 'talk-e', 'talk-o', 'parted', 'talk-e'];
+      const idxFloat = ((talkCycle % seq.length) + seq.length) % seq.length;
+      const i0 = Math.floor(idxFloat);
+      const i1 = (i0 + 1) % seq.length;
+      const frac = idxFloat - i0;
+      const smoothFrac = frac * frac * (3 - 2 * frac);
+      const m0 = MOUTH_SHAPES[seq[i0]];
+      const m1 = MOUTH_SHAPES[seq[i1]];
+      m = {
+        width: lerp(m0.width, m1.width, smoothFrac),
+        height: lerp(m0.height, m1.height, smoothFrac),
+        curve: lerp(m0.curve, m1.curve, smoothFrac),
+        open: lerp(m0.open, m1.open, smoothFrac),
+      };
+    }
   }
 
   return {

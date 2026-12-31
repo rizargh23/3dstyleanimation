@@ -1,6 +1,9 @@
 import { SKIN_TONE_PALETTE } from '../engine/character/skinTones';
+import { computeCameraTransform } from '../engine/core/CameraDirector';
+import { auditShotContinuity } from '../engine/core/CinematicShotSequencer';
 import { THEME_PRESETS } from '../engine/core/themes';
-import type { EpisodeStoryboard3D } from './storyboard';
+import type { AnimalGaitType, AnimalSpeciesId } from './animals';
+import type { EpisodeStoryboard3D, StoryboardScene3D } from './storyboard';
 
 export interface StoryboardValidationIssue {
   level: 'error' | 'warning';
@@ -11,6 +14,103 @@ export interface StoryboardValidationIssue {
 export interface StoryboardValidationResult {
   valid: boolean;
   issues: StoryboardValidationIssue[];
+}
+
+const LAND_MAMMALS = new Set<AnimalSpeciesId>([
+  'horse',
+  'camel',
+  'elephant',
+  'ox',
+  'sheep',
+  'dog',
+  'wolf',
+]);
+const BIRDS = new Set<AnimalSpeciesId>(['eagle', 'dove', 'raven']);
+const BIRD_ONLY_GAITS = new Set<AnimalGaitType>(['fly', 'glide', 'land']);
+const MAMMAL_ONLY_GAITS = new Set<AnimalGaitType>(['gallop', 'trot', 'pace', 'graze']);
+
+function extractCeYear(text: string): number | undefined {
+  const regex = /\b(1\d{3}|20\d{2}|[5-9]\d{2})\b(?!\s*(?:bce|bc|sm)\b)/gi;
+  const match = regex.exec(text);
+  if (!match) return undefined;
+  const year = Number.parseInt(match[1], 10);
+  return Number.isFinite(year) ? year : undefined;
+}
+
+function inferSceneEraYear(
+  episode: EpisodeStoryboard3D,
+  scene: StoryboardScene3D
+): number | undefined {
+  if (scene.eraYear !== undefined) return scene.eraYear;
+  if (episode.eraYear !== undefined) return episode.eraYear;
+  const fromTitle = extractCeYear(episode.title);
+  if (fromTitle !== undefined) return fromTitle;
+  const fromLoc = extractCeYear(scene.locationAndTime);
+  if (fromLoc !== undefined) return fromLoc;
+  for (const char of Object.values(episode.characters)) {
+    const fromChar = extractCeYear(char.periodAndAge);
+    if (fromChar !== undefined) return fromChar;
+  }
+  return undefined;
+}
+
+function projectHeadScreenY(
+  headPos: [number, number, number],
+  camPos: [number, number, number],
+  camLookAt: [number, number, number],
+  fovDeg: number,
+  width: number,
+  height: number
+): { screenY: number; inFront: boolean; onScreenX: boolean } {
+  const fRawX = camLookAt[0] - camPos[0];
+  const fRawY = camLookAt[1] - camPos[1];
+  const fRawZ = camLookAt[2] - camPos[2];
+  const fLen = Math.hypot(fRawX, fRawY, fRawZ) || 1;
+  const fx = fRawX / fLen;
+  const fy = fRawY / fLen;
+  const fz = fRawZ / fLen;
+
+  // right = normalize(cross(forward, upWorld))
+  let rRawX = -fz;
+  let rRawY = 0;
+  let rRawZ = fx;
+  const rLen = Math.hypot(rRawX, rRawY, rRawZ);
+  if (rLen < 1e-4) {
+    rRawX = 1;
+    rRawY = 0;
+    rRawZ = 0;
+  } else {
+    rRawX /= rLen;
+    rRawY /= rLen;
+    rRawZ /= rLen;
+  }
+
+  // up = cross(right, forward)
+  const ux = rRawY * fz - rRawZ * fy;
+  const uy = rRawZ * fx - rRawX * fz;
+  const uz = rRawX * fy - rRawY * fx;
+
+  const vx = headPos[0] - camPos[0];
+  const vy = headPos[1] - camPos[1];
+  const vz = headPos[2] - camPos[2];
+
+  const zCam = vx * fx + vy * fy + vz * fz;
+  if (zCam <= 0.1) {
+    return { screenY: 0, inFront: false, onScreenX: false };
+  }
+
+  const xCam = vx * rRawX + vy * rRawY + vz * rRawZ;
+  const yCam = vx * ux + vy * uy + vz * uz;
+  const halfH = Math.tan((fovDeg * Math.PI) / 360) * zCam;
+  const aspect = width / Math.max(1, height);
+  const ndcX = xCam / (halfH * aspect);
+  const ndcY = yCam / halfH;
+
+  return {
+    screenY: (1 - ndcY) * 0.5 * height,
+    inFront: true,
+    onScreenX: Math.abs(ndcX) <= 1.15,
+  };
 }
 
 /**
@@ -242,6 +342,126 @@ export function validateStoryboard(
           });
         }
       }
+
+      // v4.0 Multi-clip actionTrack validation
+      for (const [aIdx, clip] of (pl.actionTrack ?? []).entries()) {
+        if (clip.endSec <= clip.startSec) {
+          issues.push({
+            level: 'error',
+            path: `${prefix}.placements[${pIdx}].actionTrack[${aIdx}]`,
+            message: `actionTrack clip "${clip.action}" endSec (${clip.endSec}) must be greater than startSec (${clip.startSec}).`,
+          });
+        } else {
+          if (clip.startSec < 0) {
+            issues.push({
+              level: 'warning',
+              path: `${prefix}.placements[${pIdx}].actionTrack[${aIdx}].startSec`,
+              message: `actionTrack clip "${clip.action}" starts before 0s (${clip.startSec}s).`,
+            });
+          }
+          if (clip.endSec > scene.durationSeconds + 0.05) {
+            issues.push({
+              level: 'warning',
+              path: `${prefix}.placements[${pIdx}].actionTrack[${aIdx}].endSec`,
+              message: `actionTrack clip "${clip.action}" ends (${clip.endSec}s) past scene duration (${scene.durationSeconds}s).`,
+            });
+          }
+        }
+      }
+
+      // v4.0 Viseme cues validation (Dual-Policy + valid range)
+      if (charRef && charRef.headMode === 'faceless' && pl.visemeCues?.length) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.placements[${pIdx}].visemeCues`,
+          message: `Character "${pl.characterId}" uses headMode="faceless" and must not define visemeCues.`,
+        });
+      }
+      for (const [vIdx, cue] of (pl.visemeCues ?? []).entries()) {
+        if (cue.endSec <= cue.atSec) {
+          issues.push({
+            level: 'error',
+            path: `${prefix}.placements[${pIdx}].visemeCues[${vIdx}]`,
+            message: `visemeCue "${cue.viseme}" endSec (${cue.endSec}) must be greater than atSec (${cue.atSec}).`,
+          });
+        }
+      }
+    });
+
+    // v4.0 Animals validation
+    const animalIds = new Set<string>();
+    (scene.stage?.animals ?? []).forEach((animal, aIdx) => {
+      if (animalIds.has(animal.animalId)) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.stage.animals[${aIdx}].animalId`,
+          message: `Duplicate animalId "${animal.animalId}".`,
+        });
+      }
+      animalIds.add(animal.animalId);
+      if (animal.scale !== undefined && animal.scale <= 0) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.stage.animals[${aIdx}].scale`,
+          message: `Animal "${animal.animalId}" scale must be > 0.`,
+        });
+      }
+      if (animal.riderCharacterId && !episode.characters[animal.riderCharacterId]) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.stage.animals[${aIdx}].riderCharacterId`,
+          message: `Animal "${animal.animalId}" references unknown riderCharacterId "${animal.riderCharacterId}".`,
+        });
+      }
+    });
+
+    // v4.0 Herds validation
+    const herdIds = new Set<string>();
+    (scene.stage?.herds ?? []).forEach((herd, hIdx) => {
+      if (herdIds.has(herd.herdId)) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.stage.herds[${hIdx}].herdId`,
+          message: `Duplicate herdId "${herd.herdId}".`,
+        });
+      }
+      herdIds.add(herd.herdId);
+      if (herd.count <= 0) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.stage.herds[${hIdx}].count`,
+          message: `Herd "${herd.herdId}" count must be > 0.`,
+        });
+      }
+    });
+
+    // v4.0 Historical vehicles validation
+    const vehicleIds = new Set<string>();
+    (scene.stage?.historicalVehicles ?? []).forEach((vehicle, vIdx) => {
+      if (vehicleIds.has(vehicle.vehicleId)) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.stage.historicalVehicles[${vIdx}].vehicleId`,
+          message: `Duplicate vehicleId "${vehicle.vehicleId}".`,
+        });
+      }
+      vehicleIds.add(vehicle.vehicleId);
+      if (vehicle.scale !== undefined && vehicle.scale <= 0) {
+        issues.push({
+          level: 'error',
+          path: `${prefix}.stage.historicalVehicles[${vIdx}].scale`,
+          message: `Vehicle "${vehicle.vehicleId}" scale must be > 0.`,
+        });
+      }
+      for (const [passIdx, passId] of (vehicle.passengerCharacterIds ?? []).entries()) {
+        if (!episode.characters[passId]) {
+          issues.push({
+            level: 'error',
+            path: `${prefix}.stage.historicalVehicles[${vIdx}].passengerCharacterIds[${passIdx}]`,
+            message: `Vehicle "${vehicle.vehicleId}" references unknown passengerCharacterId "${passId}".`,
+          });
+        }
+      }
     });
 
     // Check v3.2 techEntities, flightPaths, techVfx, and callouts3D
@@ -358,4 +578,168 @@ export function computeEpisodeDurationInFrames(episode: EpisodeStoryboard3D): nu
     (sum, scene) => sum + Math.max(1, Math.round(scene.durationSeconds * episode.fps)),
     0
   );
+}
+
+/**
+ * v4.0 Production Consistency Validator.
+ * Extends `validateStoryboard()` with non-breaking documentary quality audits:
+ * - Vehicle & tech-entity era anachronisms
+ * - Animal gait / species plausibility (including camel gait check)
+ * - Character scale consistency (0.78..1.25)
+ * - Camera continuity via `auditShotContinuity()`
+ * - 9:16 portrait safe-zone hero head framing check (`y < 200px` or `y > 1420px`)
+ */
+export function validateProductionConsistency(
+  episode: EpisodeStoryboard3D
+): StoryboardValidationResult {
+  const base = validateStoryboard(episode);
+  const issues: StoryboardValidationIssue[] = [...base.issues];
+
+  // 1. Character scale consistency (0.78..1.25)
+  for (const [key, char] of Object.entries(episode.characters)) {
+    if (char.scale !== undefined && (char.scale < 0.78 || char.scale > 1.25)) {
+      issues.push({
+        level: 'warning',
+        path: `characters.${key}.scale`,
+        message: `Character "${char.name}" scale (${char.scale}) falls outside recommended human consistency range (0.78–1.25).`,
+      });
+    }
+  }
+
+  // 2. Per-scene anachronism, animal gait plausibility & 9:16 portrait safe-zone hero check
+  const isPortrait = episode.height > episode.width;
+  const aspect = episode.width / Math.max(1, episode.height);
+
+  episode.scenes.forEach((scene, sIdx) => {
+    const prefix = `scenes[${sIdx}](${scene.sceneId})`;
+    const eraYear = inferSceneEraYear(episode, scene);
+
+    // 2a. Vehicle / Era anachronisms
+    (scene.stage?.historicalVehicles ?? []).forEach((vehicle, vIdx) => {
+      const effectiveYear = vehicle.eraYear ?? eraYear;
+      if (effectiveYear !== undefined && vehicle.kind === 'vintage-truck' && effectiveYear < 1900) {
+        issues.push({
+          level: 'warning',
+          path: `${prefix}.stage.historicalVehicles[${vIdx}].kind`,
+          message: `Vehicle "vintage-truck" (${vehicle.vehicleId}) may be anachronistic for eraYear ${effectiveYear} (< 1900).`,
+        });
+      }
+      if (effectiveYear !== undefined && vehicle.kind === 'war-chariot' && effectiveYear >= 1900) {
+        issues.push({
+          level: 'warning',
+          path: `${prefix}.stage.historicalVehicles[${vIdx}].kind`,
+          message: `Vehicle "war-chariot" (${vehicle.vehicleId}) may be anachronistic for modern eraYear ${effectiveYear} (>= 1900).`,
+        });
+      }
+    });
+
+    if (eraYear !== undefined && eraYear < 1900 && (scene.techEntities?.length ?? 0) > 0) {
+      issues.push({
+        level: 'warning',
+        path: `${prefix}.techEntities`,
+        message: `Scene "${scene.sceneId}" defines modern techEntities in a pre-1900 context (eraYear ${eraYear}).`,
+      });
+    }
+
+    // 2b. Animal gait / species plausibility (animals + herds)
+    const checkGait = (species: AnimalSpeciesId, gait: AnimalGaitType, path: string, label: string) => {
+      if (LAND_MAMMALS.has(species) && BIRD_ONLY_GAITS.has(gait)) {
+        issues.push({
+          level: 'warning',
+          path,
+          message: `Land mammal ${label} ("${species}") cannot use aerial gait "${gait}".`,
+        });
+      } else if (BIRDS.has(species) && MAMMAL_ONLY_GAITS.has(gait)) {
+        issues.push({
+          level: 'warning',
+          path,
+          message: `Bird ${label} ("${species}") should not use terrestrial gait "${gait}".`,
+        });
+      } else if (species === 'camel' && (gait === 'gallop' || gait === 'trot')) {
+        issues.push({
+          level: 'warning',
+          path,
+          message: `Camel ${label} uses gait "${gait}"; prefer "pace", "walk", or "idle" for anatomical plausibility.`,
+        });
+      }
+    };
+
+    (scene.stage?.animals ?? []).forEach((animal, aIdx) => {
+      checkGait(
+        animal.species,
+        animal.gait,
+        `${prefix}.stage.animals[${aIdx}].gait`,
+        `"${animal.animalId}"`
+      );
+    });
+    (scene.stage?.herds ?? []).forEach((herd, hIdx) => {
+      checkGait(
+        herd.species,
+        herd.gait,
+        `${prefix}.stage.herds[${hIdx}].gait`,
+        `herd "${herd.herdId}"`
+      );
+    });
+
+    // 2c. 9:16 Portrait Safe-Zone hero head check (t=0 and t=1)
+    if (
+      isPortrait &&
+      !scene.isEndCard &&
+      !scene.cutaway2D &&
+      scene.cameraDirection.shotType !== 'ots' &&
+      scene.cameraDirection.shotScale !== 'ots'
+    ) {
+      const charPositions = scene.placements.map((p) => p.startPosition);
+      for (const sampleT of [0, 1] as const) {
+        const cam = computeCameraTransform(
+          scene.cameraDirection,
+          sampleT,
+          sampleT * scene.durationSeconds,
+          aspect,
+          { characterPositions: charPositions }
+        );
+        scene.placements.forEach((pl, pIdx) => {
+          const charScale = episode.characters[pl.characterId]?.scale ?? 1.0;
+          const pos = sampleT === 0 ? pl.startPosition : (pl.endPosition ?? pl.startPosition);
+          const headPos: [number, number, number] = [pos[0], pos[1] + 1.55 * charScale, pos[2]];
+          const proj = projectHeadScreenY(
+            headPos,
+            cam.position,
+            cam.lookAt,
+            cam.fov,
+            episode.width,
+            episode.height
+          );
+          if (!proj.inFront || !proj.onScreenX) return;
+          if (proj.screenY < 200) {
+            issues.push({
+              level: 'warning',
+              path: `${prefix}.placements[${pIdx}]`,
+              message: `Hero "${pl.characterId}" head projects into top UI band (y=${Math.round(proj.screenY)}px < 200px) at t=${sampleT} on portrait canvas.`,
+            });
+          } else if (proj.screenY > 1420) {
+            issues.push({
+              level: 'warning',
+              path: `${prefix}.placements[${pIdx}]`,
+              message: `Hero "${pl.characterId}" head projects into bottom subtitle band (y=${Math.round(proj.screenY)}px > 1420px) at t=${sampleT} on portrait canvas.`,
+            });
+          }
+        });
+      }
+    }
+  });
+
+  // 3. Camera continuity audit
+  for (const issue of auditShotContinuity(episode.scenes)) {
+    issues.push({
+      level: 'warning',
+      path: `continuity.${issue.sceneId}.${issue.code}`,
+      message: issue.message,
+    });
+  }
+
+  return {
+    valid: !issues.some((i) => i.level === 'error'),
+    issues,
+  };
 }

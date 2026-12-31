@@ -1,18 +1,21 @@
 import type React from 'react';
 import { useMemo } from 'react';
 import type {
+  ActionTrackClip,
   CharacterActionType,
   CharacterReference3D,
   ExpressionCue,
   FacialExpression,
   FacialSpec,
   PropType,
+  VisemeCue,
 } from '../../schema/rig';
 import {
   blendPoses,
   computeCharacterPose,
   computeFootSyncedTime,
   computeLookAtAngles,
+  evaluateActionTrack,
   layerPoses,
 } from '../core/animations';
 import {
@@ -62,6 +65,10 @@ export interface CharacterRigProps {
   speakingOverride?: boolean;
   /** v3.4 Explicit [startSec, endSec] windows when the character's mouth animates */
   speakingWindows?: Array<[number, number]>;
+  /** v4.0 Explicit multi-clip action timeline with smooth cross-fades & upper-body layering */
+  actionTrack?: ActionTrackClip[];
+  /** v4.0 Explicit timed viseme cues for synchronized mouth shapes */
+  visemeCues?: VisemeCue[];
   showContactShadow?: boolean;
   /** v3.5 Optional environmental wind intensity (0 = calm, 1 = brisk gale, 1.5+ = blizzard) */
   windStrength?: number;
@@ -94,6 +101,8 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
   expressionCues,
   speakingOverride,
   speakingWindows,
+  actionTrack,
+  visemeCues,
   showContactShadow = true,
   windStrength = 0,
 }) => {
@@ -116,9 +125,12 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
   );
 
   const locoTime = computeFootSyncedTime(action, distanceTraveled, timeSec);
-  let pose = computeCharacterPose(action, locoTime, effectivePhase, windStrength);
+  const hasActionTrack = Boolean(actionTrack && actionTrack.length > 0);
+  let pose = hasActionTrack
+    ? evaluateActionTrack(actionTrack, action, timeSec, effectivePhase, windStrength)
+    : computeCharacterPose(action, locoTime, effectivePhase, windStrength);
 
-  if (transitionFromAction && transitionWeight < 1) {
+  if (!hasActionTrack && transitionFromAction && transitionWeight < 1) {
     const prevPose = computeCharacterPose(
       transitionFromAction,
       timeSec,
@@ -172,6 +184,7 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
           {
             expressionCues,
             speakingWindows,
+            visemeCues,
           }
         )
       : undefined;
@@ -181,7 +194,9 @@ export const CharacterRig: React.FC<CharacterRigProps> = ({
   const rightFootShadowZ = -Math.sin(pose.rightHip) * 0.34 - Math.sin(pose.rightHip + pose.rightKnee) * 0.22;
   const leftFootLift = clamp(pose.leftKnee * 0.35, 0, 0.38);
   const rightFootLift = clamp(pose.rightKnee * 0.35, 0, 0.38);
-  const isSeated = action === 'sitIdle' || action === 'sitWrite';
+  const activeTrackClip = actionTrack?.find((c) => timeSec >= c.startSec && timeSec < c.endSec);
+  const effectiveAction = activeTrackClip ? activeTrackClip.action : action;
+  const isSeated = effectiveAction === 'sitIdle' || effectiveAction === 'sitWrite';
 
   // Keep chest net yaw synchronized with pose.torsoYaw while pelvis rotates independently by lowerTorsoYaw
   const chestLocalYaw = pose.torsoYaw - pose.lowerTorsoYaw;

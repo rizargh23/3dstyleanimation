@@ -1,0 +1,38 @@
+name: Engine3D CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify TypeScript, Biome lint, and Vitest suites
+        run: npm run verify
+
+      - name: Verify frame-deterministic rendering invariants
+        run: |
+          if grep -rnE "\buseFrame\s*\(" src --include="*.ts" --include="*.tsx" | grep -vE ":\s*//|:\s*\*|zero useFrame|Zero useFrame"; then
+            echo "ERROR: Forbidden useFrame() usage found in src/"
+            exit 1
+          fi
+          if grep -rnE "\bMath\.random\s*\(" src --include="*.ts" --include="*.tsx" | grep -vE ":\s*//|:\s*\*|zero Math\.random|Zero Math\.random"; then
+            echo "ERROR: Forbidden Math.random() usage found in src/"
+            exit 1
+          fi
+          echo "Determinism audit passed (0 executable useFrame, 0 Math.random)."

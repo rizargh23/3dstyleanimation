@@ -67,7 +67,40 @@ export type CharacterActionType =
   | 'radioCall'
   | 'salute'
   | 'briefingGesture'
-  | 'huddleCold';
+  | 'huddleCold'
+  // v4.0 Vehicle, Transition & Group Interaction Actions (31 total):
+  | 'standUp'
+  | 'sitDown'
+  | 'enterVehicle'
+  | 'exitVehicle'
+  | 'groupInteract';
+
+export type CharacterTemplateId =
+  | 'expedition-mountaineer'
+  | 'historical-commander'
+  | 'medieval-scholar'
+  | 'diplomat-envoy'
+  | 'industrial-engineer'
+  | 'naval-officer'
+  | 'desert-companion-faceless'
+  | 'royal-dignitary'
+  | 'sea-noble';
+
+export interface ActionTrackClip {
+  action: CharacterActionType;
+  startSec: number;
+  endSec: number;
+  /** Optional cross-fade duration entering this clip (default 0.28s) */
+  blendInSec?: number;
+  /** Optional layered upper-body action during this clip */
+  upperBodyAction?: CharacterActionType;
+}
+
+export interface VisemeCue {
+  atSec: number;
+  endSec: number;
+  viseme: MouthShape;
+}
 
 export type HeadgearType =
   | 'turban-arabian'

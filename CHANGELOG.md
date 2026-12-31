@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [4.0.0] — 2026-12-31
+
+**Engine3D × BeforeTheDawn — Unified Procedural Cinematic Animation Ecosystem** — introduces Hybrid Stylized-PBR shading (+ opt-in `cinematic-pbr`), 5 quality profiles, mirrored-camera planar reflections, volumetric god rays, optical DoF & LUT color grading, procedural terrain/water/instancing, a first-class 11-species animal & herd system, 9 historical vehicles/vessels, 10 modular architecture kits, 14 historical objects, 35mm focal-length & Quaternion SLERP cinematography, `CinematicShotSequencer`, 8 reusable scene templates, `validateProductionConsistency()`, an automated preview pipeline, 16 modular engine skills, and GitHub CI.
+
+### Added
+- **Unified v4.0 Schema (`src/schema/{quality,animals,historical,rig,storyboard,validate}.ts`):** Quality profiles, material modes, color grading, DoF, god rays, terrain/water/scatter, 11 animal species + herds, 9 historical vehicles, 10 architecture kits, 14 historical objects, `actionTrack`, `visemeCues`, `CharacterTemplateId`, and `CinematicShotSequence`.
+- **Rendering Foundation (`src/engine/core/` & `src/overlays/layout/`):** `qualityProfiles.ts` (`ultra | high | medium | low | adaptive` + `collectRendererTelemetry`), `pbrMaterials.ts` (10 presets with Sobel normal, roughness, metallic, AO, bump, aging & triplanar mapping), `PlanarReflectionFloor.tsx` (mirrored camera + oblique clip RT in `useLayoutEffect`), `VolumetricGodRays.tsx` + `EmissiveBloomHalo`, `webglPostPass.ts`, and `CinematicGradingLayer.tsx` (6 LUT presets, Lift/Gamma/Gain, WB, Contrast, Saturation, optical DoF).
+- **Procedural World (`src/engine/environment/`):** `ProceduralTerrain.tsx` (`getTerrainHeight`/`getTerrainNormal`, 6 presets, vertex color stratification), `WaterSurface.tsx` (`getWaterWaveHeight` + GLSL waves/foam/Fresnel), and `InstancedScatter.tsx` (6 kinds, exclusion zones, LOD, budget).
+- **Characters & Animals (`src/engine/character/`, `src/engine/animals/`, `src/engine/mounts/`):** 9 `characterTemplates`, 31 actions (+5: `standUp`, `sitDown`, `enterVehicle`, `exitVehicle`, `groupInteract`), multi-clip `evaluateActionTrack()`, `visemeCues` lip-sync, 11 articulated animal species with distinct anatomical gaits (`horse` diagonal trot ≠ `camel` ipsilateral pace ≠ `elephant` amble, plus birds/crocodile), `AnimalHerdInstanced`, and upgraded smooth `ArticulatedHorse`/`ArticulatedCamel`.
+- **Historical Vehicles, Architecture & Props (`src/engine/vehicles/historical/`, `src/engine/architecture/`, `src/engine/props/`):** `vehiclePhysics.ts`, `HistoricalLandVehicle.tsx` (5 land classes w/ spoked wheels, suspension, animal hitching), `HistoricalVessel.tsx` (4 vessel classes w/ sails & oars), `HistoricalArchitecture.tsx` (10 building kits), and `HistoricalObjects.tsx` (14 everyday/equipment props).
+- **Camera, Sequencer, Templates & Consistency Validator:** `focalLengthMmToFov()`, Quaternion SLERP, 6 camera modes (`crane`, `arc`, `reveal`, `fly-through`, `aerial`, `pull-back`), `CinematicShotSequencer.ts` (`auditShotContinuity`), 8 `sceneTemplates.ts`, and `validateProductionConsistency()`.
+- **Showcases, Automated Previews, Skills & CI:** `CinematicV4Showcases.tsx` (Integrated Demo 16:9/9:16 + category showcases), `scripts/generate-previews.mjs` (`docs/assets/previews/<category>/` stills + animated GIFs + `render-metrics.json`), 16 modular skills in `skills/`, `ENGINE3D_ARCHITECTURE.md`, `ENGINE3D_PROGRESS.md`, and `.github/workflows/ci.yml`.
+
+### Verification
+- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 Biome errors across 135 files, 58/58 unit tests passing (10 suites)**.
+
+---
+
 ## [3.5.0] — 2026-12-31
 
 **Smooth Organic Articulated Rig, 11 Era-Authentic Wardrobes & Attire Guardrails, Procedural Animated Sky Clouds, Weather Particles, Firewatch Depth Backdrops & Reflective Floors** — delivers a major leap in character silhouette organic smoothness, cross-era historical/modern wardrobe authenticity, and atmospheric scene depth while preserving 100% deterministic `useCurrentFrame()` execution and full backward compatibility.

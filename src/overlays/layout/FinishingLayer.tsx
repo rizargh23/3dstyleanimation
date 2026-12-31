@@ -2,7 +2,9 @@ import type React from 'react';
 import { useMemo } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { createRng } from '../../engine/core/prng';
+import type { ColorGradingSpec, DepthOfFieldSpec } from '../../schema/quality';
 import type { FinishingConfig } from '../../schema/theme';
+import { CinematicGradingLayer } from './CinematicGradingLayer';
 
 interface GrainDot {
   x: number;
@@ -23,7 +25,18 @@ const GRAIN_TILE_SIZE = 160;
 export const FinishingLayer: React.FC<{
   finishing: FinishingConfig;
   disabled?: boolean;
-}> = ({ finishing, disabled = false }) => {
+  colorGrading?: ColorGradingSpec;
+  dof?: DepthOfFieldSpec;
+  bloomEnabled?: boolean;
+  bloomIntensity?: number;
+}> = ({
+  finishing,
+  disabled = false,
+  colorGrading,
+  dof,
+  bloomEnabled = true,
+  bloomIntensity,
+}) => {
   const frame = useCurrentFrame();
 
   // Pre-bake a lightweight deterministic 160x160 grain tile once (zero per-frame allocations)
@@ -54,8 +67,17 @@ export const FinishingLayer: React.FC<{
   const gradeOp = Math.max(0, Math.min(0.22, finishing.gradeTintOpacity));
   const glowOp = Math.max(0, Math.min(0.35, finishing.softGlowIntensity));
 
+  const effectiveBloomIntensity = bloomEnabled ? (bloomIntensity ?? 0) : 0;
+
   return (
     <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      {/* 0. v4.0 Cinematic Color Grading, Optical DoF Falloff & Selective Bloom */}
+      <CinematicGradingLayer
+        colorGrading={colorGrading}
+        dof={dof}
+        bloomIntensity={effectiveBloomIntensity}
+      />
+
       {/* 1. Subtle Theme Color Grade Wash */}
       {gradeOp > 0.002 ? (
         <AbsoluteFill

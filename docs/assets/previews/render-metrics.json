@@ -1,0 +1,132 @@
+{
+  "generatedAt": "2026-12-31T05:27:18.699Z",
+  "metrics": [
+    {
+      "kind": "still",
+      "id": "WardrobeShowcase16x9",
+      "out": "characters/wardrobe-showcase.jpg",
+      "elapsedMs": 10486,
+      "sizeKb": 204
+    },
+    {
+      "kind": "still",
+      "id": "CharacterLineup16x9",
+      "out": "characters/character-lineup.jpg",
+      "elapsedMs": 8853,
+      "sizeKb": 253
+    },
+    {
+      "kind": "still",
+      "id": "ExpressionSheet16x9",
+      "out": "characters/expression-sheet.jpg",
+      "elapsedMs": 8144,
+      "sizeKb": 195
+    },
+    {
+      "kind": "still",
+      "id": "SkinToneSheet16x9",
+      "out": "characters/skin-tone-sheet.jpg",
+      "elapsedMs": 8675,
+      "sizeKb": 184
+    },
+    {
+      "kind": "still",
+      "id": "AnimalShowcase16x9",
+      "out": "animals/animal-showcase.jpg",
+      "elapsedMs": 9037,
+      "sizeKb": 212
+    },
+    {
+      "kind": "still",
+      "id": "HistoricalVehicleShowcase16x9",
+      "out": "vehicles/historical-vehicles.jpg",
+      "elapsedMs": 9233,
+      "sizeKb": 237
+    },
+    {
+      "kind": "still",
+      "id": "AviationBlueprintSheet16x9",
+      "out": "vehicles/aviation-blueprints-7.jpg",
+      "elapsedMs": 8381,
+      "sizeKb": 193
+    },
+    {
+      "kind": "still",
+      "id": "HistoricalPropsShowcase16x9",
+      "out": "props/historical-props-architecture.jpg",
+      "elapsedMs": 9448,
+      "sizeKb": 228
+    },
+    {
+      "kind": "still",
+      "id": "AlpineShowcase916",
+      "out": "environments/alpine-expedition-9x16.jpg",
+      "elapsedMs": 9644,
+      "sizeKb": 152
+    },
+    {
+      "kind": "still",
+      "id": "CharacterShowcase16x9",
+      "out": "environments/industrial-set-dressing.jpg",
+      "elapsedMs": 9081,
+      "sizeKb": 182
+    },
+    {
+      "kind": "still",
+      "id": "IntegratedCinematicDemo16x9",
+      "out": "cinematic/integrated-demo-16x9.jpg",
+      "elapsedMs": 14358,
+      "sizeKb": 166
+    },
+    {
+      "kind": "still",
+      "id": "IntegratedCinematicDemo916",
+      "out": "cinematic/integrated-demo-9x16.jpg",
+      "elapsedMs": 10060,
+      "sizeKb": 172
+    },
+    {
+      "kind": "still",
+      "id": "CinematicRenderingShowcase16x9",
+      "out": "cinematic/cinematic-rendering.jpg",
+      "elapsedMs": 10010,
+      "sizeKb": 131
+    },
+    {
+      "kind": "gif",
+      "id": "AnimalShowcase16x9",
+      "out": "animals/animal-gaits.gif",
+      "frames": "0-35",
+      "scale": 0.35,
+      "elapsedMs": 16452,
+      "sizeKb": 1832
+    },
+    {
+      "kind": "gif",
+      "id": "HistoricalVehicleShowcase16x9",
+      "out": "vehicles/wagon-motion.gif",
+      "frames": "0-35",
+      "scale": 0.35,
+      "elapsedMs": 12212,
+      "sizeKb": 1952
+    },
+    {
+      "kind": "gif",
+      "id": "IntegratedCinematicDemo16x9",
+      "out": "cinematic/integrated-demo-preview.gif",
+      "frames": "0-44",
+      "scale": 0.35,
+      "elapsedMs": 19930,
+      "sizeKb": 3408
+    },
+    {
+      "kind": "gif",
+      "id": "CinematicRenderingShowcase16x9",
+      "out": "cinematic/cinematic-camera.gif",
+      "frames": "0-35",
+      "scale": 0.35,
+      "elapsedMs": 13793,
+      "sizeKb": 2065
+    }
+  ]
+}
