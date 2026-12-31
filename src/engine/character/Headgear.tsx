@@ -1,6 +1,11 @@
 import type React from 'react';
 import type { FacialSpec, HeadgearType } from '../../schema/rig';
-import { OutlinedRoundedBox } from '../core/materials';
+import {
+  OutlinedCapsule,
+  OutlinedCylinder,
+  OutlinedRoundedBox,
+  OutlinedSphere,
+} from '../core/materials';
 
 /**
  * Modular 3D Beard geometry sculpted to hug the softly tapered soft-oval chin.
@@ -54,7 +59,8 @@ export const BeardMesh3D: React.FC<{
 };
 
 /**
- * 11 modular 3D headgear & hairstyle meshes contoured for the Soft-Oval Head (0.50 x 0.60 x 0.48).
+ * 22 modular 3D headgear & hairstyle meshes contoured for the Soft-Oval Head (0.50 x 0.60 x 0.48)
+ * and automatically rescaled via `HEAD_PROPORTION_SCALE` inside `HeadAndFace`.
  */
 export const HeadgearMesh: React.FC<{
   type: HeadgearType;
@@ -94,7 +100,7 @@ export const HeadgearMesh: React.FC<{
 
     case 'hard-hat':
       return (
-        <group position={[0, 0.26, 0.01]}>
+        <group position={[0, 0.305, 0.01]}>
           <OutlinedRoundedBox args={[0.58, 0.24, 0.58]} radius={0.11} color={color} outlineThickness={0.014} />
           <OutlinedRoundedBox args={[0.12, 0.27, 0.52]} radius={0.04} color={accentColor} position={[0, 0.04, 0]} outlineThickness={0.011} />
           <OutlinedRoundedBox args={[0.56, 0.05, 0.26]} radius={0.02} color={color} position={[0, -0.1, 0.24]} rotation={[0.08, 0, 0]} outlineThickness={0.011} />
@@ -199,6 +205,434 @@ export const HeadgearMesh: React.FC<{
           <OutlinedRoundedBox args={[0.09, 0.3, 0.32]} radius={0.03} color={accentColor} surfaceTexture="leather" position={[-0.29, -0.22, -0.06]} rotation={[0, 0, 0.1]} outlineThickness={0.011} />
           <OutlinedRoundedBox args={[0.09, 0.3, 0.32]} radius={0.03} color={accentColor} surfaceTexture="leather" position={[0.29, -0.22, -0.06]} rotation={[0, 0, -0.1]} outlineThickness={0.011} />
           <OutlinedRoundedBox args={[0.48, 0.3, 0.09]} radius={0.03} color={accentColor} surfaceTexture="leather" position={[0, -0.22, -0.26]} rotation={[0.12, 0, 0]} outlineThickness={0.011} />
+        </group>
+      );
+
+    // === v3.5 Theme-Authentic Headgear (+8 styles) ===
+    case 'alpine-beanie':
+      // Snug ribbed knit expedition beanie with folded cuff and pom-pom
+      return (
+        <group position={[0, 0.25, -0.01]}>
+          <OutlinedSphere
+            args={[0.31, 16, 12]}
+            color={color}
+            surfaceTexture="fabric"
+            scale={[1.0, 0.78, 0.96]}
+            position={[0, 0.05, 0]}
+            outlineThickness={0.014}
+          />
+          {/* Folded knit cuff */}
+          <OutlinedRoundedBox
+            args={[0.6, 0.13, 0.58]}
+            radius={0.055}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0, -0.07, 0.01]}
+            outlineThickness={0.013}
+          />
+          {/* Top knit pom-pom */}
+          <OutlinedSphere
+            args={[0.088, 12, 10]}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0, 0.31, -0.02]}
+            outlineThickness={0.011}
+          />
+        </group>
+      );
+
+    case 'alpine-hood-goggles':
+      // Insulated down parka hood with fur trim + wrap-around snow goggles resting on brow
+      return (
+        <group position={[0, 0.06, -0.03]}>
+          {/* Outer quilted parka hood framing crown, sides & back */}
+          <OutlinedRoundedBox
+            args={[0.66, 0.68, 0.58]}
+            radius={0.16}
+            color={color}
+            surfaceTexture="quilted-down"
+            position={[0, 0.02, -0.04]}
+            outlineThickness={0.015}
+          />
+          {/* Plush fleece/fur front hood trim collar */}
+          <OutlinedRoundedBox
+            args={[0.64, 0.11, 0.14]}
+            radius={0.045}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0, 0.33, 0.2]}
+            outlineThickness={0.011}
+          />
+          <OutlinedRoundedBox
+            args={[0.11, 0.58, 0.14]}
+            radius={0.045}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[-0.29, 0.02, 0.2]}
+            outlineThickness={0.011}
+          />
+          <OutlinedRoundedBox
+            args={[0.11, 0.58, 0.14]}
+            radius={0.045}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0.29, 0.02, 0.2]}
+            outlineThickness={0.011}
+          />
+          {/* Elastic goggle band */}
+          <OutlinedRoundedBox
+            args={[0.68, 0.065, 0.56]}
+            radius={0.02}
+            color="#202630"
+            position={[0, 0.22, 0]}
+            outlineThickness={0.008}
+          />
+          {/* Wrap-around glacier goggles perched on forehead */}
+          <OutlinedRoundedBox
+            args={[0.46, 0.15, 0.12]}
+            radius={0.045}
+            color="#1F252F"
+            position={[0, 0.22, 0.275]}
+            outlineThickness={0.01}
+          />
+          {/* Reflective glacier tint lens */}
+          <OutlinedRoundedBox
+            args={[0.39, 0.1, 0.04]}
+            radius={0.025}
+            color="#D9984A"
+            position={[0, 0.22, 0.325]}
+            outlineLayer="none"
+          />
+        </group>
+      );
+
+    case 'peaked-officer-cap':
+      // Structured military/naval officer visor cap with crown, band, metallic emblem & peak
+      return (
+        <group position={[0, 0.27, 0]}>
+          {/* Dark cap band */}
+          <OutlinedCylinder
+            args={[0.285, 0.285, 0.12, 18]}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0, -0.05, 0]}
+            outlineThickness={0.012}
+          />
+          {/* Flared structured flat crown tilted slightly back */}
+          <OutlinedCylinder
+            args={[0.35, 0.285, 0.15, 18]}
+            color={color}
+            surfaceTexture="fabric"
+            position={[0, 0.08, -0.02]}
+            rotation={[-0.08, 0, 0]}
+            outlineThickness={0.014}
+          />
+          {/* Gold chin-cord & metallic front badge */}
+          <OutlinedRoundedBox
+            args={[0.38, 0.028, 0.04]}
+            radius={0.01}
+            color="#D4AF37"
+            surfaceTexture="metal"
+            position={[0, -0.085, 0.265]}
+            outlineLayer="none"
+          />
+          <OutlinedSphere
+            args={[0.045, 10, 8]}
+            color="#D4AF37"
+            surfaceTexture="metal"
+            position={[0, 0.02, 0.295]}
+            outlineThickness={0.007}
+          />
+          {/* Glossy dark peak visor projecting forward */}
+          <OutlinedRoundedBox
+            args={[0.48, 0.042, 0.26]}
+            radius={0.018}
+            color="#191D24"
+            position={[0, -0.11, 0.25]}
+            rotation={[0.22, 0, 0]}
+            outlineThickness={0.01}
+          />
+        </group>
+      );
+
+    case 'ww2-helmet-brodie':
+      // Iconic shallow wide-brimmed steel Brodie helmet
+      return (
+        <group position={[0, 0.26, 0]}>
+          {/* Wide shallow steel brim */}
+          <OutlinedCylinder
+            args={[0.44, 0.45, 0.036, 22]}
+            color={color}
+            surfaceTexture="metal"
+            position={[0, -0.075, 0]}
+            outlineThickness={0.013}
+          />
+          {/* Shallow rounded dome bowl */}
+          <OutlinedSphere
+            args={[0.31, 18, 12]}
+            color={color}
+            surfaceTexture="metal"
+            scale={[1.04, 0.62, 1.04]}
+            position={[0, 0.02, 0]}
+            outlineThickness={0.014}
+          />
+          {/* Subtle chinstrap lugs */}
+          <OutlinedRoundedBox
+            args={[0.04, 0.22, 0.04]}
+            radius={0.01}
+            color={accentColor}
+            surfaceTexture="leather"
+            position={[-0.27, -0.22, 0.04]}
+            outlineThickness={0.008}
+          />
+          <OutlinedRoundedBox
+            args={[0.04, 0.22, 0.04]}
+            radius={0.01}
+            color={accentColor}
+            surfaceTexture="leather"
+            position={[0.27, -0.22, 0.04]}
+            outlineThickness={0.008}
+          />
+        </group>
+      );
+
+    case 'mughal-pagri':
+      // Aristocratic layered Mughal / South-Asian court turban with gold band & jeweled sarpech plume
+      return (
+        <group position={[0, 0.25, -0.01]}>
+          {/* Base wrapped oval folds */}
+          <OutlinedRoundedBox
+            args={[0.64, 0.26, 0.62]}
+            radius={0.12}
+            color={color}
+            surfaceTexture="fabric"
+            outlineThickness={0.014}
+          />
+          <OutlinedRoundedBox
+            args={[0.54, 0.16, 0.54]}
+            radius={0.08}
+            color={color}
+            surfaceTexture="fabric"
+            position={[0, 0.14, -0.02]}
+            rotation={[-0.08, 0, 0.05]}
+            outlineThickness={0.013}
+          />
+          {/* Diagonal gold brocade band */}
+          <OutlinedRoundedBox
+            args={[0.66, 0.085, 0.64]}
+            radius={0.035}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0, 0.02, 0.01]}
+            rotation={[0.08, 0, -0.14]}
+            outlineThickness={0.011}
+          />
+          {/* Jeweled sarpech brooch + upright feathered kalgi plume */}
+          <OutlinedRoundedBox
+            args={[0.1, 0.14, 0.05]}
+            radius={0.025}
+            color="#D4AF37"
+            surfaceTexture="metal"
+            position={[0.06, 0.12, 0.31]}
+            outlineThickness={0.009}
+          />
+          <OutlinedSphere
+            args={[0.032, 10, 8]}
+            color="#B52B36"
+            position={[0.06, 0.11, 0.34]}
+            outlineLayer="none"
+          />
+          <OutlinedCapsule
+            args={[0.03, 0.18, 6, 10]}
+            color="#F2ECE0"
+            position={[0.07, 0.28, 0.28]}
+            rotation={[-0.22, 0, -0.12]}
+            outlineThickness={0.008}
+          />
+        </group>
+      );
+
+    case 'headset-comms':
+      // Modern aviation / control-room communications headset with padded ear-cups & boom mic
+      return (
+        <group position={[0, 0.04, 0]}>
+          {/* Neat dark hair crown base so head isn't bald under headset */}
+          <OutlinedRoundedBox
+            args={[0.54, 0.2, 0.53]}
+            radius={0.08}
+            color="#2B231F"
+            position={[0, 0.22, -0.02]}
+            outlineThickness={0.012}
+          />
+          {/* Padded over-head arch band */}
+          <OutlinedRoundedBox
+            args={[0.62, 0.065, 0.11]}
+            radius={0.028}
+            color={color}
+            position={[0, 0.34, 0]}
+            outlineThickness={0.01}
+          />
+          <OutlinedRoundedBox
+            args={[0.055, 0.34, 0.08]}
+            radius={0.02}
+            color={color}
+            position={[-0.3, 0.16, 0]}
+            outlineThickness={0.009}
+          />
+          <OutlinedRoundedBox
+            args={[0.055, 0.34, 0.08]}
+            radius={0.02}
+            color={color}
+            position={[0.3, 0.16, 0]}
+            outlineThickness={0.009}
+          />
+          {/* Twin padded ear-cups */}
+          <OutlinedCylinder
+            args={[0.115, 0.115, 0.09, 16]}
+            color={color}
+            surfaceTexture="metal"
+            position={[-0.295, -0.02, -0.01]}
+            rotation={[0, 0, Math.PI / 2]}
+            outlineThickness={0.011}
+          />
+          <OutlinedCylinder
+            args={[0.115, 0.115, 0.09, 16]}
+            color={color}
+            surfaceTexture="metal"
+            position={[0.295, -0.02, -0.01]}
+            rotation={[0, 0, Math.PI / 2]}
+            outlineThickness={0.011}
+          />
+          <OutlinedCylinder
+            args={[0.085, 0.085, 0.03, 14]}
+            color={accentColor}
+            position={[-0.34, -0.02, -0.01]}
+            rotation={[0, 0, Math.PI / 2]}
+            outlineLayer="none"
+          />
+          <OutlinedCylinder
+            args={[0.085, 0.085, 0.03, 14]}
+            color={accentColor}
+            position={[0.34, -0.02, -0.01]}
+            rotation={[0, 0, Math.PI / 2]}
+            outlineLayer="none"
+          />
+          {/* Curved boom microphone extending forward toward cheek */}
+          <OutlinedCapsule
+            args={[0.014, 0.24, 6, 8]}
+            color="#20252C"
+            position={[0.23, -0.1, 0.14]}
+            rotation={[1.25, -0.35, 0.3]}
+            outlineThickness={0.006}
+          />
+          <OutlinedSphere
+            args={[0.028, 8, 8]}
+            color="#181C22"
+            position={[0.14, -0.14, 0.27]}
+            outlineThickness={0.006}
+          />
+        </group>
+      );
+
+    case 'fedora-classic':
+      // Classic mid-century documentary fedora with pinched crown, hatband & subtle brim
+      return (
+        <group position={[0, 0.27, 0]}>
+          {/* All-around subtly dipped brim */}
+          <OutlinedCylinder
+            args={[0.45, 0.46, 0.032, 22]}
+            color={color}
+            surfaceTexture="fabric"
+            position={[0, -0.08, 0.01]}
+            rotation={[0.06, 0, 0]}
+            outlineThickness={0.013}
+          />
+          {/* Crown body */}
+          <OutlinedRoundedBox
+            args={[0.5, 0.24, 0.56]}
+            radius={0.08}
+            color={color}
+            surfaceTexture="fabric"
+            position={[0, 0.04, -0.01]}
+            outlineThickness={0.014}
+          />
+          {/* Subtle top pinch ridges */}
+          <OutlinedRoundedBox
+            args={[0.14, 0.05, 0.42]}
+            radius={0.02}
+            color={color}
+            position={[-0.12, 0.16, -0.01]}
+            outlineThickness={0.008}
+          />
+          <OutlinedRoundedBox
+            args={[0.14, 0.05, 0.42]}
+            radius={0.02}
+            color={color}
+            position={[0.12, 0.16, -0.01]}
+            outlineThickness={0.008}
+          />
+          {/* Ribbon hatband */}
+          <OutlinedRoundedBox
+            args={[0.52, 0.065, 0.58]}
+            radius={0.025}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0, -0.035, -0.01]}
+            outlineThickness={0.01}
+          />
+        </group>
+      );
+
+    case 'ushanka-winter':
+      // Cold-weather fur trapper hat with thick front visor & plush ear-flaps
+      return (
+        <group position={[0, 0.24, -0.01]}>
+          {/* Rounded insulated crown */}
+          <OutlinedRoundedBox
+            args={[0.58, 0.28, 0.56]}
+            radius={0.11}
+            color={color}
+            surfaceTexture="quilted-down"
+            position={[0, 0.04, -0.01]}
+            outlineThickness={0.014}
+          />
+          {/* Thick plush fur front panel */}
+          <OutlinedRoundedBox
+            args={[0.56, 0.24, 0.14]}
+            radius={0.055}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0, 0.01, 0.24]}
+            outlineThickness={0.013}
+          />
+          {/* Twin fur ear-flaps hugging sides of head */}
+          <OutlinedRoundedBox
+            args={[0.13, 0.42, 0.3]}
+            radius={0.05}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[-0.29, -0.18, -0.02]}
+            rotation={[0, 0, 0.08]}
+            outlineThickness={0.012}
+          />
+          <OutlinedRoundedBox
+            args={[0.13, 0.42, 0.3]}
+            radius={0.05}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0.29, -0.18, -0.02]}
+            rotation={[0, 0, -0.08]}
+            outlineThickness={0.012}
+          />
+          {/* Back fur neck guard */}
+          <OutlinedRoundedBox
+            args={[0.52, 0.28, 0.12]}
+            radius={0.045}
+            color={accentColor}
+            surfaceTexture="fabric"
+            position={[0, -0.14, -0.25]}
+            outlineThickness={0.011}
+          />
         </group>
       );
 

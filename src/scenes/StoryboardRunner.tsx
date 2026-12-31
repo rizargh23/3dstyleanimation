@@ -406,7 +406,8 @@ const DeclarativeMountRenderer: React.FC<{
   subtitleChunks: StoryboardScene3D['subtitleChunks'];
   progress: number;
   timeSec: number;
-}> = ({ mount, rider, episode, subtitleChunks, progress, timeSec }) => {
+  windStrength?: number;
+}> = ({ mount, rider, episode, subtitleChunks, progress, timeSec, windStrength = 0 }) => {
   const { pos } = resolveMotionPos(
     mount.startPosition,
     mount.endPosition,
@@ -431,6 +432,7 @@ const DeclarativeMountRenderer: React.FC<{
         expressionCues={rider.expressionCues}
         speakingOverride={rider.speakingOverride}
         speakingWindows={resolveSpeakingWindowsForPlacement(rider, subtitleChunks)}
+        windStrength={windStrength}
         showContactShadow={false}
       />
     ) : null;
@@ -543,6 +545,7 @@ const StoryboardScene3DContent: React.FC<{
       theme={scene.theme ?? episode.theme}
       preset={scene.lightingPreset}
       shadowQuality={episode.shadowQuality ?? 'standard'}
+      timeSec={timeSec}
     >
       <CameraDirector
         keyframe={scene.cameraDirection}
@@ -595,6 +598,7 @@ const StoryboardScene3DContent: React.FC<{
           subtitleChunks={scene.subtitleChunks}
           progress={progress}
           timeSec={timeSec}
+          windStrength={stage?.wind?.strength ?? 0}
         />
       ))}
 
@@ -631,6 +635,7 @@ const StoryboardScene3DContent: React.FC<{
             expressionCues={placement.expressionCues}
             speakingOverride={placement.speakingOverride}
             speakingWindows={resolveSpeakingWindowsForPlacement(placement, scene.subtitleChunks)}
+            windStrength={stage?.wind?.strength ?? 0}
           />
         );
       })}
@@ -671,6 +676,7 @@ const StoryboardScene3DContent: React.FC<{
           mode={stage.particles.mode}
           count={stage.particles.count}
           seed={stage.particles.seed}
+          windStrength={stage?.wind?.strength ?? 0}
         />
       ) : null}
 

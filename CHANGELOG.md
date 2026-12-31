@@ -6,6 +6,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [3.5.0] — 2026-12-31
+
+**Smooth Organic Articulated Rig, 11 Era-Authentic Wardrobes & Attire Guardrails, Procedural Animated Sky Clouds, Weather Particles, Firewatch Depth Backdrops & Reflective Floors** — delivers a major leap in character silhouette organic smoothness, cross-era historical/modern wardrobe authenticity, and atmospheric scene depth while preserving 100% deterministic `useCurrentFrame()` execution and full backward compatibility.
+
+### Added & Changed
+- **Smooth Organic Articulated Character Rig (`src/engine/core/materials.tsx`, `src/engine/character/CharacterRig.tsx`, `src/engine/core/animations.ts`):**
+  - Added cached `OutlinedCapsule` and `OutlinedSphere` primitives with layer-aware Fresnel rim boost, replacing rigid blocky limbs/joints with organic rounded limbs and seamless shoulder/elbow/knee articulation.
+  - Added deterministic ankle pitch (`leftAnkle`, `rightAnkle`), spine counter-twist (`lowerTorsoYaw`), `shoulderLift`, grounded per-foot `ContactShadowDisc` shadows, `windStrength` (`stage.wind`) sway propagation, and deterministic `microVibration()`.
+  - Added 6 new expedition, military & documentary actions (**26 actions total**): `climbSlope`, `braceWind`, `radioCall`, `salute`, `briefingGesture`, and `huddleCold`.
+- **11 Era-Authentic Wardrobes, 7 Back Accessories, 22 Headgear, 22 Hand Props & Attire Guardrails (`src/engine/character/WardrobeMeshes.tsx`, `Headgear.tsx`, `HandProps.tsx`, `src/schema/rig.ts`, `src/schema/validate.ts`):**
+  - Added `WardrobeMeshes.tsx` (`TorsoOutfitMesh`, `resolveOutfitStyle()`, `resolveBackAccessory()`) supporting **11 `OutfitStyleId` silhouettes**: `historical-tunic`, `alpine-parka`, `modern-suit`, `military-uniform`, `industrial-coverall`, `lab-scientist`, `royal-gown`, `maritime-naval`, `casual-civilian`, `desert-robe`, and `southeast-asian-court` — automatically preventing legacy `cloakColor` from spawning medieval capes on modern/alpine characters.
+  - Added **7 `BackAccessoryType` attachments**: `none`, `expedition-pack`, `oxygen-tank`, `backpack`, `cloak-draped`, `quiver`, and `radio-pack`.
+  - Added **8 new `HeadgearType` styles (22 total)**: `alpine-beanie`, `alpine-hood-goggles`, `peaked-officer-cap`, `ww2-helmet-brodie`, `mughal-pagri`, `headset-comms`, `fedora-classic`, and `ushanka-winter`.
+  - Added **8 new `PropType` hand props (22 total)**: `ice-axe`, `trekking-pole`, `briefcase`, `dossier-folder`, `blueprint-tube`, `welding-torch`, `radio-handset`, and `binoculars`.
+  - Added **Theme/Era Attire Authenticity Guardrails** to `validateStoryboard()`, emitting non-breaking warnings when modern/alpine/20th-century characters accidentally use anachronistic ancient headgear, props, or cloaks.
+- **Procedural Sky Clouds, Snow/Rain Weather, Firewatch Depth Backdrops & Reflective Floors (`LightingRig.tsx`, `AtmosphericParticles.tsx`, `SetDressing.tsx`, `textures.ts`):**
+  - Upgraded `StylizedSkyDome` with deterministic time-animated procedural cel-shaded sky clouds (`timeSec`).
+  - Added `snow` and `rain` GPU-instanced weather particle modes to `AtmosphericParticles.tsx`.
+  - Added `DepthSilhouetteBackdrop` (`alpine-peaks`, `mountain-ridges`, `city-skyline`, `distant-dunes`) and `StylizedReflectiveFloor` (`wet-stone`, `ice-sheen`, `polished-marble`) to `SetDressing.tsx`.
+  - Added 3 new procedural surface textures (**16 total**): `quilted-down`, `snow-ice`, and `wet-paving`.
+- **New v3.5 Showcases, Preview Gallery & Unit Tests (`src/scenes/ShowcaseMatrices.tsx`, `src/Root.tsx`, `package.json`, `src/__tests__/v35Features.test.ts`):**
+  - Added `WardrobeShowcase16x9` (`npm run still:wardrobe`) and `AlpineShowcase916` (`npm run still:alpine`) compositions plus refreshed all **16 compressed preview JPEGs** in `docs/previews/` (`wardrobe-showcase.jpg`, `showcase-9x16-alpine.jpg`, plus updated character diorama and hard-surface tech previews).
+  - Added `src/__tests__/v35Features.test.ts` covering library exports, all 11 outfit styles & cape suppression, 6 new actions + ankle/spine/wind channels, `microVibration()`, and era attire validation guardrails.
+
+### Verification
+- `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`): **0 TS errors, 0 Biome errors across 106 files, 49/49 unit tests passing**.
+
+---
+
 ## [3.4.0] — 2026-12-23
 
 **Option 1 Clean No-Box Subtitles, Mid-Scene Facial Cues & 20 Actions, Diegetic 3D Document Reveal, OTS/Insert POV Cameras, Crease Lines, Interior Room Kit & Frozen Blurred EndCard** — expands expressive documentary storytelling and short-form vertical pacing with 100% deterministic `useCurrentFrame()` execution and full backward compatibility.

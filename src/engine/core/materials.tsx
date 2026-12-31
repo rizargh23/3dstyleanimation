@@ -24,6 +24,17 @@ const OUTLINE_LAYER_SCALE: Record<OutlineLayer, number> = {
   none: 0.0,
 };
 
+/**
+ * Layer-aware Fresnel rim separation multipliers (v3.5):
+ * Hero characters get crisp silhouette rim separation while environment stays calm.
+ */
+const OUTLINE_LAYER_RIM_SCALE: Record<OutlineLayer, number> = {
+  hero: 1.12,
+  prop: 0.85,
+  environment: 0.55,
+  none: 0.55,
+};
+
 export interface LightingMoodParams {
   shadowTint: string;
   shadowStrength: number;
@@ -100,6 +111,8 @@ export const OUTLINE_DARK_COLOR = '#1D1714';
 const roundedBoxCache = new Map<string, RoundedBoxGeometry>();
 const roundedBoxEdgesCache = new Map<string, THREE.EdgesGeometry>();
 const cylinderCache = new Map<string, THREE.CylinderGeometry>();
+const capsuleCache = new Map<string, THREE.CapsuleGeometry>();
+const sphereCache = new Map<string, THREE.SphereGeometry>();
 let cachedUnitPlaneGeo: THREE.PlaneGeometry | null = null;
 const contactShadowMatCache = new Map<string, THREE.MeshBasicMaterial>();
 const outlineMaterialCache = new Map<string, THREE.ShaderMaterial>();
@@ -169,6 +182,35 @@ export function getCachedCylinderGeometry(
   return geo;
 }
 
+export function getCachedCapsuleGeometry(
+  radius: number,
+  length: number,
+  capSegments: number,
+  radialSegments: number
+): THREE.CapsuleGeometry {
+  const key = `${radius.toFixed(3)}_${length.toFixed(3)}_${capSegments}_${radialSegments}`;
+  let geo = capsuleCache.get(key);
+  if (!geo) {
+    geo = new THREE.CapsuleGeometry(radius, length, capSegments, radialSegments);
+    capsuleCache.set(key, geo);
+  }
+  return geo;
+}
+
+export function getCachedSphereGeometry(
+  radius: number,
+  widthSegments: number,
+  heightSegments: number
+): THREE.SphereGeometry {
+  const key = `${radius.toFixed(3)}_${widthSegments}_${heightSegments}`;
+  let geo = sphereCache.get(key);
+  if (!geo) {
+    geo = new THREE.SphereGeometry(radius, widthSegments, heightSegments);
+    sphereCache.set(key, geo);
+  }
+  return geo;
+}
+
 function getSharedUnitPlaneGeometry(): THREE.PlaneGeometry {
   if (!cachedUnitPlaneGeo) {
     cachedUnitPlaneGeo = new THREE.PlaneGeometry(1, 1);
@@ -205,6 +247,10 @@ export function disposeEngineCaches(): void {
   roundedBoxEdgesCache.clear();
   for (const g of cylinderCache.values()) g.dispose();
   cylinderCache.clear();
+  for (const g of capsuleCache.values()) g.dispose();
+  capsuleCache.clear();
+  for (const g of sphereCache.values()) g.dispose();
+  sphereCache.clear();
   if (cachedUnitPlaneGeo) {
     cachedUnitPlaneGeo.dispose();
     cachedUnitPlaneGeo = null;
@@ -258,7 +304,7 @@ export function getDistanceOutlineMaterial(
       void main() {
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         float dist = max(1.5, -mvPos.z);
-        float distScale = clamp(dist * 0.14, 0.65, 2.05);
+        float distScale = clamp(dist * 0.13, 0.58, 1.95);
         vec3 extruded = position + normalize(normal) * (uThickness * distScale);
         vec4 mvPosition = modelViewMatrix * vec4(extruded, 1.0);
         vFogDepth = -mvPosition.z;
@@ -306,6 +352,7 @@ export function getStylizedToonMaterial(opts: {
   shadowStrengthOverride?: number;
   highlightClamp?: number; // e.g. 0.90 for porcelain/fair skin, 0.97 default
   rimIntensityScale?: number;
+  outlineLayer?: OutlineLayer;
   clippingPlanes?: THREE.Plane[];
   doubleSided?: boolean;
   opacity?: number;
@@ -320,7 +367,8 @@ export function getStylizedToonMaterial(opts: {
     shadowTintOverride,
     shadowStrengthOverride,
     highlightClamp = 0.96,
-    rimIntensityScale = 1.0,
+    rimIntensityScale,
+    outlineLayer,
     clippingPlanes,
     doubleSided = false,
     opacity = 1.0,
@@ -329,7 +377,9 @@ export function getStylizedToonMaterial(opts: {
   const hasClip = Boolean(clippingPlanes && clippingPlanes.length > 0);
   const effectiveShadowTint = shadowTintOverride ?? mood.shadowTint;
   const effectiveShadowStrength = shadowStrengthOverride ?? mood.shadowStrength;
-  const effectiveRimIntensity = mood.rimIntensity * rimIntensityScale;
+  const resolvedRimScale =
+    rimIntensityScale ?? (outlineLayer ? OUTLINE_LAYER_RIM_SCALE[outlineLayer] : 1.0);
+  const effectiveRimIntensity = mood.rimIntensity * resolvedRimScale;
 
   const key = [
     color,
@@ -492,6 +542,7 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
   );
 
   const [repX, repY] = textureRepeat;
+  const effectiveRimScale = rimIntensityScale ?? OUTLINE_LAYER_RIM_SCALE[outlineLayer];
   const mainMat = useMemo(
     () =>
       getStylizedToonMaterial({
@@ -504,7 +555,7 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
         shadowTintOverride,
         shadowStrengthOverride,
         highlightClamp,
-        rimIntensityScale,
+        rimIntensityScale: effectiveRimScale,
       }),
     [
       color,
@@ -517,7 +568,7 @@ export const OutlinedRoundedBox: React.FC<OutlinedRoundedBoxProps> = ({
       shadowTintOverride,
       shadowStrengthOverride,
       highlightClamp,
-      rimIntensityScale,
+      effectiveRimScale,
     ]
   );
 
@@ -587,6 +638,7 @@ export interface OutlinedCylinderProps {
   shadowTintOverride?: string;
   shadowStrengthOverride?: number;
   highlightClamp?: number;
+  rimIntensityScale?: number;
 }
 
 export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
@@ -604,11 +656,13 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
   shadowTintOverride,
   shadowStrengthOverride,
   highlightClamp,
+  rimIntensityScale,
 }) => {
   const [rt, rb, h, seg = 14] = args;
   const mood = useLightingMood();
   const effectiveThickness = outlineThickness * OUTLINE_LAYER_SCALE[outlineLayer];
   const effectiveOutlineColor = outlineColor ?? mood.outlineColor;
+  const effectiveRimScale = rimIntensityScale ?? OUTLINE_LAYER_RIM_SCALE[outlineLayer];
 
   const geo = useMemo(
     () => getCachedCylinderGeometry(rt, rb, h, seg),
@@ -626,6 +680,7 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
         shadowTintOverride,
         shadowStrengthOverride,
         highlightClamp,
+        rimIntensityScale: effectiveRimScale,
       }),
     [
       color,
@@ -636,6 +691,7 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
       shadowTintOverride,
       shadowStrengthOverride,
       highlightClamp,
+      effectiveRimScale,
     ]
   );
 
@@ -655,6 +711,222 @@ export const OutlinedCylinder: React.FC<OutlinedCylinderProps> = ({
 
   return (
     <group position={position} rotation={rotation}>
+      <mesh
+        geometry={geo}
+        material={mainMat}
+        castShadow={castShadow}
+        receiveShadow={receiveShadow}
+      />
+      {outlineMat ? <mesh geometry={geo} material={outlineMat} /> : null}
+    </group>
+  );
+};
+
+export interface OutlinedCapsuleProps {
+  args: [radius: number, length: number, capSegments?: number, radialSegments?: number];
+  color: string;
+  outlineThickness?: number;
+  outlineLayer?: OutlineLayer;
+  outlineColor?: string;
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  scale?: [number, number, number] | number;
+  castShadow?: boolean;
+  receiveShadow?: boolean;
+  surfaceTexture?: SurfaceTextureKind;
+  textureRepeat?: [number, number];
+  shadowTintOverride?: string;
+  shadowStrengthOverride?: number;
+  highlightClamp?: number;
+  rimIntensityScale?: number;
+}
+
+/**
+ * Smooth organic capsule primitive with unbroken cel-shaded silhouette outline (v3.5).
+ * Ideal for character limbs, joints, and quilted sleeves/parkas.
+ */
+export const OutlinedCapsule: React.FC<OutlinedCapsuleProps> = ({
+  args,
+  color,
+  outlineThickness = 0.015,
+  outlineLayer = 'hero',
+  outlineColor,
+  position = ZERO_VEC3,
+  rotation = ZERO_VEC3,
+  scale = 1,
+  castShadow = true,
+  receiveShadow = true,
+  surfaceTexture = 'none',
+  textureRepeat = UNIT_REPEAT,
+  shadowTintOverride,
+  shadowStrengthOverride,
+  highlightClamp,
+  rimIntensityScale,
+}) => {
+  const [radius, length, capSegments = 6, radialSegments = 12] = args;
+  const mood = useLightingMood();
+  const effectiveThickness = outlineThickness * OUTLINE_LAYER_SCALE[outlineLayer];
+  const effectiveOutlineColor = outlineColor ?? mood.outlineColor;
+  const effectiveRimScale = rimIntensityScale ?? OUTLINE_LAYER_RIM_SCALE[outlineLayer];
+
+  const geo = useMemo(
+    () => getCachedCapsuleGeometry(radius, length, capSegments, radialSegments),
+    [radius, length, capSegments, radialSegments]
+  );
+
+  const [repX, repY] = textureRepeat;
+  const mainMat = useMemo(
+    () =>
+      getStylizedToonMaterial({
+        color,
+        surfaceTexture,
+        textureRepeat: [repX, repY],
+        mood,
+        shadowTintOverride,
+        shadowStrengthOverride,
+        highlightClamp,
+        rimIntensityScale: effectiveRimScale,
+      }),
+    [
+      color,
+      surfaceTexture,
+      repX,
+      repY,
+      mood,
+      shadowTintOverride,
+      shadowStrengthOverride,
+      highlightClamp,
+      effectiveRimScale,
+    ]
+  );
+
+  const outlineMat = useMemo(
+    () =>
+      effectiveThickness > 0.0005
+        ? getDistanceOutlineMaterial(
+            effectiveThickness,
+            effectiveOutlineColor,
+            mood.fogColor,
+            mood.fogNear,
+            mood.fogFar
+          )
+        : null,
+    [effectiveThickness, effectiveOutlineColor, mood.fogColor, mood.fogNear, mood.fogFar]
+  );
+
+  const scaleVec: [number, number, number] =
+    typeof scale === 'number' ? [scale, scale, scale] : scale;
+
+  return (
+    <group position={position} rotation={rotation} scale={scaleVec}>
+      <mesh
+        geometry={geo}
+        material={mainMat}
+        castShadow={castShadow}
+        receiveShadow={receiveShadow}
+      />
+      {outlineMat ? <mesh geometry={geo} material={outlineMat} /> : null}
+    </group>
+  );
+};
+
+export interface OutlinedSphereProps {
+  args: [radius: number, widthSegments?: number, heightSegments?: number];
+  color: string;
+  outlineThickness?: number;
+  outlineLayer?: OutlineLayer;
+  outlineColor?: string;
+  position?: [number, number, number];
+  rotation?: [number, number, number];
+  scale?: [number, number, number] | number;
+  castShadow?: boolean;
+  receiveShadow?: boolean;
+  surfaceTexture?: SurfaceTextureKind;
+  textureRepeat?: [number, number];
+  shadowTintOverride?: string;
+  shadowStrengthOverride?: number;
+  highlightClamp?: number;
+  rimIntensityScale?: number;
+}
+
+/**
+ * Smooth organic sphere primitive with unbroken cel-shaded silhouette outline (v3.5).
+ * Ideal for shoulder caps, mittens, joints, hoods, and organic character volumes.
+ */
+export const OutlinedSphere: React.FC<OutlinedSphereProps> = ({
+  args,
+  color,
+  outlineThickness = 0.015,
+  outlineLayer = 'hero',
+  outlineColor,
+  position = ZERO_VEC3,
+  rotation = ZERO_VEC3,
+  scale = 1,
+  castShadow = true,
+  receiveShadow = true,
+  surfaceTexture = 'none',
+  textureRepeat = UNIT_REPEAT,
+  shadowTintOverride,
+  shadowStrengthOverride,
+  highlightClamp,
+  rimIntensityScale,
+}) => {
+  const [radius, widthSegments = 16, heightSegments = 12] = args;
+  const mood = useLightingMood();
+  const effectiveThickness = outlineThickness * OUTLINE_LAYER_SCALE[outlineLayer];
+  const effectiveOutlineColor = outlineColor ?? mood.outlineColor;
+  const effectiveRimScale = rimIntensityScale ?? OUTLINE_LAYER_RIM_SCALE[outlineLayer];
+
+  const geo = useMemo(
+    () => getCachedSphereGeometry(radius, widthSegments, heightSegments),
+    [radius, widthSegments, heightSegments]
+  );
+
+  const [repX, repY] = textureRepeat;
+  const mainMat = useMemo(
+    () =>
+      getStylizedToonMaterial({
+        color,
+        surfaceTexture,
+        textureRepeat: [repX, repY],
+        mood,
+        shadowTintOverride,
+        shadowStrengthOverride,
+        highlightClamp,
+        rimIntensityScale: effectiveRimScale,
+      }),
+    [
+      color,
+      surfaceTexture,
+      repX,
+      repY,
+      mood,
+      shadowTintOverride,
+      shadowStrengthOverride,
+      highlightClamp,
+      effectiveRimScale,
+    ]
+  );
+
+  const outlineMat = useMemo(
+    () =>
+      effectiveThickness > 0.0005
+        ? getDistanceOutlineMaterial(
+            effectiveThickness,
+            effectiveOutlineColor,
+            mood.fogColor,
+            mood.fogNear,
+            mood.fogFar
+          )
+        : null,
+    [effectiveThickness, effectiveOutlineColor, mood.fogColor, mood.fogNear, mood.fogFar]
+  );
+
+  const scaleVec: [number, number, number] =
+    typeof scale === 'number' ? [scale, scale, scale] : scale;
+
+  return (
+    <group position={position} rotation={rotation} scale={scaleVec}>
       <mesh
         geometry={geo}
         material={mainMat}

@@ -1,6 +1,6 @@
 {
   "name": "3dstyleanimation",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "private": false,
   "main": "./src/lib.ts",
   "types": "./src/lib.ts",
@@ -28,7 +28,9 @@
     "still:expressions": "remotion still src/index.ts ExpressionSheet16x9 out/expression-sheet.png --frame=20 --gl=angle",
     "still:skintones": "remotion still src/index.ts SkinToneSheet16x9 out/skin-tone-sheet.png --frame=10 --gl=angle",
     "still:themes": "remotion still src/index.ts ThemeComparison16x9 out/theme-comparison.png --frame=80 --gl=angle",
-    "still:aviation": "remotion still src/index.ts AviationBlueprintSheet16x9 out/aviation-blueprints-7.png --frame=15 --gl=angle"
+    "still:aviation": "remotion still src/index.ts AviationBlueprintSheet16x9 out/aviation-blueprints-7.png --frame=15 --gl=angle",
+    "still:wardrobe": "remotion still src/index.ts WardrobeShowcase16x9 out/wardrobe-showcase.png --frame=40 --gl=angle",
+    "still:alpine": "remotion still src/index.ts AlpineShowcase916 out/showcase-9x16-alpine.png --frame=35 --gl=angle"
   },
   "dependencies": {
     "@react-three/fiber": "^9.1.2",

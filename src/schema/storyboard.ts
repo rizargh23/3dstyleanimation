@@ -202,6 +202,27 @@ export interface InteriorRoomSpec {
   withBookshelf?: boolean;
 }
 
+export interface DepthSilhouetteSpec {
+  kind: 'alpine-peaks' | 'mountain-ridges' | 'city-skyline' | 'desert-dunes';
+  baseColor?: string;
+  layers?: number;
+  z?: number;
+}
+
+export interface ReflectiveFloorSpec {
+  position?: [number, number, number];
+  width?: number;
+  depth?: number;
+  kind?: 'wet-stone' | 'ice-sheen' | 'polished-marble';
+  sheenOpacity?: number;
+}
+
+export interface StageWindSpec {
+  strength: number;
+  directionX?: number;
+  directionZ?: number;
+}
+
 export interface StageSetDressingSpec {
   /** Background modular wall panels (concrete/brick seams, vents, conduits, fusebox) */
   wallBackdrop?: {
@@ -236,6 +257,10 @@ export interface StageSetDressingSpec {
   };
   /** v3.4 Modular Interior Documentary Room (walls, time-of-day window, light shaft, desk, bookshelf) */
   interiorRoom?: InteriorRoomSpec;
+  /** v3.5 Firewatch-style layered depth silhouette planes (alpine peaks, ridges, skyline, dunes) */
+  depthSilhouettes?: DepthSilhouetteSpec;
+  /** v3.5 Stylized cel-shaded wet/icy/polished reflective floor overlay */
+  reflectiveFloor?: ReflectiveFloorSpec;
 }
 
 export interface StageMountSpec {
@@ -268,7 +293,7 @@ export interface StageTerrainSpec {
 }
 
 export interface StageParticlesSpec {
-  mode: 'dust' | 'embers';
+  mode: 'dust' | 'embers' | 'snow' | 'rain';
   count?: number;
   seed?: number;
 }
@@ -279,6 +304,8 @@ export interface SceneStage3D {
   props?: StagePropSpec[];
   mounts?: StageMountSpec[];
   particles?: StageParticlesSpec | null;
+  /** v3.5 Deterministic wind vector driving cloth flutter, alpine snow/rain drift & character sway */
+  wind?: StageWindSpec;
 }
 
 export interface CameraKeyframe3D {

@@ -2,10 +2,12 @@ import type React from 'react';
 import { Composition } from 'remotion';
 import { computeEpisodeDurationInFrames } from './schema/validate';
 import {
+  AlpineShowcase916,
   CharacterLineup16x9,
   ExpressionSheet16x9,
   SkinToneSheet16x9,
   ThemeComparison16x9,
+  WardrobeShowcase16x9,
 } from './scenes/ShowcaseMatrices';
 import { StoryboardRunner } from './scenes/StoryboardRunner';
 import {
@@ -117,6 +119,22 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1920}
         height={1080}
+      />
+      <Composition
+        id="WardrobeShowcase16x9"
+        component={WardrobeShowcase16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="AlpineShowcase916"
+        component={AlpineShowcase916}
+        durationInFrames={90}
+        fps={30}
+        width={1080}
+        height={1920}
       />
     </>
   );

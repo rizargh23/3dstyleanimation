@@ -123,3 +123,44 @@ export const CONTACT_SHADOW_CHARACTER = {
   radiusZ: 0.42,
   opacity: 0.62,
 } as const;
+
+/**
+ * v3.5 Smooth Organic Articulated Limb & Joint Proportions:
+ * Capsule limb segments bridged by spherical joint caps eliminate boxy gaps during bending
+ * while preserving BTD's crisp stylized silhouette & exact grounding at y = 0.
+ */
+export const LIMB_DIMENSIONS = {
+  // Leg joint chain (hip world y = 0.70 -> knee y = 0.36 -> ankle y = 0.07 -> sole bottom y = 0.00)
+  hipJointRadius: 0.104,
+  thighRadius: 0.096,
+  thighLength: 0.2,
+  thighOffsetY: -0.17,
+  kneeOffsetY: -0.34,
+  kneeJointRadius: 0.09,
+  calfRadius: 0.084,
+  calfLength: 0.17,
+  calfOffsetY: -0.148,
+  ankleOffsetY: -0.29,
+  ankleJointRadius: 0.072,
+  bootUpperSize: [0.185, 0.09, 0.26] as [number, number, number],
+  bootUpperOffset: [0, -0.018, 0.044] as [number, number, number],
+  bootSoleSize: [0.198, 0.034, 0.286] as [number, number, number],
+  bootSoleOffset: [0, -0.055, 0.048] as [number, number, number],
+  // Arm joint chain
+  shoulderJointRadius: 0.1,
+  upperArmRadius: 0.084,
+  upperArmLength: 0.17,
+  upperArmOffsetY: -0.15,
+  elbowOffsetY: -0.305,
+  elbowJointRadius: 0.076,
+  forearmRadius: 0.074,
+  forearmLength: 0.155,
+  forearmOffsetY: -0.135,
+  wristOffset: [0, -0.285, 0.015] as [number, number, number],
+  handRadius: 0.078,
+  mittenRadius: 0.088,
+  // Per-foot grounded shadow discs
+  footShadowRadiusX: 0.19,
+  footShadowRadiusZ: 0.24,
+  footShadowOpacity: 0.44,
+} as const;

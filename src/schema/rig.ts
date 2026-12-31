@@ -1,9 +1,31 @@
 /**
  * Modular 3D Character Rig, Skin Tone Palette, Rich Facial Expressions,
- * Headgear, Props, and Mounts Types (v3.0).
+ * Theme-Authentic Wardrobe, Headgear, Props, and Mounts Types (v3.5).
  */
 
 export type CharacterHeadMode = 'faceless' | 'facial' | 'restricted';
+
+export type OutfitStyleId =
+  | 'historical-tunic'
+  | 'alpine-parka'
+  | 'modern-suit'
+  | 'military-uniform'
+  | 'industrial-coverall'
+  | 'lab-scientist'
+  | 'royal-gown'
+  | 'maritime-naval'
+  | 'casual-civilian'
+  | 'desert-robe'
+  | 'southeast-asian-court';
+
+export type BackAccessoryType =
+  | 'none'
+  | 'expedition-pack'
+  | 'oxygen-tank'
+  | 'backpack'
+  | 'cloak-draped'
+  | 'quiver'
+  | 'radio-pack';
 
 export type SkinToneId =
   | 'porcelain'
@@ -38,7 +60,14 @@ export type CharacterActionType =
   | 'sitWrite'
   | 'readDocument'
   | 'handOverProp'
-  | 'somberPause';
+  | 'somberPause'
+  // v3.5 Expedition, Military & Documentary Actions (26 total):
+  | 'climbSlope'
+  | 'braceWind'
+  | 'radioCall'
+  | 'salute'
+  | 'briefingGesture'
+  | 'huddleCold';
 
 export type HeadgearType =
   | 'turban-arabian'
@@ -55,6 +84,15 @@ export type HeadgearType =
   | 'javanese-udheng-13c'
   | 'javanese-crown-13c'
   | 'yuan-helmet-13c'
+  // v3.5 Theme-Authentic Headgear (+8 styles):
+  | 'alpine-beanie'
+  | 'alpine-hood-goggles'
+  | 'peaked-officer-cap'
+  | 'ww2-helmet-brodie'
+  | 'mughal-pagri'
+  | 'headset-comms'
+  | 'fedora-classic'
+  | 'ushanka-winter'
   | 'none';
 
 export type PropType =
@@ -71,7 +109,16 @@ export type PropType =
   | 'waterskin'
   | 'staff'
   | 'flashlight'
-  | 'clipboard';
+  | 'clipboard'
+  // v3.5 Documentary & Modern Hand Props (+8 styles):
+  | 'ice-axe'
+  | 'trekking-pole'
+  | 'briefcase'
+  | 'dossier-folder'
+  | 'blueprint-tube'
+  | 'welding-torch'
+  | 'radio-handset'
+  | 'binoculars';
 
 export type FacialExpression =
   | 'calm'
@@ -155,9 +202,17 @@ export interface CharacterReference3D {
   skinTone?: SkinToneId;
   /** Base skin hex (used directly when skinTone is omitted or 'custom') */
   skinColor: string;
+  /** v3.5 Theme-authentic wardrobe preset (auto-inferred from headgear/role when omitted) */
+  outfitStyle?: OutfitStyleId;
+  /** v3.5 Back gear / cloak attachment (no medieval cape on modern/alpine styles unless explicitly set) */
+  backAccessory?: BackAccessoryType;
+  /** v3.5 Explicitly control diagonal baldric sash visibility on historical/military tunics */
+  showBaldricSash?: boolean;
+  /** v3.5 Secondary trim/tie/lapel/collar accent hex */
+  accentColor?: string;
   tunicColor: string;
   cloakColor?: string;
-  sashColor: string;
+  sashColor?: string;
   trouserColor: string;
   bootColor: string;
   scale?: number;

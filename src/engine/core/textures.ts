@@ -15,7 +15,10 @@ export type SurfaceTextureKind =
   | 'panel-lines'
   | 'circuit-pcb'
   | 'tarmac-asphalt'
-  | 'ocean-foam';
+  | 'ocean-foam'
+  | 'quilted-down'
+  | 'snow-ice'
+  | 'wet-paving';
 
 const surfaceTextureCache = new Map<string, THREE.CanvasTexture>();
 let cachedContactShadowTex: THREE.CanvasTexture | null = null;
@@ -61,6 +64,9 @@ export function getProceduralSurfaceTexture(
     'circuit-pcb': 11527,
     'tarmac-asphalt': 12611,
     'ocean-foam': 13709,
+    'quilted-down': 14813,
+    'snow-ice': 15907,
+    'wet-paving': 17021,
   };
   const rng = createRng(seedMap[kind]);
 
@@ -326,6 +332,157 @@ export function getProceduralSurfaceTexture(
         else ctx.lineTo(x, y + dy);
       }
       ctx.stroke();
+    }
+  } else if (kind === 'quilted-down') {
+    // Horizontal puffy baffle stitching bands with soft highlight crown & seam shadow
+    ctx.fillStyle = '#E6E8EC';
+    ctx.fillRect(0, 0, size, size);
+    const bandCount = 6;
+    const bandH = size / bandCount;
+    for (let b = 0; b < bandCount; b++) {
+      const y0 = b * bandH;
+      const puffGrad = ctx.createLinearGradient(0, y0, 0, y0 + bandH);
+      puffGrad.addColorStop(0.0, 'rgba(22, 26, 36, 0.24)');
+      puffGrad.addColorStop(0.14, 'rgba(32, 38, 52, 0.08)');
+      puffGrad.addColorStop(0.42, 'rgba(255, 255, 255, 0.18)');
+      puffGrad.addColorStop(0.76, 'rgba(255, 255, 255, 0.04)');
+      puffGrad.addColorStop(0.9, 'rgba(28, 34, 46, 0.12)');
+      puffGrad.addColorStop(1.0, 'rgba(20, 24, 34, 0.26)');
+      ctx.fillStyle = puffGrad;
+      ctx.fillRect(0, y0, size, bandH);
+
+      // Subtle vertical down-fill tension creases near baffle seams
+      for (let c = 0; c < 14; c++) {
+        const cx = rng() * size;
+        const creaseH = 5 + rng() * 8;
+        ctx.strokeStyle = rng() > 0.5 ? 'rgba(24, 30, 42, 0.11)' : 'rgba(255, 255, 255, 0.11)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, y0 + 1);
+        ctx.lineTo(cx + (rng() - 0.5) * 4, y0 + creaseH);
+        ctx.stroke();
+      }
+
+      // Crisp horizontal baffle stitch seam
+      ctx.strokeStyle = 'rgba(18, 22, 32, 0.34)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, y0 + 1);
+      ctx.lineTo(size, y0 + 1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // Fine ripstop nylon micro-grid
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.lineWidth = 1;
+    for (let p = 0; p < size; p += 8) {
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
+    }
+  } else if (kind === 'snow-ice') {
+    // Wind-swept alpine snow drift texture with crisp icy facets & subtle blue-cool speckles
+    ctx.fillStyle = '#ECF2F8';
+    ctx.fillRect(0, 0, size, size);
+
+    // Wind-sculpted sastrugi drift ripples
+    for (let y = 0; y < size; y += 6) {
+      const n = fbm2D(0.8, y * 0.035, 3, 15907);
+      const isHighlight = n > 0;
+      ctx.strokeStyle = isHighlight
+        ? `rgba(255, 255, 255, ${(0.14 + Math.abs(n) * 0.16).toFixed(3)})`
+        : `rgba(88, 128, 170, ${(0.07 + Math.abs(n) * 0.09).toFixed(3)})`;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      for (let x = 0; x <= size; x += 16) {
+        const dy = Math.sin((x / size) * Math.PI * 2 + y * 0.045) * 6 + fbm2D(x * 0.02, y * 0.02, 2, 15907) * 5;
+        if (x === 0) ctx.moveTo(x, y + dy);
+        else ctx.lineTo(x, y + dy);
+      }
+      ctx.stroke();
+    }
+
+    // Crisp icy specular facets (small angular glints)
+    for (let i = 0; i < 160; i++) {
+      const fx = rng() * size;
+      const fy = rng() * size;
+      const r = 1.5 + rng() * 4.5;
+      ctx.fillStyle = rng() > 0.4 ? 'rgba(255, 255, 255, 0.34)' : 'rgba(104, 150, 198, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(fx, fy - r);
+      ctx.lineTo(fx + r * 0.85, fy);
+      ctx.lineTo(fx, fy + r);
+      ctx.lineTo(fx - r * 0.85, fy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Subtle cool glacier speckles
+    for (let i = 0; i < 420; i++) {
+      const sx = rng() * size;
+      const sy = rng() * size;
+      ctx.fillStyle = rng() > 0.45 ? 'rgba(255, 255, 255, 0.24)' : 'rgba(72, 112, 156, 0.14)';
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+  } else if (kind === 'wet-paving') {
+    // Interlocking stone/paving blocks with recessed grout lines and damp specular variation
+    ctx.fillStyle = '#D4D9E0';
+    ctx.fillRect(0, 0, size, size);
+
+    const rowH = 32;
+    const blockW = 64;
+    for (let row = 0; row < size / rowH; row++) {
+      const y = row * rowH;
+      const offset = row % 2 === 0 ? 0 : blockW * 0.5;
+      for (let x = -blockW; x < size + blockW; x += blockW) {
+        const bx = x + offset;
+        const tone = 202 + Math.round((rng() - 0.5) * 28);
+        const dampTint = rng() > 0.55 ? 6 : 0;
+        ctx.fillStyle = `rgb(${tone - dampTint}, ${tone}, ${tone + 5})`;
+        ctx.fillRect(bx + 2, y + 2, blockW - 4, rowH - 4);
+
+        // Top-left bevel sheen
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(bx + 3, y + rowH - 3);
+        ctx.lineTo(bx + 3, y + 3);
+        ctx.lineTo(bx + blockW - 3, y + 3);
+        ctx.stroke();
+
+        // Recessed dark grout outline
+        ctx.strokeStyle = 'rgba(22, 28, 38, 0.34)';
+        ctx.lineWidth = 2.6;
+        ctx.strokeRect(bx + 1, y + 1, blockW - 2, rowH - 2);
+      }
+    }
+
+    // Damp specular variation & shallow puddle glints
+    for (let i = 0; i < 18; i++) {
+      const px = rng() * size;
+      const py = rng() * size;
+      const rx = 14 + rng() * 28;
+      const ry = 8 + rng() * 16;
+      const grad = ctx.createRadialGradient(px, py, 2, px, py, rx);
+      grad.addColorStop(0, 'rgba(242, 249, 255, 0.24)');
+      grad.addColorStop(0.65, 'rgba(180, 204, 226, 0.12)');
+      grad.addColorStop(0.88, 'rgba(26, 34, 48, 0.13)');
+      grad.addColorStop(1, 'rgba(26, 34, 48, 0)');
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1, ry / rx);
+      ctx.translate(-px, -py);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(px, py, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
   }
 

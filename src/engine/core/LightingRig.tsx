@@ -103,8 +103,18 @@ function getSkySphereGeometry(): THREE.SphereGeometry {
   return cachedSkySphereGeo;
 }
 
-const StylizedSkyDome: React.FC<{ config: ThemePaletteSpec }> = ({ config }) => {
+const StylizedSkyDome: React.FC<{ config: ThemePaletteSpec; timeSec: number }> = ({
+  config,
+  timeSec,
+}) => {
   const geo = useMemo(() => getSkySphereGeometry(), []);
+  const cloudOpacity = useMemo(() => {
+    if (config.id === 'studio-blueprint') return 0.07;
+    if (config.starOpacity >= 0.5) return 0.16;
+    if (config.starOpacity >= 0.2) return 0.34;
+    return 0.46;
+  }, [config.id, config.starOpacity]);
+
   const material = useMemo(() => {
     const sunDir = new THREE.Vector3(...config.keyPosition).normalize();
     return new THREE.ShaderMaterial({
@@ -118,6 +128,8 @@ const StylizedSkyDome: React.FC<{ config: ThemePaletteSpec }> = ({ config }) => 
         uGlow: { value: new THREE.Color(config.horizonGlow) },
         uSunDir: { value: sunDir },
         uStarOpacity: { value: config.starOpacity },
+        uCloudOpacity: { value: cloudOpacity },
+        uTime: { value: 0 },
       },
       vertexShader: /* glsl */ `
         varying vec3 vWorldDir;
@@ -134,12 +146,42 @@ const StylizedSkyDome: React.FC<{ config: ThemePaletteSpec }> = ({ config }) => 
         uniform vec3 uGlow;
         uniform vec3 uSunDir;
         uniform float uStarOpacity;
+        uniform float uCloudOpacity;
+        uniform float uTime;
         varying vec3 vWorldDir;
 
         float hash31(vec3 p) {
           p = fract(p * 0.1031);
           p += dot(p, p.yzx + 33.33);
           return fract((p.x + p.y) * p.z);
+        }
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float amp = 0.52;
+          for (int i = 0; i < 4; i++) {
+            v += amp * vnoise(p);
+            p = p * 2.03 + vec2(13.7, 7.3);
+            amp *= 0.5;
+          }
+          return v;
         }
 
         void main() {
@@ -154,6 +196,22 @@ const StylizedSkyDome: React.FC<{ config: ThemePaletteSpec }> = ({ config }) => 
 
           float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
           col += uGlow * pow(sunDot, 12.0) * 0.2;
+
+          // Deterministic stylized cel-layered fBM clouds above the horizon (0 extra draw calls)
+          float cloudBand = smoothstep(0.05, 0.25, h) * (1.0 - smoothstep(0.74, 0.96, h));
+          if (uCloudOpacity > 0.01 && cloudBand > 0.001) {
+            vec2 cloudUv = dir.xz / (h + 0.24) * 1.38 + vec2(uTime * 0.018, uTime * 0.006);
+            float baseNoise = fbm(cloudUv);
+            float detailNoise = fbm(cloudUv * 2.1 - vec2(uTime * 0.01, 0.35));
+            float field = baseNoise * 0.68 + detailNoise * 0.32;
+
+            float puffMask = smoothstep(0.49, 0.63, field);
+            float celHighlight = smoothstep(0.58, 0.72, field + sunDot * 0.14);
+            vec3 cloudBaseCol = mix(uMid, uHorizon, 0.44);
+            vec3 cloudLitCol = mix(mix(uHorizon, uGlow, 0.58), vec3(0.98, 0.96, 0.92), 0.28);
+            vec3 cloudCol = mix(cloudBaseCol, cloudLitCol, celHighlight);
+            col = mix(col, cloudCol, puffMask * cloudBand * uCloudOpacity);
+          }
 
           if (uStarOpacity > 0.01 && h > 0.1) {
             vec3 grid = floor(dir * 125.0);
@@ -175,10 +233,15 @@ const StylizedSkyDome: React.FC<{ config: ThemePaletteSpec }> = ({ config }) => 
     config.skyHorizon,
     config.horizonGlow,
     config.starOpacity,
+    cloudOpacity,
     config.keyPosition[0],
     config.keyPosition[1],
     config.keyPosition[2],
   ]);
+
+  useLayoutEffect(() => {
+    material.uniforms.uTime.value = timeSec;
+  }, [material, timeSec]);
 
   useEffect(() => {
     return () => {
@@ -190,9 +253,9 @@ const StylizedSkyDome: React.FC<{ config: ThemePaletteSpec }> = ({ config }) => 
 };
 
 /**
- * Documentary 3D Lighting Rig v3:
- * - Supports all 6 Theme-Adaptive Color Grading presets + 5 legacy lighting presets
- * - Firewatch-inspired fogExp2 depth + Procedural Sky Dome
+ * Documentary 3D Lighting Rig v3.5:
+ * - Supports all Theme-Adaptive Color Grading presets + 5 legacy lighting presets
+ * - Firewatch-inspired fogExp2 depth + Procedural Sky Dome with deterministic fBM cel clouds
  * - Configurable shadowQuality ('standard' 1024px budget default for 10–15 min videos, or 'high' 2048px)
  * - 3-point lighting (Key + Soft Fill + Rim + Hemisphere) calibrated to prevent flat black/white clipping
  */
@@ -201,12 +264,14 @@ export const LightingRig: React.FC<{
   theme?: ThemePresetId;
   shadowQuality?: 'standard' | 'high';
   shadowFocus?: [number, number, number];
+  timeSec?: number;
   children?: React.ReactNode;
 }> = ({
   preset,
   theme,
   shadowQuality = 'standard',
   shadowFocus = DEFAULT_SHADOW_FOCUS,
+  timeSec = 0,
   children,
 }) => {
   const gl = useThree((state) => state.gl);
@@ -245,7 +310,7 @@ export const LightingRig: React.FC<{
       <color attach="background" args={[cfg.bgColor]} />
       <fogExp2 attach="fog" args={[cfg.fogColor, cfg.fogDensity]} />
 
-      <StylizedSkyDome config={cfg} />
+      <StylizedSkyDome config={cfg} timeSec={timeSec} />
 
       <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiIntensity]} />
 
