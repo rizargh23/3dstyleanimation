@@ -10,6 +10,15 @@ import {
   IntegratedCinematicDemo916,
 } from './scenes/CinematicV4Showcases';
 import {
+  RealismAnatomyComparison16x9,
+  RealismAnimalBiomechanics16x9,
+  RealismIntegratedShowcase16x9,
+  RealismIntegratedShowcase916,
+  RealismInteraction16x9,
+  RealismVehiclePhysics16x9,
+  RealismWalkRun16x9,
+} from './scenes/RealismV5Showcases';
+import {
   AlpineShowcase916,
   CharacterLineup16x9,
   ExpressionSheet16x9,
@@ -191,6 +200,62 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1920}
         height={1080}
+      />
+      <Composition
+        id="RealismAnatomyComparison16x9"
+        component={RealismAnatomyComparison16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="RealismWalkRun16x9"
+        component={RealismWalkRun16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="RealismInteraction16x9"
+        component={RealismInteraction16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="RealismAnimalBiomechanics16x9"
+        component={RealismAnimalBiomechanics16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="RealismVehiclePhysics16x9"
+        component={RealismVehiclePhysics16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="RealismIntegratedShowcase16x9"
+        component={RealismIntegratedShowcase16x9}
+        durationInFrames={120}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="RealismIntegratedShowcase916"
+        component={RealismIntegratedShowcase916}
+        durationInFrames={120}
+        fps={30}
+        width={1080}
+        height={1920}
       />
     </>
   );
