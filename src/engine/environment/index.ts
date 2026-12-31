@@ -1,5 +1,6 @@
 export * from './AtmosphericParticles';
 export * from './DesertTerrain';
+export * from './environmentPhysics';
 export * from './FireEffects';
 export * from './InstancedScatter';
 export * from './InteriorRoomKit';

@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CameraKeyframe3D, ShotScale } from '../../schema/storyboard';
+import { evaluatePhysicalCamera } from './cameraPhysics';
 import { applyEasing, lerp, noise1D } from './prng';
 
 export interface CameraTransitionImpulse {
@@ -561,7 +562,7 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
       })()
     : null;
 
-  const { position, lookAt, fov, quaternion } = computeCameraTransform(
+  const baseTransform = computeCameraTransform(
     keyframe,
     progress,
     timeSec,
@@ -574,6 +575,38 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
       transitionImpulse,
     }
   );
+
+  let position = baseTransform.position;
+  let lookAt = baseTransform.lookAt;
+  let fov = baseTransform.fov;
+  const quaternion = baseTransform.quaternion;
+
+  if (keyframe.cameraPhysics) {
+    const inferredDur = progress > 0.001 && timeSec > 0 ? Math.max(0.5, timeSec / progress) : 4.0;
+    const phys = evaluatePhysicalCamera(
+      (sampleT) => {
+        const p = Math.max(0, Math.min(1, sampleT / inferredDur));
+        const sp = splineCurve
+          ? (() => {
+              const pt = splineCurve.getPoint(applyEasing(p, keyframe.easing ?? 'ease-in-out'));
+              return [pt.x, pt.y, pt.z] as [number, number, number];
+            })()
+          : null;
+        return computeCameraTransform(keyframe, p, sampleT, aspect, {
+          splinePoint: sp,
+          characterPositions,
+          roomBounds,
+          followTarget,
+          transitionImpulse,
+        });
+      },
+      timeSec,
+      keyframe.cameraPhysics
+    );
+    position = phys.position;
+    lookAt = phys.lookAt;
+    fov = phys.fov;
+  }
 
   const [px, py, pz] = position;
   const [lx, ly, lz] = lookAt;
