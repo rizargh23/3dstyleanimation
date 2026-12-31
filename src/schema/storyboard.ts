@@ -1,3 +1,4 @@
+import type { CameraPhysicsConfig } from '../engine/core/cameraPhysics';
 import type { EasingKind } from '../engine/core/prng';
 import type { AnimalHerdSpec, AnimalPlacementSpec } from './animals';
 import type {
@@ -404,6 +405,9 @@ export interface CameraKeyframe3D {
   useQuaternionSlerp?: boolean;
   /** Subtle deterministic directional motion-blur sheen hint (0..1) */
   motionBlurHint?: number;
+  // v5.0 Physical Camera Inertia & Event-Driven Shake:
+  /** Optional damped mass-spring camera physics config for inertia, anticipation & shake */
+  cameraPhysics?: CameraPhysicsConfig;
 }
 
 export interface CinematicShotSpec {
