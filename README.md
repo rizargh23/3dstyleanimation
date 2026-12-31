@@ -1,58 +1,167 @@
-# 3D Style Animation — Stylized Cel-Shaded Diorama & Tech History Engine (v3.5.0)
+# Engine3D × BeforeTheDawn — Procedural Cinematic 3D Animation Engine (v4.0.0)
 
-A modular, theme-adaptive, **100% deterministic 3D Stylized Cel-Shaded Diorama & Hard-Surface Technology History Engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)**, tailored for both **9:16 vertical short-form** (`1080×1920`, TikTok / Instagram Reels / YouTube Shorts) and **16:9 widescreen documentaries** (`1920×1080`, 10–15 min YouTube essays) from a single data-driven engine.
-
-> **Art Direction:** Combines *Firewatch* atmospheric depth, layered mountain/skyline silhouettes & directed color scripts, *Sable* outline weight hierarchy & crisp cel-shading, *Dredge*/*Tunic* practical lights & dense diorama props, and *Fern*/*LEMMiNO* calm documentary cameras, sharp 2D/3D technical callouts, and deterministic film grain.
->
-> **Pure Animation Standard:** Covers both **Character-Driven Historical & Modern Dioramas** (Smooth Organic Articulated Dual-Policy Rigs, 11 Era-Authentic Wardrobes, 9 calibrated skin tones, 26 actions, mounts) and **Hard-Surface, Vehicle & Technology History** (7 parametric aircraft blueprints, GLB Auto-Toon Loader, Exploded Views, Real-Time Cross-Section Cutaways, Stylized Ocean/Naval, Armored Defense, Tech VFX, and 3D-Anchored Callouts) — with zero proprietary scripts or episode ideas.
-
----
-
-## Visual Preview (v3.5.0 — Theme-Authentic Wardrobe, Smooth Organic Rig & Atmosphere)
-
-### Theme-Authentic Wardrobe, Headgear & Smooth Organic Rig Showcase — 6 Eras (16:9)
-![Theme-Authentic Wardrobe, Headgear & Smooth Organic Rig Showcase — 6 Eras](docs/previews/wardrobe-showcase.jpg)
-
-### Alpine Expedition 9:16 — Quilted Down Parka, Oxygen Tank, Ice Axe, Snow Blizzard, Firewatch Peaks & Ice Sheen
-| Alpine Expedition 9:16 (v3.5.0) | Warm Documentary (Soft-Oval) | Moody Crisis (Valve & Volumetric) | Daylight Clean (Dual-Policy) | Blueprint 2D Cutaway |
-| :---: | :---: | :---: | :---: | :---: |
-| ![Alpine Expedition 9:16](docs/previews/showcase-9x16-alpine.jpg) | ![Warm Documentary 9:16](docs/previews/showcase-9x16-warm.jpg) | ![Moody Crisis 9:16](docs/previews/showcase-9x16-crisis.jpg) | ![Daylight Clean Dual-Policy 9:16](docs/previews/showcase-9x16-dualpolicy.jpg) | ![Blueprint Cutaway 9:16](docs/previews/showcase-9x16-cutaway.jpg) |
-
-*(Render the v3.5.0 showcases locally anytime with `npm run still:wardrobe`, `npm run still:alpine`, `npm run render:showcase`, or `npm run render:showcase:16x9`.)*
+[![CI](https://github.com/rizargh23/3dstyleanimation/actions/workflows/ci.yml/badge.svg)](https://github.com/rizargh23/3dstyleanimation/actions/workflows/ci.yml)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue)](https://www.typescriptlang.org/)
+[![Remotion](https://img.shields.io/badge/Remotion-4.0-blueviolet)](https://www.remotion.dev/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.174-black)](https://threejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
 
-## Visual Preview (Character-Driven Historical Dioramas)
+## A. Project Overview
 
-### Character Archetypes & Diverse Skin Tones (16:9 — Warm Documentary Theme)
-![Character Archetypes & Diverse Skin Tones](docs/previews/character-lineup.jpg)
+**Engine3D** (`3dstyleanimation` / `@before-the-dawn/engine-3d` **v4.0.0**) is a **100% deterministic, modular procedural 3D cinematic animation engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)** for historically inspired documentaries and technology-history storytelling in both **9:16 vertical short-form** (`1080×1920`, `30 fps`) and **16:9 widescreen** (`1920×1080`).
 
-### Soft-Oval Head & Rich Documentary Expressions (16:9 — Daylight Clean)
-![Soft-Oval Head & Rich Documentary Expressions](docs/previews/expression-sheet.jpg)
+Every frame, shader uniform, planar reflection pass, particle, animal gait, vehicle wheel rotation, camera spline, and film grain tile is computed deterministically via `useCurrentFrame()` and seeded PRNG (**zero `useFrame()`, zero `Math.random()`, zero CSS `@keyframes`**).
 
-### 9 Calibrated Stylized Skin Tones (Toon Highlight Clamp + Warm Shadows)
-![9 Calibrated Stylized Skin Tones](docs/previews/skin-tone-sheet.jpg)
+Its default rendering pipeline is **Hybrid Stylized-PBR** — preserving *BeforeTheDawn*'s approved **Cel-Shaded Diorama + Sable outline hierarchy + `HEAD_FACE_PRESET` v3.3 + Dual-Policy (`faceless` / `facial`) + Fajr Sky Brand Identity** (`"BTD"` corner tag, Poppins/Inter, Option 1 `#F4F6FA` Clean No-Box Stroke subtitles) — while adding procedural PBR texture sets, planar reflections, selective bloom halos, volumetric god rays, optical depth of field, cinematic color grading, and an opt-in **`cinematic-pbr`** mode.
 
-### Industrial Documentary Staging, Composite Props & Volumetric Light (16:9 — Moody Crisis)
-![Industrial Documentary Staging 16:9](docs/previews/showcase-16x9-crisis.jpg)
+### Integrated Demo Preview (16:9 & 9:16)
 
----
+![Integrated Engine3D v4.0.0 Demo](docs/assets/previews/cinematic/integrated-demo-16x9.jpg)
 
-## Visual Preview (Hard-Surface, Aerospace & Tech History)
-
-### 7 Reference Aircraft Silhouettes (16:9 — Studio Blueprint)
-![7 Reference Aircraft Silhouettes](docs/previews/aviation-blueprints-7.jpg)
-
-### Vertical 9:16 Technology History Prototypes (Stealth, Scale, Exploded View, Cutaway & Naval)
-| B-2 Stealth Deflection & 3D Callouts | Precision Metric Scale Comparison | Exploded Smartphone & Circuit Pulse | Turbofan Cross-Section Cutaway | Open-Ocean Naval Destroyer |
-| :---: | :---: | :---: | :---: | :---: |
-| ![B-2 Stealth Deflection 9:16](docs/previews/tech-9x16-b2-stealth.jpg) | ![Scale Comparison 9:16](docs/previews/tech-9x16-scale-compare.jpg) | ![Exploded Smartphone 9:16](docs/previews/tech-9x16-smartphone-exploded.jpg) | ![Turbofan Cutaway 9:16](docs/previews/tech-9x16-turbofan-cutaway.jpg) | ![Naval Destroyer Ocean 9:16](docs/previews/tech-9x16-naval-ocean.jpg) |
-
-*(Render Tech History prototypes locally anytime with `npm run render:proto-aviation`, `npm run render:proto-gadget`, or `npm run still:aviation`.)*
+| Animated Integrated Sequence (GIF) | Vertical 9:16 Integrated Demo |
+| :---: | :---: |
+| ![Integrated Demo Preview GIF](docs/assets/previews/cinematic/integrated-demo-preview.gif) | ![Integrated Demo 9:16](docs/assets/previews/cinematic/integrated-demo-9x16.jpg) |
 
 ---
 
-## Quick Start
+## B. Feature Showcase
+
+| Subsystem | Key Capabilities (v4.0.0) |
+| :--- | :--- |
+| **Hybrid Stylized-PBR & Shading** | 3 `MaterialMode`s (`cel-shaded`, **`hybrid-stylized-pbr`** default, `cinematic-pbr` w/ triplanar), 10 PBR presets (Albedo, Sobel Normal, Roughness, Metallic, AO, Height, Aging/Edge-Wear), 16 base procedural textures, Sable outline hierarchy. |
+| **Characters & Wardrobe** | Smooth Organic Rig (`OutlinedCapsule`/`OutlinedSphere` + ankle pitch + counter-twist), `HEAD_FACE_PRESET` v3.3, Dual-Policy (`faceless`/`facial`), 9 `characterTemplates`, 9 skin tones, 11 `outfitStyle`, 7 `backAccessory`, 22 headgear, 22 props, **31 actions**, `actionTrack`, `expressionCues`, `visemeCues`. |
+| **Animals & Herds** | **11 species** across mammals/birds/livestock/wild/working/riding/reptiles with distinct anatomical gaits (horse diagonal trot ≠ camel ipsilateral pace ≠ elephant amble), plus GPU-instanced `AnimalHerdInstanced` with avoidance & LOD. |
+| **Historical Vehicles & Vessels** | **9 classes** (`horse-cart`, `supply-wagon`, `royal-carriage`, `war-chariot`, `sailing-dhow`, `sailing-caravel`, `sailing-junk`, `rowing-boat`, `vintage-truck`) with distance-synced wheels, suspension, animal hitching, billowing sails & animated oars. |
+| **Architecture & Props** | **10 modular building kits** + **14 everyday objects** with procedural surface aging, warm emissive windows/lanterns, and `DiegeticDocumentProp` ink-reveal. |
+| **Procedural Environments** | `ProceduralTerrain` (`getTerrainHeight`/`getTerrainNormal`, 6 presets), `WaterSurface` (`getWaterWaveHeight` + GLSL waves/foam), `InstancedScatter` (6 kinds, exclusion zones, LOD, budget), `DepthSilhouetteBackdrop`, `InteriorRoomKit`, 4 weather modes (`dust`/`embers`/`snow`/`rain`). |
+| **Cinematic Rendering** | `PlanarReflectionFloor` (mirrored camera + oblique clip RT in `useLayoutEffect`), `VolumetricGodRays`, `EmissiveBloomHalo`, `webglPostPass.ts`, `CinematicGradingLayer` (6 LUTs, Lift/Gamma/Gain, WB, Contrast, Saturation, optical DoF). |
+| **Camera, Sequencer & QA** | `focalLengthMmToFov()`, Quaternion SLERP, 6 new film camera modes (`crane`, `arc`, `reveal`, `fly-through`, `aerial`, `pull-back`), `CinematicShotSequencer` (`auditShotContinuity`), 8 `sceneTemplates`, `validateProductionConsistency()`, 5 quality profiles (`ultra`/`high`/`medium`/`low`/`adaptive`). |
+| **Hard-Surface & Tech History** | 7 parametric aircraft blueprints (`f22`, `f35`, `j20`, `su57`, `b2`, `b777`, `a380`), GLB Auto-Toon Loader, Exploded Views, Cross-Section Cutaways, Ocean/Naval, Armored Defense, Tech VFX, 3D-anchored callouts. |
+| **Engine Skill Library** | 16 concise modular skills versioned in `skills/` (mirrored for Antigravity). |
+
+---
+
+## C. Character Showcase
+
+Consistent proportions (`HEAD_FACE_PRESET` v3.3: `0.44 × 0.52 × 0.43`), Smooth Organic Rig joints, Dual-Policy head modes, and **11 era-authentic `outfitStyle` silhouettes** prevent medieval sashes/capes from leaking into modern, alpine, naval, or industrial stories.
+
+### Theme-Authentic Wardrobe, Headgear & Back Gear (16:9 — Fajr Dawn)
+![Theme-Authentic Wardrobe Showcase](docs/assets/previews/characters/wardrobe-showcase.jpg)
+
+| Character Archetypes & Dual-Policy | 8 Documentary Facial Expressions | 9 Calibrated Skin Tones |
+| :---: | :---: | :---: |
+| ![Character Lineup](docs/assets/previews/characters/character-lineup.jpg) | ![Expression Sheet](docs/assets/previews/characters/expression-sheet.jpg) | ![Skin Tone Sheet](docs/assets/previews/characters/skin-tone-sheet.jpg) |
+
+---
+
+## D. Animal Showcase
+
+11 articulated species (`horse`, `camel`, `elephant`, `dog`, `wolf`, `sheep`, `ox`, `eagle`, `dove`, `raven`, `crocodile`) with **species-authentic kinematic gaits** and GPU-instanced bird flocks & herds (`AnimalHerdInstanced`).
+
+![Animal Showcase](docs/assets/previews/animals/animal-showcase.jpg)
+
+![Animal Gaits Animated Preview](docs/assets/previews/animals/animal-gaits.gif)
+
+---
+
+## E. Vehicle Showcase
+
+### Historical Land Vehicles & Sailing Vessels (16:9)
+Distance-synced spoked wheel rotation, suspension bounce, harnessed animal hitching, wind-billowing lateen/battened sails, and animated oar strokes.
+
+![Historical Vehicles Showcase](docs/assets/previews/vehicles/historical-vehicles.jpg)
+
+![Wagon and Vessel Motion GIF](docs/assets/previews/vehicles/wagon-motion.gif)
+
+### 7 Parametric Aviation Blueprints (Tech History Module — 16:9)
+![Aviation Blueprints](docs/assets/previews/vehicles/aviation-blueprints-7.jpg)
+
+---
+
+## F. Props & Object Showcase
+
+10 modular architectural kits (`adobe-house`, `stone-house`, `timber-house`, `palace-arch`, `dome-pavilion`, `fortification-wall`, `watch-tower`, `stone-bridge`, `cobble-road`, `market-stall`) paired with 14 aged everyday objects (`wooden-table`, `astrolabe-stand`, `treasure-chest`, `amphora-cluster`, `wooden-barrel`, `oil-lantern`, `woven-rug`, `bookshelf-scrolls`, `anvil-forge`, `woven-baskets`, etc.).
+
+![Historical Props and Architecture](docs/assets/previews/props/historical-props-architecture.jpg)
+
+---
+
+## G. Cinematic Rendering
+
+Demonstrates **real mirrored-camera `PlanarReflectionFloor`** (`useLayoutEffect` oblique near-plane clip RT), **`VolumetricGodRays`**, **`EmissiveBloomHalo`**, **ACES Filmic tone mapping**, **optical Depth of Field**, and **LUT color grading (`nocturne-teal`)** — with zero WebGL context churn.
+
+![Cinematic Rendering Showcase](docs/assets/previews/cinematic/cinematic-rendering.jpg)
+
+| Alpine Expedition 9:16 (Quilted Down + Snow + Firewatch Peaks) | Industrial Set Dressing 16:9 (Volumetric Lamp + Grating) |
+| :---: | :---: |
+| ![Alpine Expedition 9:16](docs/assets/previews/environments/alpine-expedition-9x16.jpg) | ![Industrial Set Dressing](docs/assets/previews/environments/industrial-set-dressing.jpg) |
+
+---
+
+## H. Cinematic Camera
+
+Supports **35mm focal-length optics** (`focalLengthMmToFov()`), **Quaternion SLERP orientation** (no gimbal flips on steep crane/aerial moves), **damped lookAt**, **auto 9:16 aspect pullback**, **anti-blocking `occlusionGuard`** (proximity + line-of-sight ray clearance + `roomBounds` clamping), `CinematicShotSequencer` continuity audits, and 20+ camera modes (`crane`, `arc`, `reveal`, `fly-through`, `aerial`, `pull-back`, `ots`, `close-up`, `tracking`, `orbit`, `chase-cam`, `wingman-cam`, `high-speed-flyby`, `macro-orbit`, `blueprint-ortho-transition`).
+
+![Cinematic Camera Motion Preview](docs/assets/previews/cinematic/cinematic-camera.gif)
+
+---
+
+## I. Technical Architecture
+
+See [`ENGINE3D_ARCHITECTURE.md`](ENGINE3D_ARCHITECTURE.md) for full module contracts and invariants, and [`ENGINE3D_PROGRESS.md`](ENGINE3D_PROGRESS.md) for milestone tracking.
+
+```mermaid
+flowchart TD
+  S["Schema Layer<br/>theme · rig · animals · historical · quality · tech · storyboard · validate"] --> C["Core Rendering Layer<br/>prng · themes · textures · pbrMaterials · qualityProfiles<br/>materials · LightingRig · PlanarReflectionFloor · VolumetricGodRays · webglPostPass"]
+  C --> E["Procedural World Layer<br/>ProceduralTerrain · WaterSurface · InstancedScatter<br/>SetDressing · InteriorRoomKit · AtmosphericParticles"]
+  C --> A["Actors & Assets Layer<br/>CharacterRig + WardrobeMeshes + Templates<br/>ArticulatedAnimal + animalGaits + AnimalHerdInstanced<br/>HistoricalLandVehicle + HistoricalVessel<br/>HistoricalArchitecture + HistoricalObjects + HardSurface/Tech"]
+  E --> R["Choreography & Runner<br/>CameraDirector · CinematicShotSequencer · StoryboardRunner · sceneTemplates"]
+  A --> R
+  R --> O["Editorial & Finishing Layer<br/>CinematicGradingLayer · FinishingLayer · SceneTransition<br/>Cutaway2D · Callout3DOverlay · Subtitles · EndCard"]
+```
+
+### Reusable Engine Skill Library (`skills/`)
+16 concise modular skills: `threejs-procedural-instancing`, `pbr-textures-materials`, `planar-reflections`, `emissive-bloom`, `volumetric-lighting`, `cinematic-camera-animation`, `cinematic-color-grading`, `procedural-environments`, `character-animation-system`, `animal-animation-system`, `vehicle-animation-system`, `historical-props-generation`, `cinematic-shot-sequencer`, `beforethedawn-production-pipeline`, `animation-preview-generation`, `rendering-performance-optimization`.
+
+---
+
+## J. Performance
+
+### Quality Profiles (`src/engine/core/qualityProfiles.ts`)
+
+| Profile | Shadow Map | Planar RT | PBR Normal / Triplanar | Bloom | DoF | God Rays | Max Instances | Particles |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `ultra` | `2048` | Yes (`0.5×`) | Yes / Yes | Yes | Yes | Yes | `1200` | `1.3×` |
+| `high` | `2048` | Yes (`0.4×`) | Yes / No | Yes | Yes | Yes | `600` | `1.0×` |
+| `medium` | `1024` | Sheen fallback | Yes / No | Yes | Yes | Yes | `300` | `0.75×` |
+| `low` | `512` | Off | Off / No | Off | Off | Off | `120` | `0.4×` |
+| `adaptive` | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Dynamic | Scaled | Scaled |
+
+### Measured Preview Render Timings (Remotion Chromium `--gl=angle`)
+Recorded directly by `scripts/generate-previews.mjs` into [`docs/assets/previews/render-metrics.json`](docs/assets/previews/render-metrics.json):
+
+| Composition | Output | Type | Render Time | Size |
+| :--- | :--- | :---: | ---: | ---: |
+| `WardrobeShowcase16x9` | `characters/wardrobe-showcase.jpg` | 1080p still | 10.5 s | 204 KB |
+| `CharacterLineup16x9` | `characters/character-lineup.jpg` | 1080p still | 8.9 s | 253 KB |
+| `ExpressionSheet16x9` | `characters/expression-sheet.jpg` | 1080p still | 8.1 s | 195 KB |
+| `AnimalShowcase16x9` | `animals/animal-showcase.jpg` | 1080p still | 9.0 s | 212 KB |
+| `HistoricalVehicleShowcase16x9` | `vehicles/historical-vehicles.jpg` | 1080p still | 9.2 s | 237 KB |
+| `HistoricalPropsShowcase16x9` | `props/historical-props-architecture.jpg` | 1080p still | 9.4 s | 228 KB |
+| `CinematicRenderingShowcase16x9` | `cinematic/cinematic-rendering.jpg` | 1080p still | 10.0 s | 131 KB |
+| `IntegratedCinematicDemo916` | `cinematic/integrated-demo-9x16.jpg` | 1080×1920 still | 10.1 s | 172 KB |
+| `AnimalShowcase16x9` (0–35f, 0.35×) | `animals/animal-gaits.gif` | GIF | 16.5 s | 1.8 MB |
+| `HistoricalVehicleShowcase16x9` (0–35f, 0.35×) | `vehicles/wagon-motion.gif` | GIF | 12.2 s | 2.0 MB |
+| `CinematicRenderingShowcase16x9` (0–35f, 0.35×) | `cinematic/cinematic-camera.gif` | GIF | 13.8 s | 2.1 MB |
+| `IntegratedCinematicDemo16x9` (0–44f, 0.35×) | `cinematic/integrated-demo-preview.gif` | GIF | 19.9 s | 3.4 MB |
+
+*(Times include Remotion bundle + headless browser launch per command; sustained multi-frame video renders amortize startup overhead.)*
+
+---
+
+## K. Installation & Usage
 
 ```bash
 git clone https://github.com/rizargh23/3dstyleanimation.git
@@ -72,236 +181,62 @@ Run full verification (TypeScript + Biome lint + Vitest unit tests):
 npm run verify
 ```
 
-Render showcases & QA still frames:
+Generate all organized stills & animated GIF previews into `docs/assets/previews/`:
 
 ```bash
-npm run still:wardrobe
-npm run still:alpine
-npm run still:lineup
-npm run still:expressions
-npm run still:skintones
-npm run still:themes
-npm run still:aviation
-npm run render:showcase
-npm run render:showcase:16x9
+npm run previews:generate
 ```
 
 *(Note: `--gl=angle` is pre-configured in `remotion.config.ts`. On headless Linux servers without GPU, pass `--gl=swangle`.)*
 
----
-
-## Key Engine Features (v3.5.0)
-
-> See full release notes in [`CHANGELOG.md`](CHANGELOG.md).
-
-### 1. Smooth Organic Articulated Rig, Era-Authentic Wardrobes & Atmospheric Polish (NEW in v3.5.0)
-- **Smooth Organic Articulated Rig (`src/engine/core/materials.tsx`, `src/engine/character/CharacterRig.tsx`, `src/engine/core/animations.ts`):**
-  - Replaced rigid blocky limb silhouettes with smooth `OutlinedCapsule` limb segments and `OutlinedSphere` shoulder/elbow/knee joints for organic bends without cracking outlines.
-  - Added deterministic ankle pitch (`leftAnkle`, `rightAnkle`), spine counter-twist (`lowerTorsoYaw`) & `shoulderLift`, grounded per-foot `ContactShadowDisc` shadows, `windStrength` (`stage.wind`) environmental sway, and deterministic `microVibration()`.
-  - Expanded action library to **26 deterministic actions** (+6 new: `climbSlope`, `braceWind`, `radioCall`, `salute`, `briefingGesture`, `huddleCold`).
-- **11 Era-Authentic `OutfitStyleId` Wardrobes, 7 Back Accessories, 22 Headgear & 22 Hand Props (`src/engine/character/WardrobeMeshes.tsx`, `Headgear.tsx`, `HandProps.tsx`):**
-  - **11 `OutfitStyleId` silhouettes:** `historical-tunic`, `alpine-parka`, `modern-suit`, `military-uniform`, `industrial-coverall`, `lab-scientist`, `royal-gown`, `maritime-naval`, `casual-civilian`, `desert-robe`, and `southeast-asian-court` — with automatic prevention of legacy medieval capes on modern/alpine outfits.
-  - **7 `BackAccessoryType` attachments:** `none`, `expedition-pack`, `oxygen-tank`, `backpack`, `cloak-draped`, `quiver`, `radio-pack`.
-  - **22 `HeadgearType` styles (+8 in v3.5):** adds `alpine-beanie`, `alpine-hood-goggles`, `peaked-officer-cap`, `ww2-helmet-brodie`, `mughal-pagri`, `headset-comms`, `fedora-classic`, and `ushanka-winter`.
-  - **22 `PropType` hand props (+8 in v3.5):** adds `ice-axe`, `trekking-pole`, `briefcase`, `dossier-folder`, `blueprint-tube`, `welding-torch`, `radio-handset`, and `binoculars`.
-  - **Theme/Era Attire Authenticity Guardrails (`src/schema/validate.ts`):** `validateStoryboard()` emits non-breaking warnings whenever modern/alpine/20th-century characters accidentally pair anachronistic ancient headgear, props, or medieval cloaks.
-- **Procedural Clouds, Weather Particles, Firewatch Depth Backdrops & Reflective Floors (`LightingRig.tsx`, `AtmosphericParticles.tsx`, `SetDressing.tsx`, `textures.ts`, `materials.tsx`):**
-  - Procedural animated cel-shaded sky clouds built directly into `StylizedSkyDome` (100% deterministic via `timeSec`).
-  - Added `snow` and `rain` GPU-instanced weather particle modes alongside `dust`, `embers`, and `sandstorm`.
-  - Added `DepthSilhouetteBackdrop` (`alpine-peaks`, `mountain-ridges`, `city-skyline`, `distant-dunes`) for layered *Firewatch*-style atmospheric perspective.
-  - Added `StylizedReflectiveFloor` (`wet-stone`, `ice-sheen`, `polished-marble`), **16 procedural surface textures** (+`quilted-down`, `snow-ice`, `wet-paving`), and layer-aware Fresnel rim boost for crisp hero separation.
-
-### 2. Expressive Documentary Acting, Clean Stroke Subtitles, Interior Kit & Anti-Blocking Camera (v3.4.0)
-- **Option 1 Clean No-Box Stroke & Soft Shadow Subtitles (`src/overlays/Subtitles.tsx`, `src/engine/core/brandTokens.ts`):**
-  - Default `subtitleStyle: 'cinematic-stroke'` — zero heavy pill box; **Poppins ExtraBold** rendered in uniform Cloud White `#F4F6FA` with crisp `#0E1525` stroke + soft deep shadow, deterministic active-word cadence, compact speaker badge, and automatic fade-out before `EndCard` inside the `Y = 1240–1420px` safe zone. Also supports `'subdued-karaoke'`, `'editorial-serif'`, `'inline-marker'`, and `'clean-pill'`, plus `speakerCharacterId` auto lip-sync linking.
-- **Anti-Blocking Camera Guard & POV Helpers (`CameraDirector.tsx`, `builders.ts`):**
-  - `occlusionGuard: true` combines character proximity checks, deterministic line-of-sight ray-to-capsule clearance, and automatic `roomBounds` wall clamping so walls or foreground characters never obstruct the lens during 9:16 pullback.
-  - Declarative `createOtsCamera()` and `createInsertPovCamera()` helpers for rapid 2–4s shot-reverse-shot dialogue and artifact close-ups.
-- **Mid-Scene Acting, Diegetic Document Reveal, Interior Room Kit & Frozen EndCard (`FacialDecal.ts`, `DiegeticDocumentProp.tsx`, `InteriorRoomKit.tsx`, `EndCard.tsx`):**
-  - Mid-scene `expressionCues`, `speakingWindows`, independent asymmetric eyebrows (`browAsymmetry`), and 5 intimate documentary actions (`sitIdle`, `sitWrite`, `readDocument`, `handOverProp`, `somberPause`).
-  - `DiegeticDocumentProp` with pooled `CanvasTexture` and deterministic progressive ink reveal; `InteriorRoomKit` (wainscoting walls, time-of-day window + volumetric light shaft, study desk/chair/candle, bookshelf); optional `EdgesGeometry` crease lines on `OutlinedRoundedBox`; and `holdLastSceneBackdrop` frozen blurred `EndCard`.
-- **Brand Tokens & Balanced Soft-Oval Proportions (`brandTokens.ts`, `BrandFonts.tsx`, `rigConfig.ts`):**
-  - Centralized Fajr Sky Palette (`#131B2E`, `#1B2740`, `#2E4369`, `#E8A86B`, `#D9856C`, `#F4F6FA`, `#9BB0CE`, `#F6F3EE`), `delayRender`-safe `BrandFontsLoader` (**Poppins** + **Inter**), compact `"BTD"` corner tag (`normalizeBrandTag()`), and globally locked `HEAD_FACE_PRESET` v3.3 (`[0.44, 0.52, 0.43]`).
-
-### 3. Hard-Surface, Vehicle & Technology History Module (v3.2.0)
-- **Dual-Pipeline Hard-Surface Shading (`src/engine/hard-surface/`):** Procedural parametric geometry (`HardSurfaceMesh` + `EdgesGeometry` crease lines + `panel-lines`/`circuit-pcb` textures) AND Remotion-safe **GLB/GLTF Auto-Toon Material Injector** (`GltfToonAsset` + `injectAutoToonMaterials`) exposing `namedNodes` for deterministic articulation.
-- **7 Parametric Aviation Blueprints (`src/engine/vehicles/aviation/`):** `f22` (F-22 Raptor), `f35` (F-35 Lightning II + STOVL lift-fan/swivel nozzle), `j20` (Chengdu J-20 active canards & ventral strakes), `su57` (Sukhoi Su-57 blended body & LEVCON), `b2` (Northrop B-2 Spirit tailless W-sawtooth flying-wing, dorsal intakes, over-wing exhaust troughs, wingtip split drag rudders, dual rotary bomb bays), `b777` (Boeing 777 twin high-bypass turbofans, 6-wheel bogies, raked/folding tips), and `a380` (Airbus A380 full double-deck, 4 engines, wingtip fences).
-- **Gadgets, Exploded View & Real-Time Cutaway (`src/engine/tech/`):** `ExplodedViewPart` (`explodeFactor: 0 → 1`), real-time Three.js `CutawayClipGroup` cross-section planes (`gl={{ localClippingEnabled: true }}`), dynamic OLED CanvasTexture screen, PCB circuit pulses, `turbofan-engine`, `microchip-pcb`, `satellite`, `FlightPathController` (auto-banking 3D spline + formation flying), and `ScaleComparisonRig` (exact real-world meter ruler stage).
-- **Maritime & Ground Tech (`src/engine/vehicles/{maritime,ground}/`):** Procedural cel-shaded `StylizedOceanSurface` + V-shaped bow wake, `destroyer`, `aircraft-carrier`, `nuclear-submarine`, `mbt-tank` (360° turret + recoil), `sam-launcher`, `radar-station`, and `uav-drone`.
-- **Tech VFX, 3D-Anchored Callouts & Tech Camera Modes (`src/engine/vfx/`, `src/overlays/tech/`):** `afterburner`, `contrails`, `mach-cone`, `radar-pulse` / `stealth-deflect`, `airflow` streamlines, `flares`, `muzzle-flash`, `Callout3DOverlay` (millimeter-accurate 3D→2D leader lines docked in the 9:16 Safe Zone), `spec-card` 2D comparison cutaway, and 5 tech camera modes (`chase-cam`, `wingman-cam`, `high-speed-flyby`, `macro-orbit`, `blueprint-ortho-transition`).
-
-### 4. 13 Theme-Adaptive Color Grading & Lighting Presets (`src/engine/core/themes.ts`)
-Select a visual tone declaratively via `episode.theme` or per-scene `scene.theme` (default: `fajr-dawn`) across **13 calibrated themes** (1 flagship + 6 historical + 2 interior + 4 tech):
-
-| Category | Theme Presets | Lighting & Cutaway Direction |
-| :--- | :--- | :--- |
-| **Flagship Default** | `fajr-dawn` | Deep Fajr Indigo → Sunrise Blush horizon, warm Apricot rim, `blueprint` (Fajr Twilight) |
-| **Historical & World** | `daylight-clean`, `warm-documentary`, `golden-hour`, `historical-archive`, `editorial-pastel`, `moody-crisis` | Full range from bright editorial daylight to desert parchment & practical-lit crisis scenes |
-| **Interior Storytelling** | `warm-study-afternoon`, `candlelit-interior-night` | Window light shafts or warm candle glow tailored for `InteriorRoomKit` dialogue & archive scenes |
-| **Tech & Aerospace** | `high-altitude-sky`, `studio-blueprint`, `hangar-tarmac`, `open-ocean` | Layered sky clouds, obsidian-navy metric blueprint grid, runway tarmac, and stylized open ocean |
-
-### 5. Dual-Policy Characters, 9 Calibrated Skin Tones & Performance Budget
-- **9 Curated Stylized Skin Tones (`skinTones.ts`):** `porcelain`, `fair-cool`, `fair-warm`, `light-olive`, `medium-tan`, `golden-brown`, `warm-brown`, `deep-brown`, `rich-ebony` (+ `'custom'` hex override), calibrated with GLSL highlight clamping and warm chromatic shadow ramps.
-- **Dual-Policy Head Modes:**
-  - `headMode: 'faceless'` — 100% blank stylized 3D head for religious/culturally restricted storytelling (validated at runtime by `validateStoryboard()`).
-  - `headMode: 'facial'` — Reusable per-character `512×512` lit toon facial decal pool (`FacialDecal.ts`) supporting separate upper/lower eyelids, 2-segment asymmetric brows, eye saccades, 10 expressions (`calm`, `serious`, `focused`, `stern`, `determined`, `concerned`, `somber`, `surprised`, `relieved`, `warm-smile`), 8 smooth mouth shapes, 3D beards, glasses, 22 headgear styles, and 22 hand props.
-- **Deterministic Rendering & Performance Budget:** 100% `useCurrentFrame()` deterministic (zero `useFrame()`, zero `Math.random()`), single persistent `<ThreeCanvas>`, `1024px` default shadow budget (`shadowQuality: 'standard' | 'high'`), GPU instanced foliage & weather particles, bounded per-character facial decal pool, FPS-independent documentary transitions (`SceneTransition.tsx`), and deterministic 2D film grain (`FinishingLayer.tsx`).
-
----
-
-## Using as a Local / Shared Package (v3.1.0+)
-
-Reference `3dstyleanimation` (or your local workspace copy) directly via `src/lib.ts` without duplicating engine source files:
+### Quick Composition Example (Local Package API)
 
 ```ts
 import {
   StoryboardRunner,
   createEpisodeStoryboard,
-  createScene,
-  createTechScene,
-  createOtsCamera,
-  createCutawayScene,
-  createEndCardScene,
-  OutlinedCapsule,
-  type EpisodeStoryboard3D,
+  createCharacterFromTemplate,
+  createHistoricalEstablishingScene,
+  createTransportationConvoyScene,
+  validateStoryboard,
+  validateProductionConsistency,
 } from '3dstyleanimation';
+
+const guide = createCharacterFromTemplate('desert-companion-faceless', 'GUIDE');
+const episode = createEpisodeStoryboard({
+  episodeId: 'DEMO-01',
+  title: 'Caravan Gate',
+  eraYear: 1324,
+  pillar: 'world-history',
+  format: 'standalone',
+  qualityProfile: 'high',
+  materialMode: 'hybrid-stylized-pbr',
+  colorGrading: { lutPreset: 'fajr-cinematic', contrast: 1.05 },
+  closingVariant: 'standalone',
+  closingHeadline: 'BEFORE THE DAWN',
+  closingSubline: 'Procedural 3D cinematic storytelling.',
+  characters: { GUIDE: guide },
+  scenes: [
+    createHistoricalEstablishingScene({
+      sceneId: 'S01',
+      durationSeconds: 4,
+      narration: 'Establishing caravan gate at dawn.',
+      subtitleChunks: [{ text: 'DAWN OVER THE GATE', startSec: 0, endSec: 3.5 }],
+    }),
+    createTransportationConvoyScene({
+      sceneId: 'S02',
+      durationSeconds: 4,
+      narration: 'A supply wagon rolls toward the courtyard.',
+      subtitleChunks: [{ text: 'SUPPLY WAGON ARRIVES', startSec: 0, endSec: 3.5 }],
+    }),
+  ],
+});
+
+validateStoryboard(episode);
+validateProductionConsistency(episode);
 ```
 
-- **Zero-Fork Era Extensions:** Pass `renderSceneExtra={(ctx) => ...}` to `<StoryboardRunner>` alongside per-scene `customData` to inject custom terrains, architectures, ships, or props inside the shared `<ThreeCanvas>` + `<LightingRig>` without editing engine source files.
-- **Compact Authoring:** `createEpisodeStoryboard()`, `createScene()`, `createTechScene()`, `createCamera()`, `createOtsCamera()`, `createInsertPovCamera()`, `createCutawayScene()`, `createSpecCardCutaway()`, and `createEndCardScene()` auto-populate v3.5 portrait-safe defaults (`fajr-dawn`, `cinematic-stroke` subtitles, `"BTD"` corner tag, `autoAspectCompensate`, `occlusionGuard`, `dampedLookAt`, frozen blurred EndCard).
-
 ---
-
-## Adding a New Video Without Touching the Engine
-
-1. Create a new storyboard file in `src/storyboards/my-episode.ts` using `createEpisodeStoryboard()` (see [`src/storyboards/episode-template.ts`](src/storyboards/episode-template.ts) and [`src/storyboards/character-showcase.ts`](src/storyboards/character-showcase.ts)).
-2. Pick `theme` (any of the 13 presets), assign character `outfitStyle`, `backAccessory`, `headgear`, and `skinTone` presets, declare `stage` (`terrain`, `setDressing`, `props`, `mounts`, `particles`, `wind`), and enable `autoAspectCompensate: true` for instant `9:16` + `16:9` framing.
-3. Validate with `validateStoryboard(MY_EPISODE)` (including Dual-Policy and Era Attire checks) and register a `<Composition>` in `src/Root.tsx` using `<StoryboardRunner episode={MY_EPISODE} />` and `computeEpisodeDurationInFrames(MY_EPISODE)`.
-
----
-
-## Project Structure
-
-```text
-src/
-├── index.ts                              # Remotion root entry
-├── lib.ts                                # Clean public library entrypoint (shared/local package)
-├── Root.tsx                              # Declarative composition registry (9:16, 16:9 & QA matrices)
-├── schema/
-│   ├── theme.ts                          # 13 ThemePresetIds, SubtitleStyleId, OutlineLayer & FinishingConfig
-│   ├── rig.ts                            # Character, 11 OutfitStyleIds, 7 BackAccessories, 22 Headgear/Props, 26 Actions
-│   ├── storyboard.ts                     # EpisodeStoryboard3D, SetDressing, Wind, Camera v3.4 & Cutaway types
-│   ├── tech.ts                           # Aviation, Maritime, Ground, Gadget, FlightPath & Callout3D types
-│   ├── builders.ts                       # createEpisodeStoryboard, createScene, createTechScene, OTS/Insert POV helpers
-│   ├── validate.ts                       # Runtime validator (Dual-Policy, Era Attire Guardrails, Tech & Subtitles)
-│   └── index.ts
-├── engine/
-│   ├── core/
-│   │   ├── prng.ts                       # Mulberry32 PRNG, fBm noise, analyticSpring & phaseFromId
-│   │   ├── brandTokens.ts                # Fajr Sky palette, Poppins/Inter fonts, Option 1 subtitle & "BTD" tag
-│   │   ├── themes.ts                     # 13 calibrated ThemePaletteSpecs & legacy preset mapper
-│   │   ├── textures.ts                   # 16 procedural CanvasTextures (+ quilted-down, snow-ice, wet-paving)
-│   │   ├── materials.tsx                 # Chromatic Toon, OutlinedCapsule/Sphere/Box, crease lines & Fresnel rim boost
-│   │   ├── animations.ts                 # 26 actions, ankle pitch, spine counter-twist, wind sway & microVibration
-│   │   ├── CameraDirector.tsx            # Auto 9:16 pullback, LOS occlusionGuard, roomBounds clamping & 5 tech cams
-│   │   ├── LightingRig.tsx               # 3-point lighting, fogExp2, ACESFilmic & animated cloud StylizedSkyDome
-│   │   └── index.ts
-│   ├── character/
-│   │   ├── skinTones.ts                  # 9 curated stylized skin tone presets + custom resolver
-│   │   ├── rigConfig.ts                  # Balanced Soft-Oval HEAD_FACE_PRESET v3.3 & blink/speaking cadence
-│   │   ├── FacialDecal.ts                # Reusable 512x512 decal pool, expressionCues, asymmetric brows & 8 mouths
-│   │   ├── HeadAndFace.tsx               # Cached soft-oval tapered head + synchronized ears + decal
-│   │   ├── WardrobeMeshes.tsx            # 11 era-authentic OutfitStyleId torsos & 7 BackAccessoryType meshes
-│   │   ├── Headgear.tsx                  # 22 modular headgear/hairstyles & BeardMesh3D
-│   │   ├── HandProps.tsx                 # 22 modular hand props (historical, expedition & modern)
-│   │   ├── CharacterRig.tsx              # Smooth organic articulated rig assembler + per-foot shadows
-│   │   └── index.ts
-│   ├── environment/
-│   │   ├── DesertTerrain.tsx             # Displaced dunes, mesas & single-draw-call instanced scrub
-│   │   ├── SetDressing.tsx               # FlatFloor, DepthSilhouetteBackdrop, StylizedReflectiveFloor & StageSetDressing
-│   │   ├── InteriorRoomKit.tsx           # Wainscoting room, window light shaft, study desk/candle & bookshelf
-│   │   ├── TechEnvironments.tsx          # High-altitude sky, studio blueprint, hangar tarmac & open ocean
-│   │   ├── VolumetricLightCone.tsx       # Lightweight 1-draw-call Fresnel-faded additive light cone
-│   │   ├── FireEffects.tsx               # Cached stylized multi-layer flame & smoke cluster
-│   │   ├── AtmosphericParticles.tsx      # GPU InstancedMesh dust, embers, sandstorm, snow & rain particles
-│   │   └── index.ts
-│   ├── props/
-│   │   ├── DocumentaryProps.tsx          # ValveWheelPipe, ControlPanelProp & PracticalLampProp
-│   │   ├── DiegeticDocumentProp.tsx      # Pooled CanvasTexture 3D document with progressive ink reveal
-│   │   ├── ArabianTent.tsx
-│   │   ├── CampfireProp.tsx
-│   │   ├── StandingTorch.tsx
-│   │   ├── WeaponAndSupplyCluster.tsx
-│   │   ├── StagePedestal.tsx
-│   │   └── index.ts
-│   ├── mounts/
-│   │   ├── types.ts
-│   │   ├── ArticulatedCamel.tsx
-│   │   ├── ArticulatedHorse.tsx
-│   │   └── index.ts
-│   ├── hard-surface/
-│   │   ├── HardSurfacePrimitives.tsx     # HardSurfaceMesh, EdgesGeometry creases & clipping plane context
-│   │   ├── AutoToonInjector.ts           # Automatic cel-shading + outline injector for external GLB meshes
-│   │   ├── GltfToonAsset.tsx             # Remotion delayRender-safe GLB/GLTF loader with namedNodes
-│   │   ├── ExplodedView.tsx              # ExplodedViewPart & CutawayClipGroup real-time cross-sections
-│   │   └── index.ts
-│   ├── vehicles/
-│   │   ├── aviation/                     # F-22, F-35, J-20, Su-57, B-2 Spirit, Boeing 777 & Airbus A380
-│   │   ├── maritime/                     # StylizedOceanSurface, Destroyer, Aircraft Carrier & Nuclear Submarine
-│   │   ├── ground/                       # MBT Tank, SAM Launcher, Radar Station & UAV Drone
-│   │   └── index.ts
-│   ├── tech/
-│   │   ├── FlightPathController.ts       # Auto-banking 3D Catmull-Rom spline & formation flight controller
-│   │   ├── GadgetAndMechModels.tsx       # Smartphone exploded view, turbofan cutaway, microchip PCB & satellite
-│   │   ├── ScaleComparisonRig.tsx        # Real-world metric scale comparison stage & blueprint rulers
-│   │   └── index.ts
-│   ├── vfx/
-│   │   ├── PropulsionVfx.tsx             # Afterburner, contrails, mach-cone & missile launch
-│   │   ├── StealthAndAeroVfx.tsx         # Radar pulse, stealth deflection, airflow streamlines, flares & muzzle flash
-│   │   └── index.ts
-│   └── index.ts
-├── overlays/
-│   ├── layout/
-│   │   ├── BrandFonts.tsx                # Remotion delayRender-safe Poppins & Inter font loader
-│   │   ├── SafeArea.tsx                  # Multi-aspect safe-area calculator (9:16, 16:9, 1:1)
-│   │   └── FinishingLayer.tsx            # Deterministic 2D film grain, vignette, tint & bloom sheen
-│   ├── transitions/
-│   │   ├── SceneTransition.tsx           # 6 documentary transitions + camera whip/zoom impulse
-│   │   └── index.ts
-│   ├── cutaway/
-│   │   ├── cutawayTiming.ts              # FPS-independent cutaway animation timing
-│   │   ├── TacticalMapView.tsx
-│   │   ├── TimelineView.tsx
-│   │   ├── SourceArchiveView.tsx
-│   │   ├── Cutaway2D.tsx                 # Theme-adaptive parchment/blueprint/editorial + 3 reveals
-│   │   └── index.ts
-│   ├── tech/
-│   │   ├── Callout3D.tsx                 # 3D-to-2D projected callout leader lines docked in 9:16 Safe Zone
-│   │   ├── SpecCardView.tsx              # Technical spec comparison cutaway view
-│   │   └── index.ts
-│   ├── Subtitles.tsx                     # Option 1 Clean No-Box Stroke subtitles + EndCard auto fade-out
-│   ├── EndCard.tsx                       # Multi-aspect EndCard with frozen blurred last-scene backdrop
-│   └── index.ts
-├── scenes/
-│   ├── StoryboardRunner.tsx              # Generic persistent-canvas 3D scene runner (v3.5)
-│   ├── ShowcaseMatrices.tsx              # Wardrobe, Alpine, Lineup, Expression, SkinTone & Theme showcases
-│   └── TechShowcaseCompositions.tsx      # 7-aircraft blueprint sheet & 9:16 tech prototype compositions
-├── storyboards/
-│   ├── episode-template.ts               # Zero-setup starter template with v3.5 global defaults
-│   ├── character-archetypes.ts           # Diverse-skin-tone demo catalog, expressions & tones
-│   ├── character-showcase.ts             # Multi-theme 9:16 & 16:9 showcase storyboards
-│   └── tech-prototypes.ts                # Aviation, Gadget/Cutaway & Naval prototype storyboards
-└── __tests__/
-    ├── prng.test.ts
-    ├── animations.test.ts
-    ├── storyboard.test.ts
-    ├── cutawayTiming.test.ts
-    ├── themeAndCamera.test.ts
-    ├── buildersAndLib.test.ts
-    ├── techEngine.test.ts
-    ├── v34Features.test.ts
-    └── v35Features.test.ts
-```
 
 ## License
 
