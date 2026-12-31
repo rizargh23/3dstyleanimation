@@ -1,4 +1,4 @@
-# Engine3D × BeforeTheDawn — Procedural Cinematic 3D Animation Engine (v4.0.0)
+# Engine3D × BeforeTheDawn — Procedural Cinematic 3D Animation Engine (v5.0.0)
 
 [![CI](https://github.com/rizargh23/3dstyleanimation/actions/workflows/ci.yml/badge.svg)](https://github.com/rizargh23/3dstyleanimation/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue)](https://www.typescriptlang.org/)
@@ -10,13 +10,43 @@
 
 ## A. Project Overview
 
-**Engine3D** (`3dstyleanimation` / `@before-the-dawn/engine-3d` **v4.0.0**) is a **100% deterministic, modular procedural 3D cinematic animation engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)** for historically inspired documentaries and technology-history storytelling in both **9:16 vertical short-form** (`1080×1920`, `30 fps`) and **16:9 widescreen** (`1920×1080`).
+**Engine3D** (`3dstyleanimation` / `@before-the-dawn/engine-3d` **v5.0.0**) is a **100% deterministic, modular procedural 3D cinematic animation engine** built on **Remotion + Three.js / React Three Fiber (`@remotion/three`)** for historically inspired documentaries and technology-history storytelling in both **9:16 vertical short-form** (`1080×1920`, `30 fps`) and **16:9 widescreen** (`1920×1080`).
 
-Every frame, shader uniform, planar reflection pass, particle, animal gait, vehicle wheel rotation, camera spline, and film grain tile is computed deterministically via `useCurrentFrame()` and seeded PRNG (**zero `useFrame()`, zero `Math.random()`, zero CSS `@keyframes`**).
+Every frame, shader uniform, planar reflection pass, particle, animal gait, vehicle wheel rotation, physics step, IK solve, camera spline, and film grain tile is computed deterministically via `useCurrentFrame()` and seeded PRNG (**zero `useFrame()`, zero `Math.random()`, zero CSS `@keyframes`**).
 
-Its default rendering pipeline is **Hybrid Stylized-PBR** — preserving *BeforeTheDawn*'s approved **Cel-Shaded Diorama + Sable outline hierarchy + `HEAD_FACE_PRESET` v3.3 + Dual-Policy (`faceless` / `facial`) + Fajr Sky Brand Identity** (`"BTD"` corner tag, Poppins/Inter, Option 1 `#F4F6FA` Clean No-Box Stroke subtitles) — while adding procedural PBR texture sets, planar reflections, selective bloom halos, volumetric god rays, optical depth of field, cinematic color grading, and an opt-in **`cinematic-pbr`** mode.
+Its default rendering pipeline is **Hybrid Stylized-PBR** — preserving *BeforeTheDawn*'s approved **Sable outline hierarchy + Dual-Policy (`faceless` / `facial`) + Fajr Sky Brand Identity** (`"BTD"` corner tag, Poppins/Inter, Option 1 `#F4F6FA` Clean No-Box Stroke subtitles) — while upgrading human characters to **anatomically realistic ~7.2–7.5 head proportions (`realistic-v5` default, `stylized-v3` opt-in legacy)** with a **29-bone hierarchical skeleton + 4-material-group smooth `THREE.SkinnedMesh`**, **analytic quaternion IK**, **19-state biomechanical locomotion**, and a **zero-dependency deterministic fixed-timestep physics kernel (`dt = 1/60s`)**.
 
-### Integrated Demo Preview (16:9 & 9:16)
+---
+
+## V5.0.0 Realism, Physics & Natural Motion Showcase
+
+### Before vs After: Human Anatomy & Dual-Policy Rig
+![Before vs After v4 Stylized vs v5 Realistic](docs/assets/previews/comparison/v4-vs-v5-anatomy.jpg)
+
+| 360° Faceless Turnaround (`Dual-Policy`) | Biomechanical Walk & Run (GIF) |
+| :---: | :---: |
+| ![Anatomy Turnaround](docs/assets/previews/characters/v5-anatomy-turnaround.jpg) | ![Walk and Run GIF](docs/assets/previews/characters/v5-walk-run.gif) |
+
+| Walk & Run Still (`1.38 m/s` vs `4.20 m/s`) | Deterministic IK Object & Character Interaction |
+| :---: | :---: |
+| ![Walk and Run Still](docs/assets/previews/characters/v5-walk-run.jpg) | ![IK Interaction Still](docs/assets/previews/characters/v5-ik-interaction.jpg) |
+
+| Animated IK Pass-Object & Pickup (GIF) | Species-Specific Animal Biomechanics (GIF) |
+| :---: | :---: |
+| ![IK Interaction GIF](docs/assets/previews/characters/v5-ik-interaction.gif) | ![Animal Biomechanics GIF](docs/assets/previews/animals/v5-animal-biomechanics.gif) |
+
+| Zero-Slip Wagon Suspension & Sailing Dhow (Still) | Vehicle & Vessel Physics (GIF) |
+| :---: | :---: |
+| ![Vehicle Physics Still](docs/assets/previews/vehicles/v5-vehicle-physics.jpg) | ![Vehicle Physics GIF](docs/assets/previews/vehicles/v5-vehicle-physics.gif) |
+
+### Integrated V5.0.0 Realism World (16:9, 9:16 & GIF)
+![Integrated V5 Realism Showcase 16:9](docs/assets/previews/cinematic/v5-realism-integrated-16x9.jpg)
+
+| Animated V5 Realism World (GIF) | Vertical 9:16 V5 Realism World |
+| :---: | :---: |
+| ![Integrated V5 GIF](docs/assets/previews/cinematic/v5-realism-integrated.gif) | ![Integrated V5 9:16](docs/assets/previews/cinematic/v5-realism-integrated-9x16.jpg) |
+
+### Previous V4.0.0 Integrated Demo Preview (Preserved)
 
 ![Integrated Engine3D v4.0.0 Demo](docs/assets/previews/cinematic/integrated-demo-16x9.jpg)
 
@@ -28,8 +58,13 @@ Its default rendering pipeline is **Hybrid Stylized-PBR** — preserving *Before
 
 ## B. Feature Showcase
 
-| Subsystem | Key Capabilities (v4.0.0) |
+| Subsystem | Key Capabilities (v5.0.0) |
 | :--- | :--- |
+| **V5 Human Anatomy & Rigging** | Default `proportionProfile: 'realistic-v5'` (`~7.2–7.5` heads; male/female/neutral, youth/adult/elder, 4 builds) + `'stylized-v3'` legacy opt-in; **29-bone hierarchical skeleton** with joint limits; **4-material-group smooth `THREE.SkinnedMesh`** (torso, neck, legs, arms) + thin skinned Sable outline; `ArticulatedHandMesh`; synchronous `computeLocalBoneAnchors`. |
+| **V5 Locomotion, Balance & IK** | **19 locomotion states** (`walk`, `fast-walk`, `jog`, `run` w/ flight phase, `turn`, `start-move`, `stop-move`, `backward`, `sidestep`, `climb-stairs`, `walk-slope`, `jump`, `land`, `crouch`, `kneel`, `sit`, `stand-up`), heel-strike → flat-stance → toe-off, CoM balance solver, sequenced eye→head→neck→chest→pelvis turns, minimum-jerk quaternion SLERP blending, analytic `solveTwoBoneIK` / `solveFootGroundIK` / `solveArmHandIK` / `solveLookAtIK` / `solveFullBodyIK`. |
+| **V5 Deterministic Physics & Interactions** | Zero-dependency fixed-timestep (`dt = 1/60s`) semi-implicit Euler, Verlet, clamped spring-damper (`omega*dt <= 1.2`), frame-indexed `simulateDeterministic()` (`frame(N)` direct === sequential `0..N`); ground/capsule/AABB/proximity/ballistic collisions; 8 secondary-motion presets; **11 object-interaction modes** + **8 multi-character interaction modes**. |
+| **V5 Animal & Vehicle Physics** | Species mass, spine/neck/tail flexibility, horse walk/trot/canter/gallop/stop, camel pace, elephant amble, bird walk/takeoff/flight/glide/landing, crocodile S-wave, 4-point slope contact; zero-slip wheel integration (`ΔwheelAngle * r === Δdist`), 4-corner terrain suspension, rigid animal-hitch coupling, wind/wave sailing vessel dynamics. |
+| **V5 Organic Materials, Wind & Camera** | 12 organic material profiles (`skin` SSS wrap-light w/ `clearcoat: 0`, `hair`, `fabric`, `leather`, `wood`, `stone`, `metal`, `water`, `soil`, `fur`, `feathers`, `scales`), `V5_OUTLINE_CALIBRATION`, coherent `EnvironmentWindField` (7 particle modes), spring-damped `cameraPhysics` inertia + event shake, and `focus-jump` continuity audit. |
 | **Hybrid Stylized-PBR & Shading** | 3 `MaterialMode`s (`cel-shaded`, **`hybrid-stylized-pbr`** default, `cinematic-pbr` w/ triplanar), 10 PBR presets (Albedo, Sobel Normal, Roughness, Metallic, AO, Height, Aging/Edge-Wear), 16 base procedural textures, Sable outline hierarchy. |
 | **Characters & Wardrobe** | Smooth Organic Rig (`OutlinedCapsule`/`OutlinedSphere` + ankle pitch + counter-twist), `HEAD_FACE_PRESET` v3.3, Dual-Policy (`faceless`/`facial`), 9 `characterTemplates`, 9 skin tones, 11 `outfitStyle`, 7 `backAccessory`, 22 headgear, 22 props, **31 actions**, `actionTrack`, `expressionCues`, `visemeCues`. |
 | **Animals & Herds** | **11 species** across mammals/birds/livestock/wild/working/riding/reptiles with distinct anatomical gaits (horse diagonal trot ≠ camel ipsilateral pace ≠ elephant amble), plus GPU-instanced `AnimalHerdInstanced` with avoidance & LOD. |
@@ -39,7 +74,7 @@ Its default rendering pipeline is **Hybrid Stylized-PBR** — preserving *Before
 | **Cinematic Rendering** | `PlanarReflectionFloor` (mirrored camera + oblique clip RT in `useLayoutEffect`), `VolumetricGodRays`, `EmissiveBloomHalo`, `webglPostPass.ts`, `CinematicGradingLayer` (6 LUTs, Lift/Gamma/Gain, WB, Contrast, Saturation, optical DoF). |
 | **Camera, Sequencer & QA** | `focalLengthMmToFov()`, Quaternion SLERP, 6 new film camera modes (`crane`, `arc`, `reveal`, `fly-through`, `aerial`, `pull-back`), `CinematicShotSequencer` (`auditShotContinuity`), 8 `sceneTemplates`, `validateProductionConsistency()`, 5 quality profiles (`ultra`/`high`/`medium`/`low`/`adaptive`). |
 | **Hard-Surface & Tech History** | 7 parametric aircraft blueprints (`f22`, `f35`, `j20`, `su57`, `b2`, `b777`, `a380`), GLB Auto-Toon Loader, Exploded Views, Cross-Section Cutaways, Ocean/Naval, Armored Defense, Tech VFX, 3D-anchored callouts. |
-| **Engine Skill Library** | 16 concise modular skills versioned in `skills/` (mirrored for Antigravity). |
+| **Engine Skill Library** | **18 concise modular skills** versioned in `skills/` (mirrored for Antigravity, including `deterministic-physics-ik` and `human-locomotion-biomechanics`). |
 
 ---
 
@@ -123,7 +158,11 @@ flowchart TD
 ```
 
 ### Reusable Engine Skill Library (`skills/`)
-16 concise modular skills: `threejs-procedural-instancing`, `pbr-textures-materials`, `planar-reflections`, `emissive-bloom`, `volumetric-lighting`, `cinematic-camera-animation`, `cinematic-color-grading`, `procedural-environments`, `character-animation-system`, `animal-animation-system`, `vehicle-animation-system`, `historical-props-generation`, `cinematic-shot-sequencer`, `beforethedawn-production-pipeline`, `animation-preview-generation`, `rendering-performance-optimization`.
+18 concise modular skills: `deterministic-physics-ik`, `human-locomotion-biomechanics`, `threejs-procedural-instancing`, `pbr-textures-materials`, `planar-reflections`, `emissive-bloom`, `volumetric-lighting`, `cinematic-camera-animation`, `cinematic-color-grading`, `procedural-environments`, `character-animation-system`, `animal-animation-system`, `vehicle-animation-system`, `historical-props-generation`, `cinematic-shot-sequencer`, `beforethedawn-production-pipeline`, `animation-preview-generation`, `rendering-performance-optimization`.
+
+### Backward Compatibility / Migration (`v4 → v5`)
+- **Human Proportions:** New episodes default to `proportionProfile: 'realistic-v5'` (`~7.3` heads). Existing v3.3–v4.0 episodes that require the stylized miniature look (`~3.6` heads, `HEAD_FACE_PRESET` v3.3) simply pass `proportionProfile: 'stylized-v3'` on `CharacterReference3D` (or `proportionProfileOverride="stylized-v3"` on `<CharacterRig>`).
+- **Camera Physics:** Opt-in per shot via `cameraPhysics?: CameraPhysicsConfig` on `CameraKeyframe3D`; existing easing paths work identically.
 
 ---
 
@@ -156,6 +195,19 @@ Recorded directly by `scripts/generate-previews.mjs` into [`docs/assets/previews
 | `HistoricalVehicleShowcase16x9` (0–35f, 0.35×) | `vehicles/wagon-motion.gif` | GIF | 12.2 s | 2.0 MB |
 | `CinematicRenderingShowcase16x9` (0–35f, 0.35×) | `cinematic/cinematic-camera.gif` | GIF | 13.8 s | 2.1 MB |
 | `IntegratedCinematicDemo16x9` (0–44f, 0.35×) | `cinematic/integrated-demo-preview.gif` | GIF | 19.9 s | 3.4 MB |
+| `RealismAnatomyComparison16x9` | `comparison/v4-vs-v5-anatomy.jpg` | 1080p still | 9.6 s | 137 KB |
+| `RealismAnatomyComparison16x9` | `characters/v5-anatomy-turnaround.jpg` | 1080p still | 9.1 s | 140 KB |
+| `RealismWalkRun16x9` | `characters/v5-walk-run.jpg` | 1080p still | 9.0 s | 121 KB |
+| `RealismInteraction16x9` | `characters/v5-ik-interaction.jpg` | 1080p still | 9.3 s | 128 KB |
+| `RealismAnimalBiomechanics16x9` | `animals/v5-animal-biomechanics.jpg` | 1080p still | 8.3 s | 197 KB |
+| `RealismVehiclePhysics16x9` | `vehicles/v5-vehicle-physics.jpg` | 1080p still | 8.6 s | 159 KB |
+| `RealismIntegratedShowcase16x9` | `cinematic/v5-realism-integrated-16x9.jpg` | 1080p still | 9.6 s | 219 KB |
+| `RealismIntegratedShowcase916` | `cinematic/v5-realism-integrated-9x16.jpg` | 1080×1920 still | 9.5 s | 190 KB |
+| `RealismWalkRun16x9` (0–35f, 0.35×) | `characters/v5-walk-run.gif` | GIF | 11.3 s | 862 KB |
+| `RealismInteraction16x9` (0–40f, 0.35×) | `characters/v5-ik-interaction.gif` | GIF | 11.8 s | 1.1 MB |
+| `RealismAnimalBiomechanics16x9` (0–35f, 0.35×) | `animals/v5-animal-biomechanics.gif` | GIF | 11.5 s | 1.7 MB |
+| `RealismVehiclePhysics16x9` (0–35f, 0.35×) | `vehicles/v5-vehicle-physics.gif` | GIF | 11.5 s | 1.2 MB |
+| `RealismIntegratedShowcase16x9` (0–44f, 0.35×) | `cinematic/v5-realism-integrated.gif` | GIF | 13.7 s | 2.8 MB |
 
 *(Times include Remotion bundle + headless browser launch per command; sustained multi-frame video renders amortize startup overhead.)*
 

@@ -1,4 +1,4 @@
-# Engine3D v4.0.0 — Technical Architecture
+# Engine3D v5.0.0 — Technical Architecture
 
 > **Source of Truth** for the unified **Engine3D × BeforeTheDawn** procedural cinematic 3D animation ecosystem (`@before-the-dawn/engine-3d` / `3dstyleanimation`).
 
@@ -65,3 +65,20 @@ flowchart TD
 3. Verify code integrity: `npm run verify` (`tsc --noEmit` + `biome lint src` + `vitest run`) and determinism check (`0 useFrame()`, `0 Math.random()`).
 4. Generate real stills + animated GIF previews with `npm run previews:generate` → `docs/assets/previews/<category>/`.
 5. Keep proprietary episode data strictly outside this public engine repository.
+
+---
+
+## 6. V5.0.0 Realism, Physics & Natural Motion Modules
+
+| Domain | Primary Files | Responsibilities |
+| :--- | :--- | :--- |
+| **Anatomical Proportions** | `src/engine/character/anatomy.ts`, `HeadAndFace.tsx`, `WardrobeMeshes.tsx` | Default `proportionProfile: 'realistic-v5'` (~7.2–7.5 heads tall; male/female/neutral, youth/adult/elder, 4 builds) + `'stylized-v3'` legacy opt-in; sculpted cranium/jaw head geometry; tailored wardrobe fit scaling across all 11 `outfitStyle`s. |
+| **Skeleton, Skinning & IK** | `src/engine/rigging/{skeleton,ikSolvers,skinning}.ts(x)` | 29-bone hierarchical skeleton with joint limits, 4-material-group `THREE.SkinnedMesh` body (torso, neck, legs, arms) with CCW outward winding and normalized skin weights (`sum === 1.0`), thin skinned Sable outline, `ArticulatedHandMesh`, synchronous `computeLocalBoneAnchors`, and analytic quaternion IK (`solveTwoBoneIK`, `solveFootGroundIK`, `solveArmHandIK`, `solveLookAtIK`, `solveFullBodyIK`). |
+| **Human Locomotion & Balance** | `src/engine/locomotion/{humanLocomotion,balanceSolver,motionBlender}.ts` | 19 states (`walk`, `fast-walk`, `jog`, `run` w/ flight phase, `turn`, `start-move`, `stop-move`, `backward`, `sidestep`, `climb-stairs`, `walk-slope`, `jump`, `land`, `crouch`, `kneel`, `sit`, `stand-up`); heel-strike → flat-stance → toe-off; CoM balance solver; sequenced eye→head→neck→chest→pelvis turns; minimum-jerk quaternion SLERP blending. |
+| **Deterministic Physics Kernel** | `src/engine/physics/{deterministicKernel,collisions,secondaryMotion}.ts` | Zero-dependency fixed-timestep (`dt = 1/60s`) semi-implicit Euler, Verlet, clamped spring-damper (`omega*dt <= 1.2`), frame-indexed `simulateDeterministic()` (`frame(N)` direct === sequential `0..N`), capsule/ground/AABB/proximity/ballistic collision solvers, and 8 secondary-motion presets. |
+| **Physical Interactions** | `src/engine/interactions/{objectInteraction,characterInteraction}.ts` | 11 object-interaction modes (`pickup`, `hold`, `place`, `carry`, `push`, `pull`, `open-door`, `close-door`, `lift`, `throw`, `catch`) and 8 multi-character modes (`handshake`, `gesture`, `point`, `touch-shoulder`, `help-stand`, `carry-character`, `pass-object`, `group-interact`). |
+| **Animal Biomechanics** | `src/engine/animals/animalBiomechanics.ts` | Species mass, spine/neck/tail flexibility, horse walk/trot/canter/gallop/stop, camel pace, elephant amble, bird walk/takeoff/flight/glide/landing, crocodile lateral S-wave, and 4-point terrain slope alignment for all 11 `AnimalSpeciesId`. |
+| **Vehicle Dynamics** | `src/engine/vehicles/historical/vehicleDynamics.ts` | Zero-slip wheel integration (`ΔwheelAngle * r === Δdist`), steering angle curvature, 4-corner terrain suspension, rigid animal-hitch coupling, and wind/wave-coupled sailing vessel heel, sail billow, and buoyancy. |
+| **Environmental Physics** | `src/engine/environment/environmentPhysics.ts` | Unified `EnvironmentWindField` driving vegetation sway and 7 particle types (`dust`, `leaves`, `rain`, `snow`, `smoke`, `fire`, `debris`). |
+| **Organic Materials & Camera** | `src/engine/core/{organicMaterials,cameraPhysics}.ts` | 12 organic material profiles (skin SSS wrap-light, `clearcoat: 0`), `V5_OUTLINE_CALIBRATION`, damped mass-spring camera inertia + event-driven shake (`cameraPhysics` optional on `CameraKeyframe3D`), and `focus-jump` continuity audit. |
+| **Realism Validation** | `src/engine/validation/realismValidator.ts` | `validateHumanAnatomy`, `validateLocomotionMetrics`, `validateSimulationDeterminism`, `validateVehicleRealism`, and `validateCameraRealism`. |
