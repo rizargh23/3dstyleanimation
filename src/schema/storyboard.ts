@@ -1,11 +1,29 @@
 import type { EasingKind } from '../engine/core/prng';
+import type { AnimalHerdSpec, AnimalPlacementSpec } from './animals';
 import type {
+  ArchitecturePlacementSpec,
+  HistoricalPropSpec,
+  HistoricalVehicleSpec,
+} from './historical';
+import type {
+  ColorGradingSpec,
+  DepthOfFieldSpec,
+  GodRaysSpec,
+  InstancedScatterSpec,
+  MaterialMode,
+  ProceduralTerrainSpec,
+  QualityProfileId,
+  WaterBodySpec,
+} from './quality';
+import type {
+  ActionTrackClip,
   CharacterActionType,
   CharacterReference3D,
   ExpressionCue,
   FacialExpression,
   MountKind,
   PropType,
+  VisemeCue,
 } from './rig';
 import type {
   Callout3DSpec,
@@ -17,6 +35,9 @@ import type {
 } from './tech';
 import type { SubtitleStyleId, ThemePresetId } from './theme';
 
+export * from './animals';
+export * from './historical';
+export * from './quality';
 export * from './rig';
 export * from './tech';
 export * from './theme';
@@ -57,7 +78,14 @@ export type CameraShotType =
   | 'wingman-cam'
   | 'high-speed-flyby'
   | 'macro-orbit'
-  | 'blueprint-ortho-transition';
+  | 'blueprint-ortho-transition'
+  // v4.0 Cinematic Film Camera Presets:
+  | 'crane'
+  | 'arc'
+  | 'reveal'
+  | 'fly-through'
+  | 'aerial'
+  | 'pull-back';
 
 export type ShotScale =
   | 'establishing'
@@ -106,6 +134,10 @@ export interface CharacterPlacement {
   speakingOverride?: boolean;
   /** v3.4 Explicit [startSec, endSec] windows when the character's mouth animates */
   speakingWindows?: Array<[number, number]>;
+  /** v4.0 Multi-clip timeline blending sequence (overrides base `action` when provided) */
+  actionTrack?: ActionTrackClip[];
+  /** v4.0 Frame-accurate viseme mouth-shape cues (facial headMode only) */
+  visemeCues?: VisemeCue[];
   mountedOnId?: string;
 }
 
@@ -300,9 +332,27 @@ export interface StageParticlesSpec {
 
 export interface SceneStage3D {
   terrain?: StageTerrainSpec;
+  /** v4.0 Heightfield procedural terrain with exact `getTerrainHeight(x,z)` alignment */
+  proceduralTerrain?: ProceduralTerrainSpec;
+  /** v4.0 Animated river/lake/harbor water body with shoreline foam & Fresnel reflection */
+  waterBody?: WaterBodySpec;
+  /** v4.0 GPU-instanced chunked scatter (trees, boulders, grass, scrub) with LOD */
+  instancedScatter?: InstancedScatterSpec[];
+  /** v4.0 Volumetric sun/window god rays */
+  godRays?: GodRaysSpec;
   setDressing?: StageSetDressingSpec;
   props?: StagePropSpec[];
   mounts?: StageMountSpec[];
+  /** v4.0 First-class species-accurate articulated animals */
+  animals?: AnimalPlacementSpec[];
+  /** v4.0 GPU-instanced herds & bird flocks */
+  herds?: AnimalHerdSpec[];
+  /** v4.0 Modular historical vehicles (carts, wagons, carriages, chariots, sailing ships, boats) */
+  historicalVehicles?: HistoricalVehicleSpec[];
+  /** v4.0 Modular historical architecture (houses, palaces, walls, towers, bridges, markets) */
+  architecture?: ArchitecturePlacementSpec[];
+  /** v4.0 Historical everyday objects & equipment with aging/wear */
+  historicalProps?: HistoricalPropSpec[];
   particles?: StageParticlesSpec | null;
   /** v3.5 Deterministic wind vector driving cloth flutter, alpine snow/rain drift & character sway */
   wind?: StageWindSpec;
@@ -343,6 +393,38 @@ export interface CameraKeyframe3D {
   orthoProfile?: 'top-down' | 'side-profile';
   /** Macro orbit vertical tilt & turns for `macro-orbit` */
   macroTurns?: number;
+  // v4.0 Cinematic Film Camera Optics & Orientation:
+  /** 35mm cinema focal length in mm (overrides `fov` when specified; e.g. 24mm wide, 50mm standard, 85mm CU) */
+  focalLengthMm?: number;
+  /** Optical Depth-of-Field focus distance in meters */
+  focusDistance?: number;
+  /** Simulated lens aperture (f-stop, e.g. 1.8 shallow .. 11 deep) */
+  aperture?: number;
+  /** Smooth Quaternion SLERP orientation to avoid gimbal flip on steep crane/aerial/arc shots */
+  useQuaternionSlerp?: boolean;
+  /** Subtle deterministic directional motion-blur sheen hint (0..1) */
+  motionBlurHint?: number;
+}
+
+export interface CinematicShotSpec {
+  shotId: string;
+  startSec: number;
+  endSec: number;
+  camera: CameraKeyframe3D;
+  target?: [number, number, number];
+  focalLengthMm?: number;
+  focusDistance?: number;
+  transitionType?: SceneTransitionType;
+  transitionDurationSec?: number;
+  theme?: ThemePresetId;
+  lightingPreset?: LightingPresetId;
+  notes?: string;
+}
+
+export interface CinematicShotSequence {
+  sequenceId: string;
+  title: string;
+  shots: CinematicShotSpec[];
 }
 
 export interface Cutaway2DSpec {
@@ -399,6 +481,13 @@ export interface StoryboardScene3D {
   lightingPreset: LightingPresetId;
   /** Optional per-scene Theme Color Script override (takes precedence over episode.theme & lightingPreset) */
   theme?: ThemePresetId;
+  /** v4.0 Optional per-scene rendering quality, material mode, color grading & DoF overrides */
+  qualityProfile?: QualityProfileId;
+  materialMode?: MaterialMode;
+  colorGrading?: ColorGradingSpec;
+  depthOfField?: DepthOfFieldSpec;
+  /** v4.0 Era year hint for historical/vehicle anachronism validation */
+  eraYear?: number;
   charactersPresent: string[];
   characterIds: string[];
   primaryAction: string;
@@ -448,6 +537,14 @@ export interface EpisodeStoryboard3D {
   subtitleStyle?: SubtitleStyleId;
   /** Shadow map budget: 'standard' (1024px, optimal for 10–15 min) or 'high' (2048px) */
   shadowQuality?: 'standard' | 'high';
+  /** v4.0 Global quality profile ('ultra' | 'high' | 'medium' | 'low' | 'adaptive') */
+  qualityProfile?: QualityProfileId;
+  /** v4.0 Shading pipeline ('cel-shaded' | 'hybrid-stylized-pbr' default | 'cinematic-pbr' opt-in) */
+  materialMode?: MaterialMode;
+  /** v4.0 Global cinematic color grading (Lift/Gamma/Gain, WB, Contrast, Saturation, LUT) */
+  colorGrading?: ColorGradingSpec;
+  /** v4.0 Global era year hint for automated anachronism validation */
+  eraYear?: number;
   pillar: ContentPillar;
   format: EpisodeFormat;
   partLabel?: string;

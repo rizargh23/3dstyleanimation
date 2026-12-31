@@ -1,6 +1,7 @@
 export * from './cutaway';
 export * from './EndCard';
 export * from './layout/BrandFonts';
+export * from './layout/CinematicGradingLayer';
 export * from './layout/FinishingLayer';
 export * from './layout/SafeArea';
 export * from './Subtitles';
