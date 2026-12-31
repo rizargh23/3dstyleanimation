@@ -47,6 +47,39 @@ export interface ComputedCameraTransform {
   position: [number, number, number];
   lookAt: [number, number, number];
   fov: number;
+  /** Optional unit quaternion [x, y, z, w] when `useQuaternionSlerp` is enabled */
+  quaternion?: [number, number, number, number];
+  /** Computed or explicit optical focus distance in meters */
+  focusDistance?: number;
+  /** Simulated lens aperture (f-stop) if specified on the keyframe */
+  aperture?: number;
+}
+
+/**
+ * Converts a 35mm cinema lens focal length (mm) into vertical FOV (degrees).
+ * Clamped to [12, 78] degrees to match BeforeTheDawn lens safety bounds.
+ */
+export function focalLengthMmToFov(focalLengthMm: number, sensorHeightMm = 24): number {
+  const safeFocal = Math.max(8, focalLengthMm);
+  const fovDeg = 2 * Math.atan(sensorHeightMm / (2 * safeFocal)) * (180 / Math.PI);
+  return Math.max(12, Math.min(78, fovDeg));
+}
+
+function buildLookAtQuaternion(
+  eye: [number, number, number],
+  target: [number, number, number]
+): THREE.Quaternion {
+  const eyeVec = new THREE.Vector3(eye[0], eye[1], eye[2]);
+  const targetVec = new THREE.Vector3(target[0], target[1], target[2]);
+  const dir = new THREE.Vector3().subVectors(targetVec, eyeVec);
+  if (dir.lengthSq() < 1e-8) {
+    return new THREE.Quaternion();
+  }
+  dir.normalize();
+  const up =
+    Math.abs(dir.y) > 0.985 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const mat = new THREE.Matrix4().lookAt(eyeVec, targetVec, up);
+  return new THREE.Quaternion().setFromRotationMatrix(mat);
 }
 
 const SHOT_SCALE_MULTIPLIER: Record<ShotScale, number> = {
@@ -60,9 +93,11 @@ const SHOT_SCALE_MULTIPLIER: Record<ShotScale, number> = {
 
 /**
  * Pure deterministic camera math helper (unit-testable without React/WebGL, also reused by Callout3D).
- * Supports v3 framing (`shotScale`, `autoAspectCompensate`, `dampedLookAt`, `occlusionGuard`)
- * + v3.2 Tech/Vehicle camera modes (`chase-cam`, `wingman-cam`, `high-speed-flyby`,
- * `macro-orbit`, and `blueprint-ortho-transition`).
+ * Supports v3 framing (`shotScale`, `autoAspectCompensate`, `dampedLookAt`, `occlusionGuard`),
+ * v3.2 Tech/Vehicle camera modes (`chase-cam`, `wingman-cam`, `high-speed-flyby`,
+ * `macro-orbit`, `blueprint-ortho-transition`), and v4.0 cinematic film modes
+ * (`crane`, `arc`, `reveal`, `fly-through`, `aerial`, `pull-back`), focal length lens math,
+ * and gimbal-safe quaternion SLERP orientation.
  */
 export function computeCameraTransform(
   keyframe: CameraKeyframe3D,
@@ -94,7 +129,10 @@ export function computeCameraTransform(
   let py: number;
   let pz: number;
 
-  const startFov = keyframe.fov ?? 44;
+  const startFov =
+    keyframe.focalLengthMm !== undefined
+      ? focalLengthMmToFov(keyframe.focalLengthMm)
+      : (keyframe.fov ?? 44);
   let baseFov =
     keyframe.endFov !== undefined ? lerp(startFov, keyframe.endFov, eased) : startFov;
 
@@ -164,6 +202,116 @@ export function computeCameraTransform(
     pz = lerp(keyframe.startPosition[2], targetPos[2], eased);
     // Narrow FOV toward 14° mimics true orthographic projection without swapping camera instance
     baseFov = lerp(startFov, 14, eased);
+  } else if (keyframe.shotType === 'crane') {
+    // v4.0 Vertical sweeping boom arc rising/lowering with gentle push toward subject
+    const [sx, sy, sz] = keyframe.startPosition;
+    const [ex, ey, ez] = keyframe.endPosition;
+    const posDeltaSq = (ex - sx) ** 2 + (ey - sy) ** 2 + (ez - sz) ** 2;
+    if (posDeltaSq < 1e-4) {
+      // Synthesize a classic vertical boom rise + subtle push-in when anchors match
+      const dx = sx - lx;
+      const dz = sz - lz;
+      const pushFactor = lerp(1.0, 0.88, eased);
+      px = lx + dx * pushFactor;
+      py = sy + lerp(0, 2.2, eased) + Math.sin(Math.PI * eased) * 0.4;
+      pz = lz + dz * pushFactor;
+    } else {
+      const boomDelta = ey - sy;
+      const arcBump =
+        Math.sin(Math.PI * eased) * Math.max(0.32, Math.abs(boomDelta) * 0.16) * (boomDelta >= 0 ? 1 : -0.5);
+      const pushScale = lerp(1.0, 0.94, Math.sin(Math.PI * eased));
+      const baseX = lerp(sx, ex, eased);
+      const baseZ = lerp(sz, ez, eased);
+      px = lx + (baseX - lx) * pushScale;
+      py = lerp(sy, ey, eased) + arcBump;
+      pz = lz + (baseZ - lz) * pushScale;
+    }
+  } else if (keyframe.shotType === 'arc') {
+    // v4.0 Smooth sweeping curved orbital arc around lookAt target
+    const startVecX = keyframe.startPosition[0] - lx;
+    const startVecY = keyframe.startPosition[1] - ly;
+    const startVecZ = keyframe.startPosition[2] - lz;
+    const endVecX = keyframe.endPosition[0] - lx;
+    const endVecY = keyframe.endPosition[1] - ly;
+    const endVecZ = keyframe.endPosition[2] - lz;
+    const startRadius = Math.hypot(startVecX, startVecZ) || 4.0;
+    const endRadius = Math.hypot(endVecX, endVecZ) || startRadius;
+    const startAngle = Math.atan2(startVecX, startVecZ);
+    const sweepAngle = keyframe.orbitAngle ?? 0.65;
+    const angle = startAngle + sweepAngle * eased;
+    const radius = lerp(startRadius, endRadius, eased);
+
+    px = lx + Math.sin(angle) * radius;
+    py = ly + lerp(startVecY, endVecY, eased);
+    pz = lz + Math.cos(angle) * radius;
+  } else if (keyframe.shotType === 'reveal') {
+    // v4.0 Starts low/tucked off-axis and sweeps smoothly upward/laterally to unveil full scene
+    const [sx, sy, sz] = keyframe.startPosition;
+    const [ex, ey, ez] = keyframe.endPosition;
+    const liftT = Math.sin(eased * Math.PI * 0.5);
+    const posDeltaSq = (ex - sx) ** 2 + (ey - sy) ** 2 + (ez - sz) ** 2;
+    if (posDeltaSq < 1e-4) {
+      const dx = ex - lx;
+      const dz = ez - lz;
+      const len = Math.hypot(dx, dz) || 1;
+      const rightX = dz / len;
+      const rightZ = -dx / len;
+      const tuck = 1 - liftT;
+      px = ex - rightX * tuck * 1.45;
+      py = ey - tuck * 0.85;
+      pz = ez - rightZ * tuck * 1.45;
+    } else {
+      const dx = ex - sx;
+      const dz = ez - sz;
+      const len = Math.hypot(dx, dz) || 1;
+      const latX = -dz / len;
+      const latZ = dx / len;
+      const lateralArc = Math.sin(Math.PI * eased) * 0.42;
+      px = lerp(sx, ex, eased) + latX * lateralArc;
+      py = lerp(sy, ey, liftT);
+      pz = lerp(sz, ez, eased) + latZ * lateralArc;
+    }
+  } else if (keyframe.shotType === 'fly-through') {
+    // v4.0 Smooth spline forward glide (uses waypoints if supplied, else gentle forward wave)
+    if (options?.splinePoint) {
+      [px, py, pz] = options.splinePoint;
+    } else {
+      const [sx, sy, sz] = keyframe.startPosition;
+      const [ex, ey, ez] = keyframe.endPosition;
+      const dx = ex - sx;
+      const dz = ez - sz;
+      const len = Math.hypot(dx, dz) || 1;
+      const perpX = -dz / len;
+      const perpZ = dx / len;
+      const wave = Math.sin(Math.PI * eased);
+      px = lerp(sx, ex, eased) + perpX * wave * 0.45;
+      py = lerp(sy, ey, eased) + wave * 0.22;
+      pz = lerp(sz, ez, eased) + perpZ * wave * 0.45;
+    }
+  } else if (keyframe.shotType === 'aerial') {
+    // v4.0 Elevated sweeping bird's-eye establishing drift
+    const [sx, sy, sz] = keyframe.startPosition;
+    const [ex, ey, ez] = keyframe.endPosition;
+    const sweep = Math.sin(Math.PI * eased);
+    px = lerp(sx, ex, eased) + sweep * 0.35;
+    py = lerp(sy, ey, eased) + sweep * 0.55;
+    pz = lerp(sz, ez, eased);
+  } else if (keyframe.shotType === 'pull-back') {
+    // v4.0 Dramatic slow retreat expanding context around the hero subject
+    const [sx, sy, sz] = keyframe.startPosition;
+    const [ex, ey, ez] = keyframe.endPosition;
+    const pullT = applyEasing(clampedProgress, 'ease-out');
+    const posDeltaSq = (ex - sx) ** 2 + (ey - sy) ** 2 + (ez - sz) ** 2;
+    if (posDeltaSq < 1e-4) {
+      const retreatScale = lerp(1.0, 1.48, pullT);
+      px = lx + (sx - lx) * retreatScale;
+      py = ly + (sy - ly) * lerp(1.0, 1.25, pullT);
+      pz = lz + (sz - lz) * retreatScale;
+    } else {
+      px = lerp(sx, ex, pullT);
+      py = lerp(sy, ey, pullT);
+      pz = lerp(sz, ez, pullT);
+    }
   } else if (options?.splinePoint) {
     [px, py, pz] = options.splinePoint;
   } else {
@@ -181,6 +329,7 @@ export function computeCameraTransform(
   // Optional smooth horizontal orbit arc around the lookAt point (standard shots)
   if (
     keyframe.shotType !== 'macro-orbit' &&
+    keyframe.shotType !== 'arc' &&
     keyframe.orbitAngle &&
     Math.abs(keyframe.orbitAngle) > 0.0001
   ) {
@@ -316,18 +465,66 @@ export function computeCameraTransform(
   }
 
   const fov = Math.max(12, Math.min(78, baseFov + zoomDelta));
+  const finalLookAt: [number, number, number] = [lx + lookOffsetX, ly + lookOffsetY, lz];
+  const finalPos: [number, number, number] = [px, py, pz];
+
+  const computedDistance = Math.hypot(
+    finalPos[0] - finalLookAt[0],
+    finalPos[1] - finalLookAt[1],
+    finalPos[2] - finalLookAt[2]
+  );
+  const focusDistance =
+    keyframe.focusDistance !== undefined ? keyframe.focusDistance : computedDistance;
+
+  let quaternion: [number, number, number, number] | undefined;
+  if (keyframe.useQuaternionSlerp) {
+    const startFrameOffX = keyframe.framingOffset ? keyframe.framingOffset[0] : 0;
+    const startFrameOffY = keyframe.framingOffset ? keyframe.framingOffset[1] : 0;
+    const startTarget: [number, number, number] = [
+      keyframe.startLookAt[0] + startFrameOffX,
+      keyframe.startLookAt[1] + startFrameOffY,
+      keyframe.startLookAt[2],
+    ];
+    const endTarget: [number, number, number] = [
+      keyframe.endLookAt[0] + startFrameOffX + lookOffsetX,
+      keyframe.endLookAt[1] + startFrameOffY + lookOffsetY,
+      keyframe.endLookAt[2],
+    ];
+    let qEndPos: [number, number, number] = keyframe.endPosition;
+    if (keyframe.shotType === 'arc') {
+      const svx = keyframe.startPosition[0] - startTarget[0];
+      const svz = keyframe.startPosition[2] - startTarget[2];
+      const evx = keyframe.endPosition[0] - endTarget[0];
+      const evz = keyframe.endPosition[2] - endTarget[2];
+      const endRadius = Math.hypot(evx, evz) || Math.hypot(svx, svz) || 4.0;
+      const endAngle = Math.atan2(svx, svz) + (keyframe.orbitAngle ?? 0.65);
+      qEndPos = [
+        endTarget[0] + Math.sin(endAngle) * endRadius,
+        keyframe.endPosition[1],
+        endTarget[2] + Math.cos(endAngle) * endRadius,
+      ];
+    }
+    const qStart = buildLookAtQuaternion(keyframe.startPosition, startTarget);
+    const qEnd = buildLookAtQuaternion(qEndPos, endTarget);
+    const qOut = new THREE.Quaternion().slerpQuaternions(qStart, qEnd, lookEased).normalize();
+    quaternion = [qOut.x, qOut.y, qOut.z, qOut.w];
+  }
 
   return {
-    position: [px, py, pz],
-    lookAt: [lx + lookOffsetX, ly + lookOffsetY, lz],
+    position: finalPos,
+    lookAt: finalLookAt,
     fov,
+    quaternion,
+    focusDistance,
+    aperture: keyframe.aperture,
   };
 }
 
 /**
- * Deterministic 3D Camera Director v3.2 driven strictly by Remotion frame progress & timeSec.
- * Supports documentary character shots + aerospace/vehicle/gadget modes (`chase-cam`,
- * `wingman-cam`, `high-speed-flyby`, `macro-orbit`, `blueprint-ortho-transition`).
+ * Deterministic 3D Camera Director v4.0 driven strictly by Remotion frame progress & timeSec.
+ * Supports documentary character shots, aerospace/vehicle/gadget modes, and cinematic film
+ * moves (`crane`, `arc`, `reveal`, `fly-through`, `aerial`, `pull-back`) with focal length math
+ * and gimbal-safe quaternion SLERP orientation.
  */
 export const CameraDirector: React.FC<CameraDirectorProps> = ({
   keyframe,
@@ -364,13 +561,19 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
       })()
     : null;
 
-  const { position, lookAt, fov } = computeCameraTransform(keyframe, progress, timeSec, aspect, {
-    splinePoint,
-    characterPositions,
-    roomBounds,
-    followTarget,
-    transitionImpulse,
-  });
+  const { position, lookAt, fov, quaternion } = computeCameraTransform(
+    keyframe,
+    progress,
+    timeSec,
+    aspect,
+    {
+      splinePoint,
+      characterPositions,
+      roomBounds,
+      followTarget,
+      transitionImpulse,
+    }
+  );
 
   const [px, py, pz] = position;
   const [lx, ly, lz] = lookAt;
@@ -381,9 +584,13 @@ export const CameraDirector: React.FC<CameraDirectorProps> = ({
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    camera.lookAt(lx, ly, lz);
+    if (quaternion) {
+      camera.quaternion.set(quaternion[0], quaternion[1], quaternion[2], quaternion[3]);
+    } else {
+      camera.lookAt(lx, ly, lz);
+    }
     camera.updateMatrixWorld();
-  }, [camera, px, py, pz, lx, ly, lz, fov]);
+  }, [camera, px, py, pz, lx, ly, lz, fov, quaternion]);
 
   return null;
 };

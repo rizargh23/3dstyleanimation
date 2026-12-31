@@ -2,6 +2,9 @@ import type React from 'react';
 import { useMemo } from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AnimalHerdInstanced } from '../engine/animals/AnimalHerdInstanced';
+import { ArticulatedAnimal } from '../engine/animals/ArticulatedAnimal';
+import { HistoricalArchitecture } from '../engine/architecture/HistoricalArchitecture';
 import { CharacterRig } from '../engine/character/CharacterRig';
 import {
   BTD_COLORS,
@@ -18,9 +21,13 @@ import {
 } from '../engine/core/CameraDirector';
 import { LightingRig } from '../engine/core/LightingRig';
 import { applyEasing, lerp } from '../engine/core/prng';
+import { resolveQualityProfile } from '../engine/core/qualityProfiles';
 import { resolveThemeSpec } from '../engine/core/themes';
+import { VolumetricGodRays } from '../engine/core/VolumetricGodRays';
 import { AtmosphericParticles3D } from '../engine/environment/AtmosphericParticles';
 import { DesertCampTerrain } from '../engine/environment/DesertTerrain';
+import { InstancedScatter } from '../engine/environment/InstancedScatter';
+import { getTerrainHeight, ProceduralTerrain } from '../engine/environment/ProceduralTerrain';
 import { StageSetDressing, StylizedFlatFloor } from '../engine/environment/SetDressing';
 import {
   HangarTarmacStage,
@@ -28,6 +35,7 @@ import {
   OpenOceanStage,
   StudioBlueprintStage,
 } from '../engine/environment/TechEnvironments';
+import { WaterSurface } from '../engine/environment/WaterSurface';
 import { GltfToonAsset } from '../engine/hard-surface/GltfToonAsset';
 import { CutawayClipGroup } from '../engine/hard-surface/HardSurfacePrimitives';
 import { ArticulatedCamel } from '../engine/mounts/ArticulatedCamel';
@@ -40,6 +48,7 @@ import {
   PracticalLampProp,
   ValveWheelPipe,
 } from '../engine/props/DocumentaryProps';
+import { HistoricalObject } from '../engine/props/HistoricalObjects';
 import { StagePedestal } from '../engine/props/StagePedestal';
 import { StandingTorch } from '../engine/props/StandingTorch';
 import { WeaponAndSupplyCluster } from '../engine/props/WeaponAndSupplyCluster';
@@ -47,6 +56,8 @@ import { GadgetTechFactory } from '../engine/tech/GadgetAndMechModels';
 import { ScaleComparisonRig } from '../engine/tech/ScaleComparisonRig';
 import { AircraftFactory } from '../engine/vehicles/aviation/AircraftFactory';
 import { GroundTechFactory } from '../engine/vehicles/ground/ArmoredDefenseKit';
+import { HistoricalLandVehicle } from '../engine/vehicles/historical/HistoricalLandVehicle';
+import { HistoricalVessel } from '../engine/vehicles/historical/HistoricalVessel';
 import { NavalVesselFactory } from '../engine/vehicles/maritime/NavalVessel';
 import {
   AfterburnerVfx,
@@ -581,6 +592,13 @@ const StoryboardScene3DContent: React.FC<{
         <OpenOceanStage timeSec={timeSec} options={terrain.techOptions} />
       ) : null}
 
+      {stage?.proceduralTerrain ? (
+        <ProceduralTerrain
+          spec={stage.proceduralTerrain}
+          materialMode={scene.materialMode ?? episode.materialMode ?? 'hybrid-stylized-pbr'}
+        />
+      ) : null}
+
       {stage?.setDressing ? (
         <StageSetDressing spec={stage.setDressing} timeSec={timeSec} />
       ) : null}
@@ -635,10 +653,199 @@ const StoryboardScene3DContent: React.FC<{
             expressionCues={placement.expressionCues}
             speakingOverride={placement.speakingOverride}
             speakingWindows={resolveSpeakingWindowsForPlacement(placement, scene.subtitleChunks)}
+            actionTrack={placement.actionTrack}
+            visemeCues={placement.visemeCues}
             windStrength={stage?.wind?.strength ?? 0}
           />
         );
       })}
+
+      {/* v4.0 First-Class Species-Accurate Articulated Animals */}
+      {(stage?.animals ?? []).map((animal) => {
+        const motion = resolveMotionPos(
+          animal.startPosition,
+          animal.endPosition,
+          progress,
+          animal.moveEasing ?? 'linear'
+        );
+        const posY =
+          animal.alignToTerrain && stage?.proceduralTerrain
+            ? getTerrainHeight(motion.pos[0], motion.pos[2], stage.proceduralTerrain)
+            : motion.pos[1];
+        const rotY = resolveMotionRotY(
+          animal.rotationY,
+          animal.endRotationY,
+          progress,
+          animal.moveEasing
+        );
+        const riderDef = animal.riderCharacterId
+          ? episode.characters[animal.riderCharacterId]
+          : undefined;
+        return (
+          <ArticulatedAnimal
+            key={`${scene.sceneId}-animal-${animal.animalId}`}
+            species={animal.species}
+            gait={animal.gait}
+            position={[motion.pos[0], posY, motion.pos[2]]}
+            rotationY={rotY}
+            scale={animal.scale}
+            timeSec={timeSec}
+            phaseOffset={animal.phaseOffset}
+            speed={animal.speed}
+            coatColor={animal.coatColor}
+            secondaryColor={animal.secondaryColor}
+            saddleColor={animal.saddleColor}
+            hasCargoPacks={animal.hasCargoPacks}
+          >
+            {riderDef ? (
+              <CharacterRig
+                character={riderDef}
+                action="rideMount"
+                timeSec={timeSec}
+                showContactShadow={false}
+              />
+            ) : null}
+          </ArticulatedAnimal>
+        );
+      })}
+
+      {/* v4.0 GPU-Instanced Herds & Bird Flocks */}
+      {(stage?.herds ?? []).map((herd) => {
+        const q = resolveQualityProfile(scene.qualityProfile ?? episode.qualityProfile);
+        return (
+          <AnimalHerdInstanced
+            key={`${scene.sceneId}-herd-${herd.herdId}`}
+            spec={herd}
+            timeSec={timeSec}
+            maxInstances={q.maxInstancedCount}
+          />
+        );
+      })}
+
+      {/* v4.0 Modular Historical Land Vehicles & Sailing Vessels */}
+      {(stage?.historicalVehicles ?? []).map((vehicle) => {
+        const motion = resolveMotionPos(
+          vehicle.startPosition,
+          vehicle.endPosition,
+          progress,
+          vehicle.moveEasing ?? 'linear'
+        );
+        const isWater =
+          vehicle.kind === 'sailing-dhow' ||
+          vehicle.kind === 'sailing-caravel' ||
+          vehicle.kind === 'sailing-junk' ||
+          vehicle.kind === 'rowing-boat';
+        const posY =
+          !isWater && vehicle.alignToTerrain && stage?.proceduralTerrain
+            ? getTerrainHeight(motion.pos[0], motion.pos[2], stage.proceduralTerrain)
+            : motion.pos[1];
+        const rotY = resolveMotionRotY(
+          vehicle.rotationY,
+          vehicle.endRotationY,
+          progress,
+          vehicle.moveEasing
+        );
+        const speed = vehicle.endPosition
+          ? Math.hypot(
+              vehicle.endPosition[0] - vehicle.startPosition[0],
+              vehicle.endPosition[2] - vehicle.startPosition[2]
+            ) / Math.max(0.1, scene.durationSeconds)
+          : 0;
+        const pos: [number, number, number] = [motion.pos[0], posY, motion.pos[2]];
+
+        if (isWater) {
+          return (
+            <HistoricalVessel
+              key={`${scene.sceneId}-veh-${vehicle.vehicleId}`}
+              spec={vehicle}
+              position={pos}
+              rotationY={rotY}
+              speed={speed}
+              timeSec={timeSec}
+            />
+          );
+        }
+
+        const hitchedCount = vehicle.hitchedAnimalCount ?? 1;
+        const hitchedNode = vehicle.hitchedAnimalKind ? (
+          <group>
+            {Array.from({ length: hitchedCount }, (_, idx) => {
+              const offsetX = hitchedCount === 2 ? (idx === 0 ? -0.56 : 0.56) : 0;
+              return (
+                <ArticulatedAnimal
+                  key={`hitch-${idx}`}
+                  species={vehicle.hitchedAnimalKind!}
+                  gait={
+                    speed > 0.1
+                      ? vehicle.hitchedAnimalKind === 'camel'
+                        ? 'pace'
+                        : 'trot'
+                      : 'idle'
+                  }
+                  position={[offsetX, 0, 0]}
+                  rotationY={0}
+                  timeSec={timeSec}
+                  phaseOffset={idx * 0.45}
+                  speed={Math.max(0.6, speed * 0.7)}
+                />
+              );
+            })}
+          </group>
+        ) : undefined;
+
+        return (
+          <HistoricalLandVehicle
+            key={`${scene.sceneId}-veh-${vehicle.vehicleId}`}
+            spec={vehicle}
+            position={pos}
+            rotationY={rotY}
+            distanceTraveled={motion.distanceTraveled ?? 0}
+            speed={speed}
+            timeSec={timeSec}
+            hitchedAnimalsNode={hitchedNode}
+          />
+        );
+      })}
+
+      {/* v4.0 Modular Historical Architecture */}
+      {(stage?.architecture ?? []).map((arch) => (
+        <HistoricalArchitecture key={`${scene.sceneId}-arch-${arch.id}`} spec={arch} />
+      ))}
+
+      {/* v4.0 Historical Everyday Objects & Equipment */}
+      {(stage?.historicalProps ?? []).map((obj, idx) => (
+        <HistoricalObject
+          key={`${scene.sceneId}-hprop-${obj.id ?? idx}`}
+          spec={obj}
+          timeSec={timeSec}
+        />
+      ))}
+
+      {/* v4.0 Procedural Water Body */}
+      {stage?.waterBody ? (
+        <WaterSurface spec={stage.waterBody} timeSec={timeSec} />
+      ) : null}
+
+      {/* v4.0 GPU-Instanced Environmental Scatter */}
+      {(stage?.instancedScatter ?? []).map((sc, idx) => {
+        const q = resolveQualityProfile(scene.qualityProfile ?? episode.qualityProfile);
+        return (
+          <InstancedScatter
+            key={`${scene.sceneId}-scatter-${sc.kind}-${idx}`}
+            spec={sc}
+            terrain={stage?.proceduralTerrain}
+            maxInstances={q.maxInstancedCount}
+            timeSec={timeSec}
+            windStrength={stage?.wind?.strength ?? 0.35}
+          />
+        );
+      })}
+
+      {/* v4.0 Volumetric Sun / Window God Rays */}
+      {stage?.godRays &&
+      resolveQualityProfile(scene.qualityProfile ?? episode.qualityProfile).godRaysEnabled ? (
+        <VolumetricGodRays spec={stage.godRays} timeSec={timeSec} />
+      ) : null}
 
       {/* v3.2 Hard-Surface, Vehicle & Tech History Entities */}
       {(scene.techEntities ?? []).map((ent) => {
@@ -674,7 +881,14 @@ const StoryboardScene3DContent: React.FC<{
         <AtmosphericParticles3D
           timeSec={timeSec}
           mode={stage.particles.mode}
-          count={stage.particles.count}
+          count={Math.max(
+            8,
+            Math.round(
+              (stage.particles.count ?? 72) *
+                resolveQualityProfile(scene.qualityProfile ?? episode.qualityProfile)
+                  .particleMultiplier
+            )
+          )}
           seed={stage.particles.seed}
           windStrength={stage?.wind?.strength ?? 0}
         />
@@ -878,9 +1092,25 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
         </Sequence>
       ) : null}
 
-      {/* 2D Deterministic Cinematic Finishing Layer (Adaptive Vignette + Grade + Film Grain) */}
+      {/* 2D Deterministic Cinematic Finishing & Color Grading Layer (v4.0) */}
       <FinishingLayer
         finishing={activeTheme.finishing}
+        colorGrading={activeScene.colorGrading ?? episode.colorGrading}
+        dof={
+          activeScene.depthOfField ??
+          (activeScene.cameraDirection.aperture && activeScene.cameraDirection.focusDistance
+            ? {
+                enabled: resolveQualityProfile(
+                  activeScene.qualityProfile ?? episode.qualityProfile
+                ).dofEnabled,
+                focusDistance: activeScene.cameraDirection.focusDistance,
+                aperture: activeScene.cameraDirection.aperture,
+              }
+            : undefined)
+        }
+        bloomEnabled={
+          resolveQualityProfile(activeScene.qualityProfile ?? episode.qualityProfile).bloomEnabled
+        }
         disabled={Boolean(activeScene.cutaway2D)}
       />
 

@@ -2,6 +2,14 @@ import type React from 'react';
 import { Composition } from 'remotion';
 import { computeEpisodeDurationInFrames } from './schema/validate';
 import {
+  AnimalShowcase16x9,
+  CinematicRenderingShowcase16x9,
+  HistoricalPropsShowcase16x9,
+  HistoricalVehicleShowcase16x9,
+  IntegratedCinematicDemo16x9,
+  IntegratedCinematicDemo916,
+} from './scenes/CinematicV4Showcases';
+import {
   AlpineShowcase916,
   CharacterLineup16x9,
   ExpressionSheet16x9,
@@ -135,6 +143,54 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="IntegratedCinematicDemo16x9"
+        component={IntegratedCinematicDemo16x9}
+        durationInFrames={120}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="IntegratedCinematicDemo916"
+        component={IntegratedCinematicDemo916}
+        durationInFrames={120}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="AnimalShowcase16x9"
+        component={AnimalShowcase16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="HistoricalVehicleShowcase16x9"
+        component={HistoricalVehicleShowcase16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="HistoricalPropsShowcase16x9"
+        component={HistoricalPropsShowcase16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="CinematicRenderingShowcase16x9"
+        component={CinematicRenderingShowcase16x9}
+        durationInFrames={90}
+        fps={30}
+        width={1920}
+        height={1080}
       />
     </>
   );
