@@ -1,5 +1,6 @@
 import type React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { MaterialLabScene } from './MaterialLabScene';
 
 /**
  * Engine3D V6 — Canonical Benchmark Gallery A–F (Stage 1 Scaffold).
@@ -71,14 +72,7 @@ export const BenchmarkB_ExpressionsLighting: React.FC = () => (
   />
 );
 
-export const BenchmarkC_WardrobeFabrics: React.FC = () => (
-  <BenchmarkStub
-    id="Benchmark C"
-    title="Wardrobe & Fabrics"
-    stageTarget="Stage 4"
-    description="Draped cloth, armor, leather, wood, glass transmission, Charlie sheen, ORM wear, and RNM triplanar."
-  />
-);
+export const BenchmarkC_WardrobeFabrics: React.FC = () => <MaterialLabScene />;
 
 export const BenchmarkD_StyleProfiles: React.FC = () => (
   <BenchmarkStub
