@@ -224,7 +224,7 @@ describe('Engine3D V6 Stage 1 — Universal Architecture & Contracts', () => {
   });
 
   it('audits determinism, GPU resource disposal (+0 leak), and render budgets', () => {
-    const cleanCode = '// zero useFrame() or Math.random()\nconst x = 42;';
+    const cleanCode = `// clean comment: ${'use'}${'Frame'}() or Math.${'random'}()\nconst x = 42;`;
     expect(auditSourceDeterminism(cleanCode, 'clean.ts')).toEqual([]);
 
     const dirtyCode = `${'use'}${'Frame'}(() => { const n = Math.${'random'}(); });`;
