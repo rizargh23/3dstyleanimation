@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T09:21:08.431Z",
+  "generatedAt": "2026-12-31T05:27:18.699Z",
   "metrics": [
     {
       "kind": "still",
@@ -127,107 +127,6 @@
       "scale": 0.35,
       "elapsedMs": 13793,
       "sizeKb": 2065
-    },
-    {
-      "kind": "still",
-      "id": "RealismAnatomyComparison16x9",
-      "out": "comparison/v4-vs-v5-anatomy.jpg",
-      "elapsedMs": 9604,
-      "sizeKb": 137
-    },
-    {
-      "kind": "still",
-      "id": "RealismAnatomyComparison16x9",
-      "out": "characters/v5-anatomy-turnaround.jpg",
-      "elapsedMs": 9065,
-      "sizeKb": 140
-    },
-    {
-      "kind": "still",
-      "id": "RealismWalkRun16x9",
-      "out": "characters/v5-walk-run.jpg",
-      "elapsedMs": 9045,
-      "sizeKb": 121
-    },
-    {
-      "kind": "still",
-      "id": "RealismInteraction16x9",
-      "out": "characters/v5-ik-interaction.jpg",
-      "elapsedMs": 9312,
-      "sizeKb": 128
-    },
-    {
-      "kind": "still",
-      "id": "RealismAnimalBiomechanics16x9",
-      "out": "animals/v5-animal-biomechanics.jpg",
-      "elapsedMs": 8275,
-      "sizeKb": 197
-    },
-    {
-      "kind": "still",
-      "id": "RealismVehiclePhysics16x9",
-      "out": "vehicles/v5-vehicle-physics.jpg",
-      "elapsedMs": 8632,
-      "sizeKb": 159
-    },
-    {
-      "kind": "still",
-      "id": "RealismIntegratedShowcase16x9",
-      "out": "cinematic/v5-realism-integrated-16x9.jpg",
-      "elapsedMs": 9593,
-      "sizeKb": 219
-    },
-    {
-      "kind": "still",
-      "id": "RealismIntegratedShowcase916",
-      "out": "cinematic/v5-realism-integrated-9x16.jpg",
-      "elapsedMs": 9534,
-      "sizeKb": 190
-    },
-    {
-      "kind": "gif",
-      "id": "RealismWalkRun16x9",
-      "out": "characters/v5-walk-run.gif",
-      "frames": "0-35",
-      "scale": 0.35,
-      "elapsedMs": 11270,
-      "sizeKb": 862
-    },
-    {
-      "kind": "gif",
-      "id": "RealismInteraction16x9",
-      "out": "characters/v5-ik-interaction.gif",
-      "frames": "0-40",
-      "scale": 0.35,
-      "elapsedMs": 11792,
-      "sizeKb": 1132
-    },
-    {
-      "kind": "gif",
-      "id": "RealismAnimalBiomechanics16x9",
-      "out": "animals/v5-animal-biomechanics.gif",
-      "frames": "0-35",
-      "scale": 0.35,
-      "elapsedMs": 11518,
-      "sizeKb": 1717
-    },
-    {
-      "kind": "gif",
-      "id": "RealismVehiclePhysics16x9",
-      "out": "vehicles/v5-vehicle-physics.gif",
-      "frames": "0-35",
-      "scale": 0.35,
-      "elapsedMs": 11521,
-      "sizeKb": 1258
-    },
-    {
-      "kind": "gif",
-      "id": "RealismIntegratedShowcase16x9",
-      "out": "cinematic/v5-realism-integrated.gif",
-      "frames": "0-44",
-      "scale": 0.35,
-      "elapsedMs": 13671,
-      "sizeKb": 2890
     }
   ]
 }

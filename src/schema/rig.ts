@@ -1,17 +1,7 @@
 /**
  * Modular 3D Character Rig, Skin Tone Palette, Rich Facial Expressions,
- * Theme-Authentic Wardrobe, Headgear, Props, Anatomy Profiles (v5.0), and Mounts Types.
+ * Theme-Authentic Wardrobe, Headgear, Props, and Mounts Types (v3.5).
  */
-
-import type {
-  AgeGroup,
-  BodyBuild,
-  BodyProportionSpec,
-  BodySex,
-  ProportionProfile,
-} from '../engine/character/anatomy';
-
-export type { AgeGroup, BodyBuild, BodyProportionSpec, BodySex, ProportionProfile };
 
 export type CharacterHeadMode = 'faceless' | 'facial' | 'restricted';
 
@@ -260,16 +250,6 @@ export interface CharacterReference3D {
   bootColor: string;
   scale?: number;
   shoulderWidthScale?: number;
-  /** v5.0 Anatomical proportion profile ('realistic-v5' default, 'stylized-v3' legacy opt-in) */
-  proportionProfile?: ProportionProfile;
-  /** v5.0 Biological build template for realistic anatomical proportions */
-  bodySex?: BodySex;
-  /** v5.0 Body volume / musculature build preset */
-  bodyBuild?: BodyBuild;
-  /** v5.0 Age-appropriate proportion modifier */
-  ageGroup?: AgeGroup;
-  /** v5.0 Optional exact metric overrides for custom character proportions */
-  proportionOverrides?: Partial<BodyProportionSpec>;
   defaultRightProp?: PropType;
   defaultLeftProp?: PropType;
   consistencyNotes: string;

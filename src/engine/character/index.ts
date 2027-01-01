@@ -1,4 +1,3 @@
-export * from './anatomy';
 export * from './rigConfig';
 export * from './skinTones';
 export * from './FacialDecal';

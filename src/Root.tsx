@@ -1,14 +1,5 @@
 import type React from 'react';
 import { Composition } from 'remotion';
-import { HDRCalibrationScene } from './Engine3D/Production/benchmarks/HDRCalibrationScene';
-import {
-  BenchmarkA_HeroAnatomy,
-  BenchmarkB_ExpressionsLighting,
-  BenchmarkC_WardrobeFabrics,
-  BenchmarkD_StyleProfiles,
-  BenchmarkE_EnvironmentAtmosphere,
-  BenchmarkF_MotionPhysics,
-} from './Engine3D/Production/benchmarks/BenchmarkGallery';
 import { computeEpisodeDurationInFrames } from './schema/validate';
 import {
   AnimalShowcase16x9,
@@ -18,15 +9,6 @@ import {
   IntegratedCinematicDemo16x9,
   IntegratedCinematicDemo916,
 } from './scenes/CinematicV4Showcases';
-import {
-  RealismAnatomyComparison16x9,
-  RealismAnimalBiomechanics16x9,
-  RealismIntegratedShowcase16x9,
-  RealismIntegratedShowcase916,
-  RealismInteraction16x9,
-  RealismVehiclePhysics16x9,
-  RealismWalkRun16x9,
-} from './scenes/RealismV5Showcases';
 import {
   AlpineShowcase916,
   CharacterLineup16x9,
@@ -206,118 +188,6 @@ export const RemotionRoot: React.FC = () => {
         id="CinematicRenderingShowcase16x9"
         component={CinematicRenderingShowcase16x9}
         durationInFrames={90}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="RealismAnatomyComparison16x9"
-        component={RealismAnatomyComparison16x9}
-        durationInFrames={90}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="RealismWalkRun16x9"
-        component={RealismWalkRun16x9}
-        durationInFrames={90}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="RealismInteraction16x9"
-        component={RealismInteraction16x9}
-        durationInFrames={90}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="RealismAnimalBiomechanics16x9"
-        component={RealismAnimalBiomechanics16x9}
-        durationInFrames={90}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="RealismVehiclePhysics16x9"
-        component={RealismVehiclePhysics16x9}
-        durationInFrames={90}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="RealismIntegratedShowcase16x9"
-        component={RealismIntegratedShowcase16x9}
-        durationInFrames={120}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="RealismIntegratedShowcase916"
-        component={RealismIntegratedShowcase916}
-        durationInFrames={120}
-        fps={30}
-        width={1080}
-        height={1920}
-      />
-      <Composition
-        id="BenchmarkA-HeroAnatomy"
-        component={BenchmarkA_HeroAnatomy}
-        durationInFrames={60}
-        fps={30}
-        width={1080}
-        height={1920}
-      />
-      <Composition
-        id="BenchmarkB-ExpressionsLighting"
-        component={BenchmarkB_ExpressionsLighting}
-        durationInFrames={60}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="BenchmarkC-WardrobeFabrics"
-        component={BenchmarkC_WardrobeFabrics}
-        durationInFrames={60}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="BenchmarkD-StyleProfiles"
-        component={BenchmarkD_StyleProfiles}
-        durationInFrames={60}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="BenchmarkE-EnvironmentAtmosphere"
-        component={BenchmarkE_EnvironmentAtmosphere}
-        durationInFrames={60}
-        fps={30}
-        width={1080}
-        height={1920}
-      />
-      <Composition
-        id="BenchmarkF-MotionPhysics"
-        component={BenchmarkF_MotionPhysics}
-        durationInFrames={60}
-        fps={30}
-        width={1920}
-        height={1080}
-      />
-      <Composition
-        id="HDRCalibration16x9"
-        component={HDRCalibrationScene}
-        durationInFrames={30}
         fps={30}
         width={1920}
         height={1080}
