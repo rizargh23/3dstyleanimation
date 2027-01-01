@@ -7,6 +7,7 @@ export * from '../../engine/interactions';
 export * from '../../engine/locomotion';
 export * from '../../engine/physics';
 export * from '../../engine/rigging';
+export * from './animation';
 export * from './config/ProjectContext';
 export * from './config/projectConfig';
 export * from './contracts';

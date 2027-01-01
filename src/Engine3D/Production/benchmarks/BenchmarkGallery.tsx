@@ -2,6 +2,7 @@ import type React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BenchmarkAAnatomyScene } from './BenchmarkAAnatomyScene';
 import { BenchmarkBExpressionsScene } from './BenchmarkBExpressionsScene';
+import { BenchmarkFMotionScene } from './BenchmarkFMotionScene';
 import { MaterialLabScene } from './MaterialLabScene';
 
 /**
@@ -72,11 +73,4 @@ export const BenchmarkE_EnvironmentAtmosphere: React.FC = () => (
   />
 );
 
-export const BenchmarkF_MotionPhysics: React.FC = () => (
-  <BenchmarkStub
-    id="Benchmark F"
-    title="Motion & Physics"
-    stageTarget="Stage 6"
-    description="Walk/run strip, foot-lock contact, Verlet/XPBD cloth, CoC DoF, and skinned creature locomotion."
-  />
-);
+export const BenchmarkF_MotionPhysics: React.FC = () => <BenchmarkFMotionScene />;
