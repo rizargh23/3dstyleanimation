@@ -1,0 +1,60 @@
+{
+  "glBackend": "angle",
+  "updatedAt": "2027-01-01T09:07:50.947Z",
+  "entries": [
+    {
+      "id": "BenchmarkA-HeroAnatomy",
+      "frame": 0,
+      "width": 1080,
+      "height": 1920,
+      "bytes": 2256269,
+      "sha256": "b8e02a77680c9e96",
+      "renderMs": 22784
+    },
+    {
+      "id": "BenchmarkB-ExpressionsLighting",
+      "frame": 0,
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2355384,
+      "sha256": "13a2cf88f458c98b",
+      "renderMs": 16846
+    },
+    {
+      "id": "BenchmarkC-WardrobeFabrics",
+      "frame": 0,
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2303711,
+      "sha256": "11dcbc2d8df089ac",
+      "renderMs": 18662
+    },
+    {
+      "id": "BenchmarkD-StyleProfiles",
+      "frame": 15,
+      "width": 1920,
+      "height": 1080,
+      "bytes": 881723,
+      "sha256": "b3b9359ecdc7b499",
+      "renderMs": 19354
+    },
+    {
+      "id": "BenchmarkE-EnvironmentAtmosphere",
+      "frame": 18,
+      "width": 1080,
+      "height": 1920,
+      "bytes": 1845329,
+      "sha256": "480e6538854b180a",
+      "renderMs": 17074
+    },
+    {
+      "id": "BenchmarkF-MotionPhysics",
+      "frame": 24,
+      "width": 1920,
+      "height": 1080,
+      "bytes": 2244173,
+      "sha256": "167e53c39501553a",
+      "renderMs": 16968
+    }
+  ]
+}

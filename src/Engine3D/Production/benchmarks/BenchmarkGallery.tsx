@@ -1,0 +1,64 @@
+import type React from 'react';
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { BenchmarkAAnatomyScene } from './BenchmarkAAnatomyScene';
+import { BenchmarkBExpressionsScene } from './BenchmarkBExpressionsScene';
+import { BenchmarkDStyleProfilesScene } from './BenchmarkDStyleProfilesScene';
+import { BenchmarkEEnvironmentScene } from './BenchmarkEEnvironmentScene';
+import { BenchmarkFMotionScene } from './BenchmarkFMotionScene';
+import { MaterialLabScene } from './MaterialLabScene';
+
+/**
+ * Engine3D V6 — Canonical Benchmark Gallery A–F.
+ */
+const BenchmarkStub: React.FC<{
+  id: string;
+  title: string;
+  stageTarget: string;
+  description: string;
+}> = ({ id, title, stageTarget, description }) => {
+  const frame = useCurrentFrame();
+  const { width, height, fps } = useVideoConfig();
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: '#12161E',
+        color: '#F2F4F7',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: 48,
+      }}
+    >
+      <div style={{ maxWidth: 820, textAlign: 'center' }}>
+        <div
+          style={{
+            fontSize: 18,
+            letterSpacing: '0.18em',
+            textTransform: 'uppercase',
+            color: '#E0B472',
+            marginBottom: 12,
+          }}
+        >
+          Engine3D V6 · {id} · {stageTarget}
+        </div>
+        <h1 style={{ fontSize: 44, margin: '0 0 16px 0', fontWeight: 700 }}>{title}</h1>
+        <p style={{ fontSize: 22, color: '#9EA8B8', lineHeight: 1.5 }}>{description}</p>
+        <div style={{ marginTop: 28, fontSize: 16, color: '#6E7A8D' }}>
+          {width}×{height} · {fps} fps · frame {frame}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const BenchmarkA_HeroAnatomy: React.FC = () => <BenchmarkAAnatomyScene />;
+
+export const BenchmarkB_ExpressionsLighting: React.FC = () => <BenchmarkBExpressionsScene />;
+
+export const BenchmarkC_WardrobeFabrics: React.FC = () => <MaterialLabScene />;
+
+export const BenchmarkD_StyleProfiles: React.FC = () => <BenchmarkDStyleProfilesScene />;
+
+export const BenchmarkE_EnvironmentAtmosphere: React.FC = () => <BenchmarkEEnvironmentScene />;
+
+export const BenchmarkF_MotionPhysics: React.FC = () => <BenchmarkFMotionScene />;
