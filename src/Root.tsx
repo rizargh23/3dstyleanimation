@@ -1,5 +1,6 @@
 import type React from 'react';
 import { Composition } from 'remotion';
+import { HDRCalibrationScene } from './Engine3D/Production/benchmarks/HDRCalibrationScene';
 import {
   BenchmarkA_HeroAnatomy,
   BenchmarkB_ExpressionsLighting,
@@ -266,7 +267,7 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Composition
-        id="BenchmarkA_HeroAnatomy"
+        id="BenchmarkA-HeroAnatomy"
         component={BenchmarkA_HeroAnatomy}
         durationInFrames={60}
         fps={30}
@@ -274,7 +275,7 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Composition
-        id="BenchmarkB_ExpressionsLighting"
+        id="BenchmarkB-ExpressionsLighting"
         component={BenchmarkB_ExpressionsLighting}
         durationInFrames={60}
         fps={30}
@@ -282,7 +283,7 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
       />
       <Composition
-        id="BenchmarkC_WardrobeFabrics"
+        id="BenchmarkC-WardrobeFabrics"
         component={BenchmarkC_WardrobeFabrics}
         durationInFrames={60}
         fps={30}
@@ -290,7 +291,7 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
       />
       <Composition
-        id="BenchmarkD_StyleProfiles"
+        id="BenchmarkD-StyleProfiles"
         component={BenchmarkD_StyleProfiles}
         durationInFrames={60}
         fps={30}
@@ -298,7 +299,7 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
       />
       <Composition
-        id="BenchmarkE_EnvironmentAtmosphere"
+        id="BenchmarkE-EnvironmentAtmosphere"
         component={BenchmarkE_EnvironmentAtmosphere}
         durationInFrames={60}
         fps={30}
@@ -306,9 +307,17 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Composition
-        id="BenchmarkF_MotionPhysics"
+        id="BenchmarkF-MotionPhysics"
         component={BenchmarkF_MotionPhysics}
         durationInFrames={60}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="HDRCalibration16x9"
+        component={HDRCalibrationScene}
+        durationInFrames={30}
         fps={30}
         width={1920}
         height={1080}
