@@ -23,6 +23,7 @@ import { createProceduralIBL } from '../lighting/iblFactory';
 import { resolveDirectionalLightRig } from '../lighting/shadowSystem';
 import { resolveEffectiveGrade, resolveLightingProfile } from '../lightingProfiles';
 import { createLinearGradePass, updateLinearGradePass } from '../post/linearGradePass';
+import { PhysicalDoFPass } from '../post/physicalDofPass';
 import { resolveStyleProfile } from '../styleProfiles';
 import { DeterministicGTAOPass } from './deterministicGtaoPass';
 
@@ -220,6 +221,26 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
       composer.addPass(gtaoPass);
     }
 
+    let dofPass: PhysicalDoFPass | null = null;
+    if (config.dof.enabled && config.dof.maxBokehPx > 0) {
+      dofPass = new PhysicalDoFPass({
+        scene,
+        camera,
+        width: w,
+        height: h,
+        dof: {
+          enabled: true,
+          focalLengthMm: 50,
+          fStop: 3.5,
+          sensorWidthMm: 36,
+          focusDistance: 6,
+          halfRes: config.dof.halfRes,
+          maxBokehPx: config.dof.maxBokehPx,
+        },
+      });
+      composer.addPass(dofPass);
+    }
+
     let bloomPass: UnrealBloomPass | null = null;
     if (config.bloom.enabled) {
       bloomPass = new UnrealBloomPass(
@@ -281,6 +302,7 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
       composer,
       copyPass,
       gtaoPass,
+      dofPass,
       bloomPass,
       gradePass,
       outputPass,
@@ -299,6 +321,9 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
     config.ao.scale,
     config.ao.radius,
     config.ao.intensity,
+    config.dof.enabled,
+    config.dof.maxBokehPx,
+    config.dof.halfRes,
     config.bloom.enabled,
     config.bloom.strength,
     config.bloom.radius,
@@ -311,6 +336,7 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
     set({ frameloop: 'never' });
     return () => {
       resources.gtaoPass?.dispose();
+      resources.dofPass?.dispose();
       resources.bloomPass?.dispose();
       resources.gradePass?.dispose();
       resources.outputPass.dispose();
@@ -333,6 +359,9 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
     }
     if (resources.gtaoPass) {
       resources.gtaoPass.aoIntensity = config.ao.intensity;
+    }
+    if (resources.dofPass) {
+      resources.dofPass.updateConfig(config.dof, camera);
     }
 
     const { w, h, sceneMsaaTarget, composer, actualSamples } = resources;
@@ -373,7 +402,7 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
     composer.render(0);
     // Explicitly tie execution to Remotion frame counter
     void frame;
-  }, [gl, scene, camera, frame, resources, config.toneMapping, config.exposure, config.ao.intensity, grade]);
+  }, [gl, scene, camera, frame, resources, config.toneMapping, config.exposure, config.ao.intensity, config.dof, grade]);
 
   return null;
 };
@@ -386,6 +415,7 @@ export interface V6LightingRigProps {
   fogEnabled?: boolean;
   fogDensityScale?: number;
   gradeOverride?: Partial<LinearGradeConfig>;
+  dofOverride?: Partial<RenderPipelineConfig['dof']>;
   children?: React.ReactNode;
 }
 
@@ -401,6 +431,7 @@ export const V6LightingRig: React.FC<V6LightingRigProps> = ({
   fogEnabled = true,
   fogDensityScale = 0.35,
   gradeOverride,
+  dofOverride,
   children,
 }) => {
   const { gl, scene } = useThree();
@@ -416,16 +447,20 @@ export const V6LightingRig: React.FC<V6LightingRigProps> = ({
     [styleProfile, lightingProfile, gradeOverride]
   );
 
-  const pipelineConfig = useMemo(
-    () =>
-      resolveRenderPipelineConfig({
-        tier,
-        renderMode,
-        styleProfile,
-        lightingProfile,
-      }),
-    [tier, renderMode, styleProfile, lightingProfile]
-  );
+  const pipelineConfig = useMemo(() => {
+    const base = resolveRenderPipelineConfig({
+      tier,
+      renderMode,
+      styleProfile,
+      lightingProfile,
+    });
+    return dofOverride
+      ? {
+          ...base,
+          dof: { ...base.dof, ...dofOverride },
+        }
+      : base;
+  }, [tier, renderMode, styleProfile, lightingProfile, dofOverride]);
 
   const rig = useMemo(() => resolveDirectionalLightRig(lightingProfile), [lightingProfile]);
 

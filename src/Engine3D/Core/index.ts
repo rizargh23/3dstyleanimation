@@ -8,6 +8,7 @@ export * from '../../engine/locomotion';
 export * from '../../engine/physics';
 export * from '../../engine/rigging';
 export * from './animation';
+export * from './camera';
 export * from './config/ProjectContext';
 export * from './config/projectConfig';
 export * from './contracts';
