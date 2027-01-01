@@ -1,24 +1,14 @@
 import { ThreeCanvas } from '@remotion/three';
 import { useThree } from '@react-three/fiber';
 import type React from 'react';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as THREE from 'three';
-
-const CameraAim: React.FC<{ position: [number, number, number]; target: [number, number, number] }> = ({
-  position,
-  target,
-}) => {
-  const { camera } = useThree();
-  useLayoutEffect(() => {
-    camera.position.set(position[0], position[1], position[2]);
-    camera.lookAt(target[0], target[1], target[2]);
-    camera.updateMatrixWorld(true);
-  }, [camera, position, target]);
-  return null;
-};
 import { V6LightingRig } from '../../ArtDirection/pipeline/renderPipeline';
+import { resolveAnatomyV6 } from '../../Characters/anatomyV6';
 import { CharacterV6 } from '../../Characters/CharacterV6';
+import { evaluateEmotionalPerformance } from '../../Characters/facial/emotionalPerformance';
+import { HeadV6 } from '../../Characters/facial/HeadV6';
 import type { CharacterSpec } from '../../Core/contracts/characterSpec';
 
 const MALE_SPEC: CharacterSpec = {
@@ -71,18 +61,78 @@ const FEMALE_SPEC: CharacterSpec = {
   garmentLayers: [{ id: 'coat', slot: 'outer', bodyMaskRegions: ['torso-upper', 'torso-lower'] }],
 };
 
+const CameraAim: React.FC<{ position: [number, number, number]; target: [number, number, number] }> = ({
+  position,
+  target,
+}) => {
+  const { camera } = useThree();
+  useLayoutEffect(() => {
+    camera.position.set(position[0], position[1], position[2]);
+    camera.lookAt(target[0], target[1], target[2]);
+    camera.updateMatrixWorld(true);
+  }, [camera, position, target]);
+  return null;
+};
+
 /**
  * Benchmark A — Hero Anatomy (`1080×1920`, Portrait).
  * Showcases ANSUR II exact-sum proportions, sloped shoulders, conformed Charlie-sheen garments,
- * Penner skin SSS, organic hands/feet, and 3-angle turnaround silhouettes.
+ * Penner skin SSS, hybrid 3D heads with refractive eyes, organic hands/feet, and 3-angle turnaround.
  */
 export const BenchmarkAAnatomyScene: React.FC<{
   maleHeadNode?: React.ReactNode;
   femaleHeadNode?: React.ReactNode;
 }> = ({ maleHeadNode, femaleHeadNode }) => {
   const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
+  const { width, height, fps } = useVideoConfig();
+  const timeSec = frame / fps;
   const turn = Math.sin(frame * 0.025) * 0.18;
+
+  const maleAnatomy = useMemo(
+    () => resolveAnatomyV6(MALE_SPEC.body, MALE_SPEC.face.asymmetrySeed, MALE_SPEC.face.asymmetryStrength),
+    []
+  );
+  const femaleAnatomy = useMemo(
+    () => resolveAnatomyV6(FEMALE_SPEC.body, FEMALE_SPEC.face.asymmetrySeed, FEMALE_SPEC.face.asymmetryStrength),
+    []
+  );
+  const malePerf = useMemo(() => evaluateEmotionalPerformance('determined', 0.45, timeSec, 'bench-a-male'), [timeSec]);
+  const femalePerf = useMemo(() => evaluateEmotionalPerformance('happy', 0.4, timeSec, 'bench-a-female'), [timeSec]);
+  const backPerf = useMemo(() => evaluateEmotionalPerformance('neutral', 0.5, timeSec, 'bench-a-back'), [timeSec]);
+
+  const resolvedMaleHead = maleHeadNode ?? (
+    <HeadV6
+      anatomy={maleAnatomy}
+      mode="hybrid-3d"
+      skinColor="#D09978"
+      hairColor="#241913"
+      irisColor="#4A3626"
+      pose={malePerf.face}
+      idSeed="bench-a-male"
+    />
+  );
+  const resolvedFemaleHead = femaleHeadNode ?? (
+    <HeadV6
+      anatomy={femaleAnatomy}
+      mode="hybrid-3d"
+      skinColor="#BA8362"
+      hairColor="#1E1714"
+      irisColor="#3D2B1F"
+      pose={femalePerf.face}
+      idSeed="bench-a-female"
+    />
+  );
+  const resolvedBackHead = maleHeadNode ?? (
+    <HeadV6
+      anatomy={maleAnatomy}
+      mode="hybrid-3d"
+      skinColor="#9E6B4F"
+      hairColor="#1B1613"
+      irisColor="#36261B"
+      pose={backPerf.face}
+      idSeed="bench-a-back"
+    />
+  );
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#161A22' }}>
@@ -96,9 +146,9 @@ export const BenchmarkAAnatomyScene: React.FC<{
           toneMappingExposure: 1.0,
           powerPreference: 'high-performance',
         }}
-        camera={{ fov: 36, position: [0, 1.05, 5.4], near: 0.1, far: 80 }}
+        camera={{ fov: 36, position: [0, 1.08, 6.1], near: 0.1, far: 80 }}
       >
-        <CameraAim position={[0, 1.05, 5.4]} target={[0, 0.9, 0]} />
+        <CameraAim position={[0, 1.08, 6.1]} target={[0, 0.9, 0]} />
         <V6LightingRig
           lightingProfileId="golden-hour"
           styleProfileId="expressive-cinematic-realism"
@@ -126,7 +176,7 @@ export const BenchmarkAAnatomyScene: React.FC<{
             collarColor="#7A342B"
             trouserColor="#26282E"
             bootColor="#3D291E"
-            headNode={maleHeadNode}
+            headNode={resolvedMaleHead}
           />
           <CharacterV6
             spec={FEMALE_SPEC}
@@ -138,7 +188,7 @@ export const BenchmarkAAnatomyScene: React.FC<{
             trouserColor="#25262B"
             bootColor="#3A251B"
             hemLengthFactor={0.72}
-            headNode={femaleHeadNode}
+            headNode={resolvedFemaleHead}
           />
           <CharacterV6
             spec={MALE_SPEC}
@@ -149,7 +199,7 @@ export const BenchmarkAAnatomyScene: React.FC<{
             collarColor="#8A6E4B"
             trouserColor="#272726"
             bootColor="#2E2019"
-            headNode={maleHeadNode}
+            headNode={resolvedBackHead}
           />
         </V6LightingRig>
       </ThreeCanvas>

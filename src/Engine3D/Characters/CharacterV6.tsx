@@ -161,7 +161,7 @@ export const CharacterV6: React.FC<CharacterV6Props> = ({
     anatomy.pelvisHeight * 0.5 +
     anatomy.torsoLength +
     anatomy.neckLength +
-    anatomy.headHeight * 0.48;
+    anatomy.headHeight * 0.42;
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>

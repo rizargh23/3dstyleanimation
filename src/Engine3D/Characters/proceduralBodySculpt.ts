@@ -260,8 +260,9 @@ export function createAnatomicalBodyGeometry(
     const wristY = elbowY - spec.forearmLength;
 
     const armRings: SculptRing[] = [
-      { cx: sx * 0.92, cy: shoulderY + 0.022, cz: -0.004, rx: armR * 1.18, rz: armR * 1.24, weights: [[clavBone, 0.55], [upperBone, 0.45]] },
-      { cx: sx * 1.0, cy: shoulderY - spec.upperArmLength * 0.18, cz: 0, rx: armR * 1.22, rz: armR * 1.26, weights: [[upperBone, 0.8], [clavBone, 0.2]] },
+      { cx: sx * 0.7, cy: shoulderY + 0.012, cz: -0.008, rx: armR * 0.52, rz: armR * 0.58, weights: [[clavBone, 0.85], [upperBone, 0.15]] },
+      { cx: sx * 0.89, cy: shoulderY - 0.012, cz: -0.004, rx: armR * 1.04, rz: armR * 1.12, weights: [[clavBone, 0.55], [upperBone, 0.45]] },
+      { cx: sx * 0.99, cy: shoulderY - spec.upperArmLength * 0.18, cz: 0, rx: armR * 1.16, rz: armR * 1.2, weights: [[upperBone, 0.8], [clavBone, 0.2]] },
       { cx: sx * 1.03, cy: shoulderY - spec.upperArmLength * 0.48, cz: 0.004, rx: armR * 1.04, rz: armR * 1.1, weights: [[upperBone, 0.45], [upperTwist, 0.55]] },
       { cx: sx * 1.04, cy: shoulderY - spec.upperArmLength * 0.78, cz: 0.002, rx: armR * 0.94, rz: armR * 0.96, weights: [[upperTwist, 0.7], [foreBone, 0.3]] },
       { cx: sx * 1.04, cy: elbowY, cz: -0.006, rx: armR * 0.86, rz: armR * 0.9, weights: [[upperTwist, 0.3], [foreBone, 0.7]] },

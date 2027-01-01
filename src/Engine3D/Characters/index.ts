@@ -3,6 +3,7 @@ export * from './anatomyV6';
 export * from './baseMeshLoader';
 export * from './CharacterV6';
 export * from './dualQuatSkinning';
+export * from './facial';
 export * from './garmentLayers';
 export * from './proceduralBodySculpt';
 export * from './psdRbf';

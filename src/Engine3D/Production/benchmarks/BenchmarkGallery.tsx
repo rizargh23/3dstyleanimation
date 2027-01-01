@@ -1,6 +1,7 @@
 import type React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BenchmarkAAnatomyScene } from './BenchmarkAAnatomyScene';
+import { BenchmarkBExpressionsScene } from './BenchmarkBExpressionsScene';
 import { MaterialLabScene } from './MaterialLabScene';
 
 /**
@@ -49,14 +50,7 @@ const BenchmarkStub: React.FC<{
 
 export const BenchmarkA_HeroAnatomy: React.FC = () => <BenchmarkAAnatomyScene />;
 
-export const BenchmarkB_ExpressionsLighting: React.FC = () => (
-  <BenchmarkStub
-    id="Benchmark B"
-    title="Expressions & Lighting"
-    stageTarget="Stage 5"
-    description="Six-expression grid, JALI lip-sync, eye parallax/catchlights, lid wrap, wrinkles, and AgX roll-off."
-  />
-);
+export const BenchmarkB_ExpressionsLighting: React.FC = () => <BenchmarkBExpressionsScene />;
 
 export const BenchmarkC_WardrobeFabrics: React.FC = () => <MaterialLabScene />;
 
