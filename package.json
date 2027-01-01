@@ -1,6 +1,6 @@
 {
   "name": "3dstyleanimation",
-  "version": "5.0.0",
+  "version": "6.0.0-alpha.1",
   "private": false,
   "main": "./src/lib.ts",
   "types": "./src/lib.ts",
@@ -9,6 +9,41 @@
       "types": "./src/lib.ts",
       "import": "./src/lib.ts",
       "default": "./src/lib.ts"
+    },
+    "./core": {
+      "types": "./src/Engine3D/Core/index.ts",
+      "import": "./src/Engine3D/Core/index.ts",
+      "default": "./src/Engine3D/Core/index.ts"
+    },
+    "./characters": {
+      "types": "./src/Engine3D/Characters/index.ts",
+      "import": "./src/Engine3D/Characters/index.ts",
+      "default": "./src/Engine3D/Characters/index.ts"
+    },
+    "./assets": {
+      "types": "./src/Engine3D/Assets/index.ts",
+      "import": "./src/Engine3D/Assets/index.ts",
+      "default": "./src/Engine3D/Assets/index.ts"
+    },
+    "./art-direction": {
+      "types": "./src/Engine3D/ArtDirection/index.ts",
+      "import": "./src/Engine3D/ArtDirection/index.ts",
+      "default": "./src/Engine3D/ArtDirection/index.ts"
+    },
+    "./production": {
+      "types": "./src/Engine3D/Production/index.ts",
+      "import": "./src/Engine3D/Production/index.ts",
+      "default": "./src/Engine3D/Production/index.ts"
+    },
+    "./projects/before-the-dawn": {
+      "types": "./src/Projects/BeforeTheDawn/index.ts",
+      "import": "./src/Projects/BeforeTheDawn/index.ts",
+      "default": "./src/Projects/BeforeTheDawn/index.ts"
+    },
+    "./compat/v5": {
+      "types": "./src/compat/v5.ts",
+      "import": "./src/compat/v5.ts",
+      "default": "./src/compat/v5.ts"
     }
   },
   "description": "Stylized Cel-Shaded 3D Diorama & Hard-Surface Technology History Engine built on Remotion + Three.js (@remotion/three) for 9:16 vertical short-form & 16:9 documentaries",

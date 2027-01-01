@@ -1,5 +1,13 @@
 import type React from 'react';
 import { Composition } from 'remotion';
+import {
+  BenchmarkA_HeroAnatomy,
+  BenchmarkB_ExpressionsLighting,
+  BenchmarkC_WardrobeFabrics,
+  BenchmarkD_StyleProfiles,
+  BenchmarkE_EnvironmentAtmosphere,
+  BenchmarkF_MotionPhysics,
+} from './Engine3D/Production/benchmarks/BenchmarkGallery';
 import { computeEpisodeDurationInFrames } from './schema/validate';
 import {
   AnimalShowcase16x9,
@@ -256,6 +264,54 @@ export const RemotionRoot: React.FC = () => {
         fps={30}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="BenchmarkA_HeroAnatomy"
+        component={BenchmarkA_HeroAnatomy}
+        durationInFrames={60}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="BenchmarkB_ExpressionsLighting"
+        component={BenchmarkB_ExpressionsLighting}
+        durationInFrames={60}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="BenchmarkC_WardrobeFabrics"
+        component={BenchmarkC_WardrobeFabrics}
+        durationInFrames={60}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="BenchmarkD_StyleProfiles"
+        component={BenchmarkD_StyleProfiles}
+        durationInFrames={60}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="BenchmarkE_EnvironmentAtmosphere"
+        component={BenchmarkE_EnvironmentAtmosphere}
+        durationInFrames={60}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="BenchmarkF_MotionPhysics"
+        component={BenchmarkF_MotionPhysics}
+        durationInFrames={60}
+        fps={30}
+        width={1920}
+        height={1080}
       />
     </>
   );
