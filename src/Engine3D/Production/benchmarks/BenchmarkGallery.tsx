@@ -2,6 +2,7 @@ import type React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BenchmarkAAnatomyScene } from './BenchmarkAAnatomyScene';
 import { BenchmarkBExpressionsScene } from './BenchmarkBExpressionsScene';
+import { BenchmarkDStyleProfilesScene } from './BenchmarkDStyleProfilesScene';
 import { BenchmarkEEnvironmentScene } from './BenchmarkEEnvironmentScene';
 import { BenchmarkFMotionScene } from './BenchmarkFMotionScene';
 import { MaterialLabScene } from './MaterialLabScene';
@@ -56,14 +57,7 @@ export const BenchmarkB_ExpressionsLighting: React.FC = () => <BenchmarkBExpress
 
 export const BenchmarkC_WardrobeFabrics: React.FC = () => <MaterialLabScene />;
 
-export const BenchmarkD_StyleProfiles: React.FC = () => (
-  <BenchmarkStub
-    id="Benchmark D"
-    title="10 Universal Style Profiles"
-    stageTarget="Stage 9"
-    description="Same scene rendered across ECR, Stylized Realism, Anime Cinematic, Painterly, and Graphic/Comic."
-  />
-);
+export const BenchmarkD_StyleProfiles: React.FC = () => <BenchmarkDStyleProfilesScene />;
 
 export const BenchmarkE_EnvironmentAtmosphere: React.FC = () => <BenchmarkEEnvironmentScene />;
 

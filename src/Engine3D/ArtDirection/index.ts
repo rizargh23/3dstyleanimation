@@ -5,4 +5,6 @@ export * from './materials';
 export * from './pipeline/deterministicGtaoPass';
 export * from './pipeline/renderPipeline';
 export * from './post/linearGradePass';
+export * from './post/nprStylePass';
+export * from './styleLightingMatrix';
 export * from './styleProfiles';

@@ -23,6 +23,11 @@ import { createProceduralIBL } from '../lighting/iblFactory';
 import { resolveDirectionalLightRig } from '../lighting/shadowSystem';
 import { resolveEffectiveGrade, resolveLightingProfile } from '../lightingProfiles';
 import { createLinearGradePass, updateLinearGradePass } from '../post/linearGradePass';
+import {
+  createNprStylePass,
+  needsNprStylePass,
+  updateNprStylePass,
+} from '../post/nprStylePass';
 import { PhysicalDoFPass } from '../post/physicalDofPass';
 import { resolveStyleProfile } from '../styleProfiles';
 import { DeterministicGTAOPass } from './deterministicGtaoPass';
@@ -269,6 +274,8 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
       composer.addPass(gradePass);
     }
 
+    const activeStyle = resolveStyleProfile(config.styleProfile);
+    const hasNpr = needsNprStylePass(activeStyle);
     const wantsSmaa =
       config.antiAliasing === 'smaa' ||
       config.antiAliasing === 'msaa4+smaa' ||
@@ -277,8 +284,15 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
     const hasPostAA = wantsSmaa || wantsFxaa;
 
     const outputPass = new OutputPass();
-    outputPass.renderToScreen = !hasPostAA;
+    outputPass.renderToScreen = !hasNpr && !hasPostAA;
     composer.addPass(outputPass);
+
+    let nprPass: ShaderPass | null = null;
+    if (hasNpr) {
+      nprPass = createNprStylePass(activeStyle, w, h);
+      nprPass.renderToScreen = !hasPostAA;
+      composer.addPass(nprPass);
+    }
 
     let aaPass: SMAAPass | ShaderPass | null = null;
     if (wantsSmaa) {
@@ -306,6 +320,7 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
       bloomPass,
       gradePass,
       outputPass,
+      nprPass,
       aaPass,
     };
   }, [
@@ -314,6 +329,7 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
     camera,
     size.width,
     size.height,
+    config.styleProfile,
     config.hdrBuffer,
     config.antiAliasing,
     config.ao.enabled,
@@ -332,24 +348,34 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
   ]);
 
   useEffect(() => {
-    // Prevent R3F from performing a second default render pass over our composer output
-    set({ frameloop: 'never' });
     return () => {
       resources.gtaoPass?.dispose();
       resources.dofPass?.dispose();
       resources.bloomPass?.dispose();
       resources.gradePass?.dispose();
       resources.outputPass.dispose();
+      resources.nprPass?.material.dispose();
+      resources.nprPass?.dispose();
       resources.aaPass?.dispose();
       resources.copyPass.dispose();
       resources.composer.dispose();
       resources.sceneMsaaTarget.dispose();
       resources.composerTarget.dispose();
     };
-  }, [resources, set]);
+  }, [resources]);
 
   useLayoutEffect(() => {
-    // Keep gl.toneMapping synchronized so OutputPass compiles the matching define (`DL-02`)
+    // Prevent R3F from performing a second default render pass over our composer output
+    set({ frameloop: 'never' });
+    gl.toneMapping = toneMappingModeToThree(config.toneMapping);
+    gl.toneMappingExposure = config.exposure;
+    gl.outputColorSpace = THREE.SRGBColorSpace;
+  }, [gl, set, config.toneMapping, config.exposure]);
+
+  // Runs strictly AFTER @remotion/three's ManualFrameRenderer effect (first sibling child),
+  // guaranteeing GTAO -> PhysicalDoF -> Bloom -> LinearGrade -> OutputPass -> NPR -> LDR AA
+  // is the final image painted to the canvas before Remotion captures the frame.
+  useEffect(() => {
     gl.toneMapping = toneMappingModeToThree(config.toneMapping);
     gl.toneMappingExposure = config.exposure;
     gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -362,6 +388,14 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
     }
     if (resources.dofPass) {
       resources.dofPass.updateConfig(config.dof, camera);
+    }
+    if (resources.nprPass) {
+      updateNprStylePass(
+        resources.nprPass,
+        resolveStyleProfile(config.styleProfile),
+        resources.w,
+        resources.h
+      );
     }
 
     const { w, h, sceneMsaaTarget, composer, actualSamples } = resources;
@@ -386,7 +420,6 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
         webgl.bindFramebuffer(webgl.READ_FRAMEBUFFER, null);
         webgl.bindFramebuffer(webgl.DRAW_FRAMEBUFFER, null);
       } else {
-        // Safe fallback if framebuffer handle unavailable
         gl.setRenderTarget(composer.readBuffer);
         gl.clear();
         gl.render(scene, camera);
@@ -398,11 +431,11 @@ export const RenderPipeline: React.FC<RenderPipelineProps> = ({ config, grade })
     }
 
     gl.setRenderTarget(null);
-    // 2. Run post-processing passes deterministically (GTAO -> Bloom -> LinearGrade -> Output -> LDR AA)
+    // 2. Run post-processing passes deterministically (GTAO -> DoF -> Bloom -> LinearGrade -> Output -> NPR -> LDR AA)
     composer.render(0);
     // Explicitly tie execution to Remotion frame counter
     void frame;
-  }, [gl, scene, camera, frame, resources, config.toneMapping, config.exposure, config.ao.intensity, config.dof, grade]);
+  }, [gl, scene, camera, frame, resources, config.styleProfile, config.toneMapping, config.exposure, config.ao.intensity, config.dof, grade]);
 
   return null;
 };
