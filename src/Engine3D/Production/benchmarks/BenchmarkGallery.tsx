@@ -2,6 +2,7 @@ import type React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BenchmarkAAnatomyScene } from './BenchmarkAAnatomyScene';
 import { BenchmarkBExpressionsScene } from './BenchmarkBExpressionsScene';
+import { BenchmarkEEnvironmentScene } from './BenchmarkEEnvironmentScene';
 import { BenchmarkFMotionScene } from './BenchmarkFMotionScene';
 import { MaterialLabScene } from './MaterialLabScene';
 
@@ -64,13 +65,6 @@ export const BenchmarkD_StyleProfiles: React.FC = () => (
   />
 );
 
-export const BenchmarkE_EnvironmentAtmosphere: React.FC = () => (
-  <BenchmarkStub
-    id="Benchmark E"
-    title="Environment & Atmosphere"
-    stageTarget="Stage 8"
-    description="Biplanar terrain, instanced scatter, wind, water, god rays, linear HDR bloom, and GTAO."
-  />
-);
+export const BenchmarkE_EnvironmentAtmosphere: React.FC = () => <BenchmarkEEnvironmentScene />;
 
 export const BenchmarkF_MotionPhysics: React.FC = () => <BenchmarkFMotionScene />;

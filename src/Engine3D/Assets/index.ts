@@ -7,3 +7,4 @@ export * from '../../engine/props';
 export * from '../../engine/tech';
 export * from '../../engine/vehicles';
 export * from '../../engine/vfx';
+export * from './v6';
