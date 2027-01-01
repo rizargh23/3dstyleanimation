@@ -1,3 +1,32 @@
+# Engine3D — Milestone Progress Log
+
+## V6.0.0 — Universal Cinematic 3D Animation Engine
+
+**Branch:** `feat/engine3d-v6-universal-cinematic`  
+**Base:** `main` (`0a74ebe`, PR #2 Engine v5.0.0 merged)  
+**Target:** Pull Request ready for human review (no direct push/merge to `main`).
+
+| Stage | Scope | Status |
+| :--- | :--- | :---: |
+| Stage 0 | Deep Research, Feasibility Matrix, Gap Analysis & Redesign Proposal | Done (`2d48976`) |
+| Stage 1 | Universal Architecture, Frozen Contracts, `ShaderPatchPipeline`, `ProjectConfig` & Decoupling | Done (`19ee219`) |
+| Stage 2 | Linear HDR `RenderPipeline`, MSAA Resolve, `DeterministicGTAOPass`, `PMREM` IBL & `LinearGradePass` | Done (`306aba7`) |
+| Stage 3 | Unified `MaterialProfile`, 128² Penner SSS LUT, Kajiya-Kay Hair, ORM+Height & Material Lab | Done (`fda9780`) |
+| Stage 4 | ANSUR II Anatomy, 73-Bone Rig, Swing-Twist, DQS/RBF, Conformed Wardrobe & Benchmark A | Done (`3cfe8c8`) |
+| Stage 5 | Hybrid 3D `HeadV6`, ARKit-52 FACS (17 Emotions), JALI (EN+ID), Refractive Eyes & Benchmark B | Done (`65906c1`) |
+| Stage 6 | `AnimationStack`, Winter Gait, `<2 mm` Foot-Lock, Bollo Inertialization, Verlet/XPBD & Benchmark F | Done (`a5f39c9`) |
+| Stage 7 | Camera Grammar (4 Sensors, 10 Presets, `1/f` Handheld, Continuity) & `PhysicalDoFPass` | Done (`93355bc`) |
+| Stage 8 | `SkinnedCreatureRig`, 4-Layer Biplanar Terrain, `BatchedMesh` Wind Scatter, Ackermann & Benchmark E | Done (`cd5c682`) |
+| Stage 9 | 10×10 Style × Lighting Matrix, NPR Post-Pass, `ManualFrameRenderer` Sync Fix & Benchmark D | Done (`1bb61a0`) |
+| Stage 10 | Offline `KTX2`, Chunked Render Runner, Zero-Dep PNG/SSIM Regression, Baselines & Previews | Done |
+| Stage 11 | `6.0.0` Release Docs, Migration Guide, V6 Skill, `engine-3d/` Mirror Sync & PR | Done |
+
+### Measured V6.0.0 Verification Metrics
+- **Static & Unit Checks:** `0` TypeScript errors (`tsc --noEmit`), `0` Biome lint errors (`269` files), **`21/21` Vitest suites (`130/130` tests passing)**, `0` forbidden executable `useFrame` / `Math.random` calls, `0` client coupling leaks inside `src/Engine3D/`.
+- **Visual Regression (`--gl=angle`):** **6/6 Benchmarks PASS** (`diff = 0.000%`, `SSIM = 1.0000`) promoted under `tests/visual-baselines/angle/`; steady-state CLI still renders `16.8–22.8 s` incl. Chromium boot.
+
+---
+
 # Engine3D v4.0.0 — Milestone Progress Log
 
 **Branch:** `feat/engine3d-v4-cinematic-ecosystem`  
