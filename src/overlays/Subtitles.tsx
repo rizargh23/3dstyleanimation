@@ -1,6 +1,5 @@
 import type React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { useOptionalProjectConfig } from '../Engine3D/Core/config/ProjectContext';
 import {
   BTD_COLORS,
   BTD_SUBTITLE_DEFAULTS,
@@ -64,8 +63,6 @@ export const Subtitles: React.FC<{
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const safe = useSafeArea();
-  const projectConfig = useOptionalProjectConfig();
-  const overlayTokens = projectConfig?.overlayTokens;
 
   const active = chunks.find((c) => sceneTimeSec >= c.startSec && sceneTimeSec < c.endSec);
   if (!active) return null;
@@ -99,20 +96,11 @@ export const Subtitles: React.FC<{
 
   const s = safe.scale;
   const highlightColor =
-    theme?.subtitleHighlightColor ??
-    theme?.accentColor ??
-    overlayTokens?.accentColor ??
-    BTD_SUBTITLE_DEFAULTS.highlightColor;
+    theme?.subtitleHighlightColor ?? theme?.accentColor ?? BTD_SUBTITLE_DEFAULTS.highlightColor;
   const badgeAccent = active.badgeAccentColor ?? highlightColor;
-  const textColor =
-    theme?.subtitleTextColor ?? overlayTokens?.textColor ?? BTD_SUBTITLE_DEFAULTS.textColor;
-  const backdropColor =
-    theme?.subtitleBackdropColor ??
-    overlayTokens?.backdropColor ??
-    BTD_SUBTITLE_DEFAULTS.backdropColor;
-  const strokeColor = overlayTokens?.strokeColor ?? BTD_SUBTITLE_DEFAULTS.strokeColor;
-  const badgeFontFamily = overlayTokens?.displayFont ?? BTD_SUBTITLE_DEFAULTS.badgeFontFamily;
-  const badgeTextColor = overlayTokens?.badgeTextColor ?? BTD_COLORS.deepFajrIndigo;
+  const textColor = theme?.subtitleTextColor ?? BTD_SUBTITLE_DEFAULTS.textColor;
+  const backdropColor = theme?.subtitleBackdropColor ?? BTD_SUBTITLE_DEFAULTS.backdropColor;
+  const strokeColor = BTD_SUBTITLE_DEFAULTS.strokeColor;
 
   const scrimOpacity =
     style === 'subdued-karaoke' || style === 'editorial-serif' ? 0.78 : 0.56;
@@ -128,12 +116,12 @@ export const Subtitles: React.FC<{
             padding: `${Math.round(5 * s)}px ${Math.round(15 * s)}px`,
             backgroundColor: badgeAccent,
             borderRadius: Math.round(BTD_SUBTITLE_DEFAULTS.badgeRadiusPx * s),
-            fontFamily: badgeFontFamily,
+            fontFamily: BTD_SUBTITLE_DEFAULTS.badgeFontFamily,
             fontSize: Math.round(20 * s),
             fontWeight: 800,
             letterSpacing: '0.14em',
             textTransform: 'uppercase',
-            color: badgeTextColor,
+            color: BTD_COLORS.deepFajrIndigo,
             boxShadow: '0 6px 18px rgba(8, 12, 22, 0.52)',
           }}
         >

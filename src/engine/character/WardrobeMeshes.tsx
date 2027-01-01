@@ -11,7 +11,6 @@ import {
   OutlinedSphere,
 } from '../core/materials';
 import type { SurfaceTextureKind } from '../core/textures';
-import { type BodyProportionSpec, computeWardrobeFitScale } from './anatomy';
 
 const NO_DEFAULT_CAPE_STYLES = new Set<OutfitStyleId>([
   'alpine-parka',
@@ -177,11 +176,12 @@ export interface TorsoOutfitMeshProps {
   style: OutfitStyleId;
   character: CharacterReference3D;
   shoulderW: number;
-  /** v5.0 Optional anatomical proportion spec for fitted silhouette scaling */
-  anatomy?: BodyProportionSpec;
 }
 
-const TorsoOutfitMeshInner: React.FC<Omit<TorsoOutfitMeshProps, 'anatomy'>> = ({
+/**
+ * Crisp cel-shaded upper-body silhouette for all 11 theme-authentic `OutfitStyleId`s.
+ */
+export const TorsoOutfitMesh: React.FC<TorsoOutfitMeshProps> = ({
   style,
   character,
   shoulderW,
@@ -949,27 +949,16 @@ const TorsoOutfitMeshInner: React.FC<Omit<TorsoOutfitMeshProps, 'anatomy'>> = ({
   }
 };
 
-export const TorsoOutfitMesh: React.FC<TorsoOutfitMeshProps> = ({ anatomy, ...props }) => {
-  if (!anatomy || anatomy.profile === 'stylized-v3') {
-    return <TorsoOutfitMeshInner {...props} />;
-  }
-  const { torsoScale } = computeWardrobeFitScale(anatomy);
-  return (
-    <group scale={torsoScale}>
-      <TorsoOutfitMeshInner {...props} />
-    </group>
-  );
-};
-
 export interface PelvisOutfitMeshProps {
   style: OutfitStyleId;
   character: CharacterReference3D;
   shoulderW: number;
-  /** v5.0 Optional anatomical proportion spec for fitted pelvis scaling */
-  anatomy?: BodyProportionSpec;
 }
 
-const PelvisOutfitMeshInner: React.FC<Omit<PelvisOutfitMeshProps, 'anatomy'>> = ({
+/**
+ * Theme-authentic lower-waist / pelvis garment base for all 11 `OutfitStyleId`s.
+ */
+export const PelvisOutfitMesh: React.FC<PelvisOutfitMeshProps> = ({
   style,
   character,
   shoulderW,
@@ -1189,29 +1178,19 @@ const PelvisOutfitMeshInner: React.FC<Omit<PelvisOutfitMeshProps, 'anatomy'>> = 
   }
 };
 
-export const PelvisOutfitMesh: React.FC<PelvisOutfitMeshProps> = ({ anatomy, ...props }) => {
-  if (!anatomy || anatomy.profile === 'stylized-v3') {
-    return <PelvisOutfitMeshInner {...props} />;
-  }
-  const { pelvisScale } = computeWardrobeFitScale(anatomy);
-  return (
-    <group scale={pelvisScale}>
-      <PelvisOutfitMeshInner {...props} />
-    </group>
-  );
-};
-
 export interface BackAccessoryMeshProps {
   type: BackAccessoryType;
   character: CharacterReference3D;
   shoulderW: number;
   cloakSway: number;
   cloakLowerSway: number;
-  /** v5.0 Optional anatomical proportion spec for fitted back pack/cape scaling */
-  anatomy?: BodyProportionSpec;
 }
 
-const BackAccessoryMeshInner: React.FC<Omit<BackAccessoryMeshProps, 'anatomy'>> = ({
+/**
+ * Modular cel-shaded back attachments:
+ * `'cloak-draped'`, `'expedition-pack'`, `'oxygen-tank'`, `'backpack'`, `'quiver'`, `'radio-pack'`.
+ */
+export const BackAccessoryMesh: React.FC<BackAccessoryMeshProps> = ({
   type,
   character,
   shoulderW,
@@ -1506,20 +1485,4 @@ const BackAccessoryMeshInner: React.FC<Omit<BackAccessoryMeshProps, 'anatomy'>> 
     default:
       return null;
   }
-};
-
-/**
- * Modular cel-shaded back attachments:
- * `'cloak-draped'`, `'expedition-pack'`, `'oxygen-tank'`, `'backpack'`, `'quiver'`, `'radio-pack'`.
- */
-export const BackAccessoryMesh: React.FC<BackAccessoryMeshProps> = ({ anatomy, ...props }) => {
-  if (!anatomy || anatomy.profile === 'stylized-v3') {
-    return <BackAccessoryMeshInner {...props} />;
-  }
-  const { backScale } = computeWardrobeFitScale(anatomy);
-  return (
-    <group scale={backScale}>
-      <BackAccessoryMeshInner {...props} />
-    </group>
-  );
 };

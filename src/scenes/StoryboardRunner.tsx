@@ -6,8 +6,6 @@ import { AnimalHerdInstanced } from '../engine/animals/AnimalHerdInstanced';
 import { ArticulatedAnimal } from '../engine/animals/ArticulatedAnimal';
 import { HistoricalArchitecture } from '../engine/architecture/HistoricalArchitecture';
 import { CharacterRig } from '../engine/character/CharacterRig';
-import { ProjectProvider } from '../Engine3D/Core/config/ProjectContext';
-import type { ProjectConfig } from '../Engine3D/Core/contracts/projectConfig';
 import {
   BTD_COLORS,
   BTD_FONTS,
@@ -128,8 +126,6 @@ export interface SceneExtraRenderContext {
 
 export interface StoryboardRunnerProps {
   episode: EpisodeStoryboard3D;
-  /** Optional V6 universal project config driving neutral or custom brand/overlay tokens. */
-  projectConfig?: ProjectConfig;
   /**
    * Optional plugin hook rendered inside each 3D scene's `<LightingRig>`, allowing individual
    * episodes to inject custom era-specific 3D sets, props, or animated elements without
@@ -920,7 +916,6 @@ const StoryboardScene3DContent: React.FC<{
  */
 export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
   episode,
-  projectConfig,
   renderSceneExtra,
 }) => {
   const frame = useCurrentFrame();
@@ -1006,7 +1001,7 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
       )
     : null;
 
-  const content = (
+  return (
     <AbsoluteFill style={{ backgroundColor: activeTheme.bgColor }}>
       <BrandFontsLoader />
       <ThreeCanvas
@@ -1230,6 +1225,4 @@ export const StoryboardRunner: React.FC<StoryboardRunnerProps> = ({
       )}
     </AbsoluteFill>
   );
-
-  return projectConfig ? <ProjectProvider config={projectConfig}>{content}</ProjectProvider> : content;
 };

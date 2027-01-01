@@ -1,5 +1,4 @@
 import { SKIN_TONE_PALETTE } from '../engine/character/skinTones';
-import { btdEditorialValidators } from '../Projects/BeforeTheDawn/policies/btdValidators';
 import { computeCameraTransform } from '../engine/core/CameraDirector';
 import { auditShotContinuity } from '../engine/core/CinematicShotSequencer';
 import { THEME_PRESETS } from '../engine/core/themes';
@@ -164,16 +163,87 @@ export function validateStoryboard(
         message: `Unknown skinTone preset "${char.skinTone}".`,
       });
     }
-  }
-
-  // Run extracted BeforeTheDawn editorial policies (Dual-Policy & era attire guardrails)
-  for (const validator of btdEditorialValidators) {
-    for (const issue of validator.validate({ episode })) {
+    if (episode.pillar === 'islamic-history' && char.headMode === 'facial') {
       issues.push({
-        level: issue.level,
-        path: issue.path,
-        message: issue.message,
+        level: 'error',
+        path: `characters.${key}.headMode`,
+        message: 'Islamic History episodes require faceless or restricted headMode (never facial).',
       });
+    }
+    if (char.headMode === 'faceless' && char.facialSpec) {
+      issues.push({
+        level: 'error',
+        path: `characters.${key}.facialSpec`,
+        message: 'Characters with headMode="faceless" must not define facialSpec.',
+      });
+    }
+    if (char.headMode === 'facial' && !char.facialSpec) {
+      issues.push({
+        level: 'warning',
+        path: `characters.${key}.facialSpec`,
+        message: 'Characters with headMode="facial" should specify facialSpec.',
+      });
+    }
+
+    // v3.5 Theme/Era Attire Authenticity Guardrails (non-breaking warnings)
+    const eraContext = `${char.periodAndAge} ${char.historicalRole} ${episode.title}`;
+    const hasModernYear = /\b(19\d{2}|20\d{2})\b(?!\s*(?:bce|bc|sm)\b)/i.test(char.periodAndAge);
+    const hasModernKeyword =
+      /\b(alpine|everest|himalaya|mountaineer|climber|polar|arctic|antarctic|chernobyl|nuclear|reactor|aviation|pilot|aerospace|fighter|astronaut|ww2|wwii|world war|cold war|modern|20th century|21st century|abad ke-20|abad ke-21)\b/i.test(
+        eraContext
+      );
+    const isModernCharacter = hasModernYear || hasModernKeyword;
+
+    if (isModernCharacter) {
+      const isMiddleEasternRole =
+        /\b(arab|arabian|islamic|muslim|middle east|timur tengah|makkah|madinah|mecca|medina|saudi|persian|iran|iraq|syria|egypt|ottoman|sheikh|imam|ulama|mufti|bedouin)\b/i.test(
+          `${char.periodAndAge} ${char.historicalRole}`
+        );
+
+      if (
+        char.headgear === 'scholar-cap' ||
+        char.headgear === 'helmet-iron-early' ||
+        (char.headgear === 'turban-arabian' && !isMiddleEasternRole)
+      ) {
+        issues.push({
+          level: 'warning',
+          path: `characters.${key}.headgear`,
+          message: `Historical/ancient headgear "${char.headgear}" may be anachronistic for modern/20th-century character "${char.name}" (${char.periodAndAge}).`,
+        });
+      }
+
+      const anachronisticProps = new Set(['staff', 'scroll', 'spear', 'sword-curved']);
+      if (char.defaultRightProp && anachronisticProps.has(char.defaultRightProp)) {
+        issues.push({
+          level: 'warning',
+          path: `characters.${key}.defaultRightProp`,
+          message: `Prop "${char.defaultRightProp}" may be anachronistic for modern/alpine/aerospace character "${char.name}".`,
+        });
+      }
+      if (char.defaultLeftProp && anachronisticProps.has(char.defaultLeftProp)) {
+        issues.push({
+          level: 'warning',
+          path: `characters.${key}.defaultLeftProp`,
+          message: `Prop "${char.defaultLeftProp}" may be anachronistic for modern/alpine/aerospace character "${char.name}".`,
+        });
+      }
+
+      const modernOutfitStyles = new Set([
+        'alpine-parka',
+        'modern-suit',
+        'military-uniform',
+        'industrial-coverall',
+        'lab-scientist',
+        'maritime-naval',
+        'casual-civilian',
+      ]);
+      if (char.cloakColor && (!char.outfitStyle || !modernOutfitStyles.has(char.outfitStyle))) {
+        issues.push({
+          level: 'warning',
+          path: `characters.${key}.cloakColor`,
+          message: `Character "${char.name}" sets cloakColor on a modern/20th-century role without a modern outfitStyle (e.g. "alpine-parka", "modern-suit", "military-uniform", "industrial-coverall", "lab-scientist", "maritime-naval", "casual-civilian").`,
+        });
+      }
     }
   }
 

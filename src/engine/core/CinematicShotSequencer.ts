@@ -23,8 +23,7 @@ export type ShotContinuityIssueCode =
   | 'fov-jump'
   | 'theme-whiplash'
   | 'axis-flip-180'
-  | 'micro-shot'
-  | 'focus-jump';
+  | 'micro-shot';
 
 export interface ShotContinuityIssue {
   code: ShotContinuityIssueCode;
@@ -248,22 +247,6 @@ export function auditShotContinuity(scenes: StoryboardScene3D[]): ShotContinuity
           sceneId: curr.sceneId,
           previousSceneId: prev.sceneId,
           message: `Abrupt FOV jump from ${prevFov.toFixed(1)}° ("${prev.sceneId}") to ${currFov.toFixed(1)}° ("${curr.sceneId}", Δ=${deltaFov.toFixed(1)}° > 45°) without a cutaway or dip-to-black.`,
-        });
-      }
-
-      // (a2) Abrupt focus-distance jump (> 18m delta between explicit optical focus targets)
-      const prevFocus = prev.cameraDirection.focusDistance;
-      const currFocus = curr.cameraDirection.focusDistance;
-      if (
-        prevFocus !== undefined &&
-        currFocus !== undefined &&
-        Math.abs(currFocus - prevFocus) > 18
-      ) {
-        issues.push({
-          code: 'focus-jump',
-          sceneId: curr.sceneId,
-          previousSceneId: prev.sceneId,
-          message: `Abrupt focus-distance jump from ${prevFocus.toFixed(1)}m ("${prev.sceneId}") to ${currFocus.toFixed(1)}m ("${curr.sceneId}").`,
         });
       }
     }

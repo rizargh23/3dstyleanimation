@@ -1,6 +1,6 @@
 {
   "name": "3dstyleanimation",
-  "version": "6.0.0",
+  "version": "4.0.0",
   "private": false,
   "main": "./src/lib.ts",
   "types": "./src/lib.ts",
@@ -9,44 +9,9 @@
       "types": "./src/lib.ts",
       "import": "./src/lib.ts",
       "default": "./src/lib.ts"
-    },
-    "./core": {
-      "types": "./src/Engine3D/Core/index.ts",
-      "import": "./src/Engine3D/Core/index.ts",
-      "default": "./src/Engine3D/Core/index.ts"
-    },
-    "./characters": {
-      "types": "./src/Engine3D/Characters/index.ts",
-      "import": "./src/Engine3D/Characters/index.ts",
-      "default": "./src/Engine3D/Characters/index.ts"
-    },
-    "./assets": {
-      "types": "./src/Engine3D/Assets/index.ts",
-      "import": "./src/Engine3D/Assets/index.ts",
-      "default": "./src/Engine3D/Assets/index.ts"
-    },
-    "./art-direction": {
-      "types": "./src/Engine3D/ArtDirection/index.ts",
-      "import": "./src/Engine3D/ArtDirection/index.ts",
-      "default": "./src/Engine3D/ArtDirection/index.ts"
-    },
-    "./production": {
-      "types": "./src/Engine3D/Production/index.ts",
-      "import": "./src/Engine3D/Production/index.ts",
-      "default": "./src/Engine3D/Production/index.ts"
-    },
-    "./projects/before-the-dawn": {
-      "types": "./src/Projects/BeforeTheDawn/index.ts",
-      "import": "./src/Projects/BeforeTheDawn/index.ts",
-      "default": "./src/Projects/BeforeTheDawn/index.ts"
-    },
-    "./compat/v5": {
-      "types": "./src/compat/v5.ts",
-      "import": "./src/compat/v5.ts",
-      "default": "./src/compat/v5.ts"
     }
   },
-  "description": "Universal Cinematic 3D Animation Engine (Expressive Cinematic Realism default, 10 Style x 10 Lighting profiles, 73-bone anatomy, ARKit-52 FACS + JALI, linear HDR AgX, deterministic physics) on Remotion + Three.js",
+  "description": "Stylized Cel-Shaded 3D Diorama & Hard-Surface Technology History Engine built on Remotion + Three.js (@remotion/three) for 9:16 vertical short-form & 16:9 documentaries",
   "license": "MIT",
   "scripts": {
     "studio": "remotion studio src/index.ts",
@@ -66,9 +31,7 @@
     "still:aviation": "remotion still src/index.ts AviationBlueprintSheet16x9 out/aviation-blueprints-7.png --frame=15 --gl=angle",
     "still:wardrobe": "remotion still src/index.ts WardrobeShowcase16x9 out/wardrobe-showcase.png --frame=40 --gl=angle",
     "still:alpine": "remotion still src/index.ts AlpineShowcase916 out/showcase-9x16-alpine.png --frame=35 --gl=angle",
-    "previews:generate": "node scripts/generate-previews.mjs",
-    "regression:visual": "node scripts/visual-regression.mjs",
-    "render:chunked": "node scripts/render-chunked.mjs"
+    "previews:generate": "node scripts/generate-previews.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.1.2",
