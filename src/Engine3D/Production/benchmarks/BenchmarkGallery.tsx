@@ -1,17 +1,10 @@
 import type React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { BenchmarkAAnatomyScene } from './BenchmarkAAnatomyScene';
 import { MaterialLabScene } from './MaterialLabScene';
 
 /**
- * Engine3D V6 — Canonical Benchmark Gallery A–F (Stage 1 Scaffold).
- * Progressive stages populate each benchmark scene with real WebGL2 scenes:
- * - Stage 2: HDR calibration (separate composition `HDRCalibration16x9`)
- * - Stage 3: Material profiles / Penner SSS
- * - Stage 4: Benchmark A (Hero Anatomy) & Benchmark C (Wardrobe / Fabrics)
- * - Stage 5: Benchmark B (Expressions / Lighting)
- * - Stage 6: Benchmark F (Motion / Physics)
- * - Stage 8: Benchmark E (Environment / Atmosphere)
- * - Stage 9: Benchmark D (10 Style Profiles)
+ * Engine3D V6 — Canonical Benchmark Gallery A–F.
  */
 const BenchmarkStub: React.FC<{
   id: string;
@@ -54,14 +47,7 @@ const BenchmarkStub: React.FC<{
   );
 };
 
-export const BenchmarkA_HeroAnatomy: React.FC = () => (
-  <BenchmarkStub
-    id="Benchmark A"
-    title="Hero Anatomy"
-    stageTarget="Stage 4"
-    description="Full-body + close-up hero anatomy, Penner skin SSS, eyes, articulated hands, and DQS joint bend."
-  />
-);
+export const BenchmarkA_HeroAnatomy: React.FC = () => <BenchmarkAAnatomyScene />;
 
 export const BenchmarkB_ExpressionsLighting: React.FC = () => (
   <BenchmarkStub
