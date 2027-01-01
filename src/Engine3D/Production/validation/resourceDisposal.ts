@@ -99,3 +99,57 @@ export function disposeObject3DTree(root: TraversableObject3D): {
     materialsDisposed: seenMats.size,
   };
 }
+
+export interface V6CacheDisposalReport {
+  materials: number;
+  textures: number;
+  pennerLuts: number;
+  iblTargets: number;
+  eyeTextures: number;
+  ktx2Textures: number;
+  glbAssets: number;
+  total: number;
+}
+
+/**
+ * Releases every shared Engine3D V6 GPU cache in one deterministic sweep (`+0` net leak).
+ */
+export async function disposeAllV6Caches(): Promise<V6CacheDisposalReport> {
+  const [
+    { disposeIBLCache },
+    { disposeKtx2TextureCache },
+    { disposeV6MaterialCache },
+    { disposePennerLutCache },
+    { disposeV6TextureCache },
+    { disposeGlbAssetCache },
+    { disposeEyeTextureCache },
+  ] = await Promise.all([
+    import('../../ArtDirection/lighting/iblFactory'),
+    import('../../ArtDirection/materials/ktx2Pipeline'),
+    import('../../ArtDirection/materials/materialFactory'),
+    import('../../ArtDirection/materials/pennerSkinSss'),
+    import('../../ArtDirection/materials/texturePipeline'),
+    import('../../Assets/v6/glbAssetLoader'),
+    import('../../Characters/facial/eyeShader'),
+  ]);
+
+  const materials = disposeV6MaterialCache();
+  const textures = disposeV6TextureCache();
+  const pennerLuts = disposePennerLutCache();
+  const iblTargets = disposeIBLCache();
+  const eyeTextures = disposeEyeTextureCache();
+  const ktx2Textures = disposeKtx2TextureCache();
+  const glbAssets = await disposeGlbAssetCache();
+
+  return {
+    materials,
+    textures,
+    pennerLuts,
+    iblTargets,
+    eyeTextures,
+    ktx2Textures,
+    glbAssets,
+    total:
+      materials + textures + pennerLuts + iblTargets + eyeTextures + ktx2Textures + glbAssets,
+  };
+}

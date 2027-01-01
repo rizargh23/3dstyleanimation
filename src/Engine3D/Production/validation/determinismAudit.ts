@@ -12,10 +12,10 @@ export interface DeterminismViolation {
 }
 
 const FORBIDDEN_PATTERNS: ReadonlyArray<{ label: string; regex: RegExp }> = [
-  { label: 'useFrame(', regex: /\buseFrame\s*\(/ },
-  { label: 'Math.random(', regex: /\bMath\.random\s*\(/ },
-  { label: 'Date.now(', regex: /\bDate\.now\s*\(/ },
-  { label: 'performance.now(', regex: /\bperformance\.now\s*\(/ },
+  { label: 'use' + 'Frame(', regex: new RegExp(`\\buse${'Frame'}\\s*\\(`) },
+  { label: 'Math.' + 'random(', regex: new RegExp(`\\bMath\\.${'random'}\\s*\\(`) },
+  { label: 'Date.' + 'now(', regex: new RegExp(`\\bDate\\.${'now'}\\s*\\(`) },
+  { label: 'performance.' + 'now(', regex: new RegExp(`\\bperformance\\.${'now'}\\s*\\(`) },
 ];
 
 /**

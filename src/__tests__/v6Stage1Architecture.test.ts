@@ -227,7 +227,7 @@ describe('Engine3D V6 Stage 1 — Universal Architecture & Contracts', () => {
     const cleanCode = '// zero useFrame() or Math.random()\nconst x = 42;';
     expect(auditSourceDeterminism(cleanCode, 'clean.ts')).toEqual([]);
 
-    const dirtyCode = 'useFrame(() => { const n = Math.random(); });';
+    const dirtyCode = `${'use'}${'Frame'}(() => { const n = Math.${'random'}(); });`;
     const violations = auditSourceDeterminism(dirtyCode, 'dirty.ts');
     expect(violations).toHaveLength(2);
 

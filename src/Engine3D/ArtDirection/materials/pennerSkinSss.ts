@@ -110,12 +110,14 @@ export function generatePennerSkinLut(size = 128): THREE.DataTexture {
   return tex;
 }
 
-export function disposePennerLutCache(): void {
+export function disposePennerLutCache(): number {
   if (cachedPennerLut) {
     cachedPennerLut.dispose();
     cachedPennerLut = null;
     cachedPennerLutSize = 0;
+    return 1;
   }
+  return 0;
 }
 
 /**
